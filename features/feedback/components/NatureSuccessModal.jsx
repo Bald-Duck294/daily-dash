@@ -106,9 +106,9 @@ export default function NatureSuccessModal({
             <X className="h-5 w-5 lg:h-7 lg:w-7" />
           </button>
           <div className="inline-flex items-center justify-center w-14 h-14 lg:w-18 lg:h-18 bg-white/15 rounded-full mb-2 lg:mb-3">
-            <Award className="h-7 w-7 lg:h-9 lg:w-9 text-emerald-200" />
+            <CheckCircle className="h-7 w-7 lg:h-9 lg:w-9 text-emerald-200" />
           </div>
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-1 lg:mb-2">{t.title || "Swachh Drishti Abhiyan"}</h2>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-1 lg:mb-2">{t.title || "Thank You for Your Feedback"}</h2>
           <p className="text-emerald-100 text-xs sm:text-sm lg:text-base">
             {step === 2
               ? lang === "hi"
@@ -116,7 +116,7 @@ export default function NatureSuccessModal({
                 : lang === "mr"
                 ? "आपला अभिप्राय यशस्वीरीत्या प्राप्त झाला"
                 : "Submission Complete"
-              : t.subtitle || "Analysis Complete. Your voice helped in cleaning India."}
+              : t.subtitle || "Your review has been recorded."}
           </p>
         </div>
 
@@ -129,12 +129,8 @@ export default function NatureSuccessModal({
                 <p className="text-gray-800 text-base sm:text-lg lg:text-xl font-semibold">
                   {tMsg.successMessage || "Your washroom review has been submitted successfully."}
                 </p>
-              </div>
-
-              <div className="text-center bg-emerald-50/70 border border-emerald-200/60 p-4 lg:p-5 rounded-2xl">
-                <p className="text-emerald-950 text-xs sm:text-sm lg:text-base font-medium leading-relaxed">
-                  {t.enterDetails ||
-                    "Share your details to enter our quarterly 'Swachh Sitara Awards'. Win vouchers for helping India be cleaner."}
+                <p className="text-gray-500 text-xs sm:text-sm lg:text-base mt-1">
+                  {t.enterDetails || "Additional Details (Optional)"}
                 </p>
               </div>
 
