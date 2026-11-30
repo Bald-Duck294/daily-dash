@@ -93,11 +93,10 @@ const translations = {
       contactUpdateSuccess: "Thank you! Contact details submitted successfully.",
     },
     campaign: {
-      title: "Swachh Drishti Abhiyan",
-      subtitle: "Analysis Complete. Your voice helped in cleaning India.",
+      title: "Thank You for Your Feedback",
+      subtitle: "Your review has been recorded.",
       description: "Help us improve public facilities by sharing your contact details!",
-      enterDetails:
-        "Share your details to enter our quarterly 'Swachh Sitara Awards'. Win vouchers for helping India be cleaner.",
+      enterDetails: "Additional Details (Optional)",
     },
     ratingLabels: {
       veryPoor: "Very Poor",
@@ -170,11 +169,10 @@ const translations = {
       contactUpdateSuccess: "धन्यवाद! संपर्क विवरण सफलतापूर्वक दर्ज किया गया।",
     },
     campaign: {
-      title: "स्वच्छ दृष्टि अभियान",
-      subtitle: "विश्लेषण पूर्ण हुआ। आपकी आवाज़ ने भारत को स्वच्छ बनाने में मदद की।",
+      title: "आपकी प्रतिक्रिया के लिए धन्यवाद",
+      subtitle: "आपका फ़ीडबैक दर्ज कर लिया गया है।",
       description: "अपने संपर्क विवरण साझा करके सार्वजनिक सुविधाओं को बेहतर बनाने में मदद करें!",
-      enterDetails:
-        "हमारे त्रैमासिक ‘स्वच्छ सितारा पुरस्कार’ में भाग लेने के लिए अपनी जानकारी साझा करें।",
+      enterDetails: "अतिरिक्त विवरण (वैकल्पिक)",
     },
     ratingLabels: {
       veryPoor: "बहुत खराब",
@@ -247,11 +245,10 @@ const translations = {
       contactUpdateSuccess: "धन्यवाद! संपर्क तपशील यशस्वीरित्या नोंदवले गेले.",
     },
     campaign: {
-      title: "स्वच्छ दृष्टी अभियान",
-      subtitle: "विश्लेषण पूर्ण झाले. आपल्या आवाजाने भारताला स्वच्छ करण्यास मदत केली.",
+      title: "तुमच्या अभिप्रायाबद्दल धन्यवाद",
+      subtitle: "तुमचा अभिप्राय नोंदवला गेला आहे.",
       description: "सार्वजनिक सुविधा सुधारण्यासाठी तुमची संपर्क माहिती शेअर करा!",
-      enterDetails:
-        "आमच्या त्रैमासिक ‘स्वच्छ सितारा पुरस्कार’ मध्ये सहभागी होण्यासाठी संपर्क माहिती भरा.",
+      enterDetails: "अतिरिक्त तपशील (ऐच्छिक)",
     },
     ratingLabels: {
       veryPoor: "अतिशय वाईट",

@@ -18,6 +18,15 @@ export const CleanerReviewApi = {
       if (params.date) {
         queryParams.append("date", params.date);
       }
+      if (params.start_date) {
+        queryParams.append("start_date", params.start_date);
+      }
+      if (params.end_date) {
+        queryParams.append("end_date", params.end_date);
+      }
+      if (params.location_id && params.location_id !== "all") {
+        queryParams.append("location_id", params.location_id);
+      }
 
       if (company_id) {
         queryParams.append("company_id", company_id);
@@ -54,6 +63,15 @@ export const CleanerReviewApi = {
       }
       if (params.date) {
         queryParams.append("date", params.date);
+      }
+      if (params.start_date) {
+        queryParams.append("start_date", params.start_date);
+      }
+      if (params.end_date) {
+        queryParams.append("end_date", params.end_date);
+      }
+      if (params.location_id && params.location_id !== "all") {
+        queryParams.append("location_id", params.location_id);
       }
 
       if (company_id) {

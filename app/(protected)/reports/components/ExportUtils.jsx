@@ -397,7 +397,9 @@ const exportDailyTaskToPDF = (data, metadata) => {
 
 const exportDailyTaskToExcel = (data, metadata) => {
   const reportTitle =
-    metadata.dynamic_report_name || metadata.report_type || "Daily Cleaning Report";
+    metadata.dynamic_report_name ||
+    metadata.report_type ||
+    "Daily Cleaning Report";
 
   // Refined Executive Theme (Matching Refined-Headers specification)
   const colors = {
@@ -412,15 +414,15 @@ const exportDailyTaskToExcel = (data, metadata) => {
     subtitleBorderBottom: "CBD5E1",
 
     // Row 4 Scope / Metadata Block
-    metaLabelBg: "E2E8F0",      // Slate 200
-    metaLabelText: "334155",    // Slate 700
-    metaValBg: "F8FAFC",        // Slate 50
-    metaValText: "0F172A",      // Slate 900
-    borderColor: "CBD5E1",      // Slate 300
+    metaLabelBg: "E2E8F0", // Slate 200
+    metaLabelText: "334155", // Slate 700
+    metaValBg: "F8FAFC", // Slate 50
+    metaValText: "0F172A", // Slate 900
+    borderColor: "CBD5E1", // Slate 300
 
     // Row 6 & Row 10 Banners
-    bannerBg: "E2E8F0",         // Slate 200
-    bannerText: "1E293B",       // Slate 800
+    bannerBg: "E2E8F0", // Slate 200
+    bannerText: "1E293B", // Slate 800
     bannerBorderBottom: "475569", // Slate 600
 
     // Row 7 KPI Headers: Slate 100
@@ -536,7 +538,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
   for (let c = 0; c <= 8; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 15, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 15,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -560,7 +567,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
   for (let c = 0; c <= 8; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -586,7 +598,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
   ]);
   const metaRow = worksheetData.length;
   const labelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.metaLabelText },
+    },
     fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -597,7 +614,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
     },
   };
   const valStyle = {
-    font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 10,
+      color: { rgb: colors.metaValText },
+    },
     fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
     alignment: { horizontal: "left", vertical: "center" },
     border: {
@@ -623,12 +645,27 @@ const exportDailyTaskToExcel = (data, metadata) => {
   worksheetData.push([]);
 
   // Row 6: KPI Header Banner
-  worksheetData.push(["EXECUTIVE SUMMARY & OPERATIONAL METRICS", "", "", "", "", "", "", "", ""]);
+  worksheetData.push([
+    "EXECUTIVE SUMMARY & OPERATIONAL METRICS",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
   const kpiBannerRow = worksheetData.length;
   for (let c = 0; c <= 8; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}${kpiBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -654,7 +691,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
   ]);
   const kpiHeaderRow = worksheetData.length;
   const kpiHdrStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.kpiHeaderText },
+    },
     fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -711,12 +753,27 @@ const exportDailyTaskToExcel = (data, metadata) => {
   worksheetData.push([]);
 
   // Row 10: Table Header Banner
-  worksheetData.push(["CLEANING TASK ACTIVITY LOGS & AUDIT TRAIL", "", "", "", "", "", "", "", ""]);
+  worksheetData.push([
+    "CLEANING TASK ACTIVITY LOGS & AUDIT TRAIL",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
   const tableBannerRow = worksheetData.length;
   for (let c = 0; c <= 8; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}${tableBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -744,9 +801,14 @@ const exportDailyTaskToExcel = (data, metadata) => {
   const tableHeaderRowNum = worksheetData.length;
   tableHeaders.forEach((header, colIdx) => {
     const colLetter = String.fromCharCode(65 + colIdx);
-    const align = (colIdx === 1 || colIdx === 2) ? "left" : "center";
+    const align = colIdx === 1 || colIdx === 2 ? "left" : "center";
     styleMap[`${colLetter}${tableHeaderRowNum}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: { horizontal: align, vertical: "center", wrapText: true },
       border: {
@@ -770,13 +832,21 @@ const exportDailyTaskToExcel = (data, metadata) => {
     const durationText = isOverdue ? "Overdue" : taskInfo.durationDisplay;
 
     const aiScoreNum = Number(task.ai_score);
-    if (!isNaN(aiScoreNum) && task.ai_score !== null && task.ai_score !== undefined) {
+    if (
+      !isNaN(aiScoreNum) &&
+      task.ai_score !== null &&
+      task.ai_score !== undefined
+    ) {
       validScoresSum += aiScoreNum;
       validScoresCount++;
     }
 
     const ratingNum = Number(task.washroom_avg_rating);
-    if (!isNaN(ratingNum) && task.washroom_avg_rating !== null && task.washroom_avg_rating !== undefined) {
+    if (
+      !isNaN(ratingNum) &&
+      task.washroom_avg_rating !== null &&
+      task.washroom_avg_rating !== undefined
+    ) {
       validRatingsSum += ratingNum;
       validRatingsCount++;
     }
@@ -788,10 +858,14 @@ const exportDailyTaskToExcel = (data, metadata) => {
       formatDateTimeForExcel(task.task_start_time),
       formatDateTimeForExcel(task.task_end_time),
       durationText,
-      !isNaN(aiScoreNum) && task.ai_score !== null && task.ai_score !== undefined
+      !isNaN(aiScoreNum) &&
+      task.ai_score !== null &&
+      task.ai_score !== undefined
         ? aiScoreNum.toFixed(1)
         : "N/A",
-      !isNaN(ratingNum) && task.washroom_avg_rating !== null && task.washroom_avg_rating !== undefined
+      !isNaN(ratingNum) &&
+      task.washroom_avg_rating !== null &&
+      task.washroom_avg_rating !== undefined
         ? ratingNum.toFixed(1)
         : "N/A",
       taskInfo.status,
@@ -848,7 +922,11 @@ const exportDailyTaskToExcel = (data, metadata) => {
       }
 
       // Washroom Rating Column (Index 7)
-      if (colIdx === 7 && !isNaN(ratingNum) && task.washroom_avg_rating !== null) {
+      if (
+        colIdx === 7 &&
+        !isNaN(ratingNum) &&
+        task.washroom_avg_rating !== null
+      ) {
         isBold = true;
         if (ratingNum >= 8.0) {
           cellBg = colors.scoreHighBg;
@@ -898,9 +976,13 @@ const exportDailyTaskToExcel = (data, metadata) => {
 
   // Summary Row at Bottom
   const finalAvgAiScore =
-    validScoresCount > 0 ? (validScoresSum / validScoresCount).toFixed(1) : "N/A";
+    validScoresCount > 0
+      ? (validScoresSum / validScoresCount).toFixed(1)
+      : "N/A";
   const finalAvgRating =
-    validRatingsCount > 0 ? (validRatingsSum / validRatingsCount).toFixed(1) : "N/A";
+    validRatingsCount > 0
+      ? (validRatingsSum / validRatingsCount).toFixed(1)
+      : "N/A";
 
   const summaryRow = [
     "",
@@ -920,7 +1002,12 @@ const exportDailyTaskToExcel = (data, metadata) => {
     const colLetter = String.fromCharCode(65 + colIdx);
     const align = colIdx === 1 ? "left" : "center";
     styleMap[`${colLetter}${summaryRowNum}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.summaryText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.summaryText },
+      },
       fill: { fgColor: { rgb: colors.summaryBg }, patternType: "solid" },
       alignment: { horizontal: align, vertical: "center" },
       border: {
@@ -1028,28 +1115,47 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     let startDate = metadata?.date_range?.start;
     let endDate = metadata?.date_range?.end;
 
-    const isInvalid = (val) => !val || val === "Beginning" || val === "Now" || val === "N/A";
+    const isInvalid = (val) =>
+      !val || val === "Beginning" || val === "Now" || val === "N/A";
 
-    if ((isInvalid(startDate) || isInvalid(endDate)) && Array.isArray(data) && data.length > 0) {
+    if (
+      (isInvalid(startDate) || isInvalid(endDate)) &&
+      Array.isArray(data) &&
+      data.length > 0
+    ) {
       const timestamps = data
         .map((item) => {
-          const t = item.task_start_time || item.created_at || item.start_time || item.date;
+          const t =
+            item.task_start_time ||
+            item.created_at ||
+            item.start_time ||
+            item.date;
           return t ? new Date(t).getTime() : NaN;
         })
         .filter((t) => !isNaN(t));
 
       if (timestamps.length > 0) {
         if (isInvalid(startDate)) {
-          startDate = new Date(Math.min(...timestamps)).toISOString().split("T")[0];
+          startDate = new Date(Math.min(...timestamps))
+            .toISOString()
+            .split("T")[0];
         }
         if (isInvalid(endDate)) {
-          endDate = new Date(Math.max(...timestamps)).toISOString().split("T")[0];
+          endDate = new Date(Math.max(...timestamps))
+            .toISOString()
+            .split("T")[0];
         }
       }
     }
 
     const formatDate = (dateStr) => {
-      if (!dateStr || dateStr === "Beginning" || dateStr === "Now" || dateStr === "N/A") return null;
+      if (
+        !dateStr ||
+        dateStr === "Beginning" ||
+        dateStr === "Now" ||
+        dateStr === "N/A"
+      )
+        return null;
       try {
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return dateStr;
@@ -1079,7 +1185,9 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     }
 
     if (formattedStart) {
-      return formattedStart === todayFormatted ? formattedStart : `${formattedStart} to ${todayFormatted}`;
+      return formattedStart === todayFormatted
+        ? formattedStart
+        : `${formattedStart} to ${todayFormatted}`;
     }
 
     if (formattedEnd) {
@@ -1146,14 +1254,17 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
           metadata.organization || "N/A",
           reportTitle,
           dateRangeDisplay,
-          new Date(metadata.generated_on || Date.now()).toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
+          new Date(metadata.generated_on || Date.now()).toLocaleString(
+            "en-IN",
+            {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            },
+          ),
         ],
       ],
       startY: currentY,
@@ -1468,11 +1579,27 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     const worksheetData = [];
 
     // Row 1: Merged Title (A1:J1)
-    worksheetData.push([reportTitle.toUpperCase(), "", "", "", "", "", "", "", "", ""]);
+    worksheetData.push([
+      reportTitle.toUpperCase(),
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ]);
     for (let c = 0; c <= 9; c++) {
       const col = String.fromCharCode(65 + c);
       styleMap[`${col}1`] = {
-        font: { name: "Calibri", bold: true, sz: 14, color: { rgb: colors.titleText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 14,
+          color: { rgb: colors.titleText },
+        },
         fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
@@ -1482,7 +1609,9 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     }
 
     // Row 2: Subtitle (A2:J2)
-    const genDateStr = new Date(metadata.generated_on || Date.now()).toLocaleString("en-IN", {
+    const genDateStr = new Date(
+      metadata.generated_on || Date.now(),
+    ).toLocaleString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -1495,11 +1624,19 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     for (let c = 0; c <= 9; c++) {
       const col = String.fromCharCode(65 + c);
       styleMap[`${col}2`] = {
-        font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+        font: {
+          name: "Calibri",
+          italic: true,
+          sz: 9.5,
+          color: { rgb: colors.subtitleText },
+        },
         fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
-          bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } },
+          bottom: {
+            style: "thin",
+            color: { rgb: colors.subtitleBorderBottom },
+          },
         },
       };
     }
@@ -1522,7 +1659,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     ]);
     const metaRow = worksheetData.length;
     const labelStyle = {
-      font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 9.5,
+        color: { rgb: colors.metaLabelText },
+      },
       fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -1533,7 +1675,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
       },
     };
     const valStyle = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.metaValText },
+      },
       fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -1561,19 +1708,38 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     worksheetData.push([]);
 
     // Row 6: KPI Header Banner
-    worksheetData.push(["EXECUTIVE SUMMARY & OPERATIONAL METRICS", "", "", "", "", "", "", "", "", ""]);
+    worksheetData.push([
+      "EXECUTIVE SUMMARY & OPERATIONAL METRICS",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ]);
     const kpiBannerRow = worksheetData.length;
     for (let c = 0; c <= 9; c++) {
       const col = String.fromCharCode(65 + c);
       styleMap[`${col}${kpiBannerRow}`] = {
-        font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10.5,
+          color: { rgb: colors.bannerText },
+        },
         fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
         alignment: { horizontal: "left", vertical: "center" },
         border: {
           left: { style: "thin", color: { rgb: colors.borderColor } },
           right: { style: "thin", color: { rgb: colors.borderColor } },
           top: { style: "thin", color: { rgb: colors.borderColor } },
-          bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+          bottom: {
+            style: "medium",
+            color: { rgb: colors.bannerBorderBottom },
+          },
         },
       };
     }
@@ -1593,7 +1759,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     ]);
     const kpiHeaderRow = worksheetData.length;
     const kpiHdrStyle = {
-      font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 9.5,
+        color: { rgb: colors.kpiHeaderText },
+      },
       fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -1649,19 +1820,38 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     worksheetData.push([]);
 
     // Row 10: Table Header Banner
-    worksheetData.push(["DETAILED CLEANING AUDIT TRAIL & IMAGE EVIDENCE", "", "", "", "", "", "", "", "", ""]);
+    worksheetData.push([
+      "DETAILED CLEANING AUDIT TRAIL & IMAGE EVIDENCE",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ]);
     const tableBannerRow = worksheetData.length;
     for (let c = 0; c <= 9; c++) {
       const col = String.fromCharCode(65 + c);
       styleMap[`${col}${tableBannerRow}`] = {
-        font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10.5,
+          color: { rgb: colors.bannerText },
+        },
         fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
         alignment: { horizontal: "left", vertical: "center" },
         border: {
           left: { style: "thin", color: { rgb: colors.borderColor } },
           right: { style: "thin", color: { rgb: colors.borderColor } },
           top: { style: "thin", color: { rgb: colors.borderColor } },
-          bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+          bottom: {
+            style: "medium",
+            color: { rgb: colors.bannerBorderBottom },
+          },
         },
       };
     }
@@ -1683,9 +1873,15 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     const tableHeaderRowNum = worksheetData.length;
     tableHeaders.forEach((header, colIdx) => {
       const colLetter = String.fromCharCode(65 + colIdx);
-      const align = (colIdx === 1 || colIdx === 2 || colIdx === 3) ? "left" : "center";
+      const align =
+        colIdx === 1 || colIdx === 2 || colIdx === 3 ? "left" : "center";
       styleMap[`${colLetter}${tableHeaderRowNum}`] = {
-        font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.tableHeaderText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10,
+          color: { rgb: colors.tableHeaderText },
+        },
         fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
         alignment: { horizontal: align, vertical: "center", wrapText: true },
         border: {
@@ -1708,12 +1904,17 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
       const afterImages = task.after_photo || [];
 
       const aiScoreNum = Number(task.ai_score);
-      if (!isNaN(aiScoreNum) && task.ai_score !== null && task.ai_score !== undefined) {
+      if (
+        !isNaN(aiScoreNum) &&
+        task.ai_score !== null &&
+        task.ai_score !== undefined
+      ) {
         validScoresSum += aiScoreNum;
         validScoresCount++;
       }
 
-      const beforeText = createImageLinksText(beforeImages.slice(0, 6)) || "None";
+      const beforeText =
+        createImageLinksText(beforeImages.slice(0, 6)) || "None";
       const afterText = createImageLinksText(afterImages.slice(0, 6)) || "None";
 
       const dataRow = [
@@ -1723,7 +1924,9 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
         task.washroom_name || task.washroom_full_name || "N/A",
         formatDateTimeForReport(task.task_start_time),
         formatDateTimeForReport(task.task_end_time),
-        !isNaN(aiScoreNum) && task.ai_score !== null && task.ai_score !== undefined
+        !isNaN(aiScoreNum) &&
+        task.ai_score !== null &&
+        task.ai_score !== undefined
           ? aiScoreNum.toFixed(1)
           : "N/A",
         taskInfo.status,
@@ -1817,7 +2020,11 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
       // Col G: AI Score Pill
       let scoreBg = baseRowBg;
       let scoreText = "0F172A";
-      if (!isNaN(aiScoreNum) && task.ai_score !== null && task.ai_score !== undefined) {
+      if (
+        !isNaN(aiScoreNum) &&
+        task.ai_score !== null &&
+        task.ai_score !== undefined
+      ) {
         if (aiScoreNum >= 7.5) {
           scoreBg = colors.scoreGreenBg;
           scoreText = colors.scoreGreenText;
@@ -1830,7 +2037,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
         }
       }
       styleMap[`G${rowNum}`] = {
-        font: { name: "Calibri", sz: 9.5, bold: true, color: { rgb: scoreText } },
+        font: {
+          name: "Calibri",
+          sz: 9.5,
+          bold: true,
+          color: { rgb: scoreText },
+        },
         fill: { fgColor: { rgb: scoreBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
@@ -1858,7 +2070,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
         statusText = colors.statusOngoingText;
       }
       styleMap[`H${rowNum}`] = {
-        font: { name: "Calibri", sz: 9, bold: true, color: { rgb: statusText } },
+        font: {
+          name: "Calibri",
+          sz: 9,
+          bold: true,
+          color: { rgb: statusText },
+        },
         fill: { fgColor: { rgb: statusBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
@@ -1871,7 +2088,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
 
       // Col I: Before Images
       styleMap[`I${rowNum}`] = {
-        font: { name: "Calibri", sz: 9, italic: true, color: { rgb: beforeImages.length > 0 ? "2563EB" : "94A3B8" } },
+        font: {
+          name: "Calibri",
+          sz: 9,
+          italic: true,
+          color: { rgb: beforeImages.length > 0 ? "2563EB" : "94A3B8" },
+        },
         fill: { fgColor: { rgb: baseRowBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
@@ -1884,7 +2106,12 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
 
       // Col J: After Images
       styleMap[`J${rowNum}`] = {
-        font: { name: "Calibri", sz: 9, italic: true, color: { rgb: afterImages.length > 0 ? "16A34A" : "94A3B8" } },
+        font: {
+          name: "Calibri",
+          sz: 9,
+          italic: true,
+          color: { rgb: afterImages.length > 0 ? "16A34A" : "94A3B8" },
+        },
         fill: { fgColor: { rgb: baseRowBg }, patternType: "solid" },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
@@ -1897,7 +2124,10 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     });
 
     // Summary Row
-    const overallAvgScore = validScoresCount > 0 ? (validScoresSum / validScoresCount).toFixed(1) : "N/A";
+    const overallAvgScore =
+      validScoresCount > 0
+        ? (validScoresSum / validScoresCount).toFixed(1)
+        : "N/A";
     worksheetData.push([
       "TOTALS / OVERALL AVERAGE",
       "",
@@ -1914,12 +2144,23 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
     for (let c = 0; c <= 9; c++) {
       const colLetter = String.fromCharCode(65 + c);
       styleMap[`${colLetter}${summaryRowNum}`] = {
-        font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.bannerText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10,
+          color: { rgb: colors.bannerText },
+        },
         fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
-        alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+        alignment: {
+          horizontal: c === 0 ? "left" : "center",
+          vertical: "center",
+        },
         border: {
           top: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
-          bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+          bottom: {
+            style: "medium",
+            color: { rgb: colors.bannerBorderBottom },
+          },
           left: { style: "thin", color: { rgb: colors.borderColor } },
           right: { style: "thin", color: { rgb: colors.borderColor } },
         },
@@ -1954,7 +2195,10 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
       { s: { r: kpiValRow - 1, c: 6 }, e: { r: kpiValRow - 1, c: 7 } },
       { s: { r: kpiValRow - 1, c: 8 }, e: { r: kpiValRow - 1, c: 9 } },
       // Table Banner
-      { s: { r: tableBannerRow - 1, c: 0 }, e: { r: tableBannerRow - 1, c: 9 } },
+      {
+        s: { r: tableBannerRow - 1, c: 0 },
+        e: { r: tableBannerRow - 1, c: 9 },
+      },
       // Summary Row
       { s: { r: summaryRowNum - 1, c: 0 }, e: { r: summaryRowNum - 1, c: 3 } }, // A-D
       { s: { r: summaryRowNum - 1, c: 8 }, e: { r: summaryRowNum - 1, c: 9 } }, // I-J
@@ -1962,7 +2206,7 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
 
     // Column widths
     ws["!cols"] = [
-      { wch: 8 },  // Sr No
+      { wch: 8 }, // Sr No
       { wch: 22 }, // Cleaner
       { wch: 18 }, // Zone Name
       { wch: 32 }, // Washroom
@@ -2013,7 +2257,9 @@ const exportDetailedCleaningReport = (data, metadata, format = "pdf") => {
       const afterImages = task.after_photo || [];
 
       if (beforeImages.length > 0 || afterImages.length > 0) {
-        imageUrlsData.push([`Task ${taskIndex + 1} - ${task.cleaner_name || "Unknown"} (${task.washroom_name || "Washroom"})`]);
+        imageUrlsData.push([
+          `Task ${taskIndex + 1} - ${task.cleaner_name || "Unknown"} (${task.washroom_name || "Washroom"})`,
+        ]);
         imageUrlsData.push([]);
 
         if (beforeImages.length > 0) {
@@ -2089,8 +2335,18 @@ const exportHygieneTrendToPDF = (data, metadata) => {
       const date = new Date(dateStr);
       const day = date.getDate();
       const monthNames = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
       ];
       const month = monthNames[date.getMonth()];
       return { key: dateStr, label: `${day} ${month}` };
@@ -2102,18 +2358,27 @@ const exportHygieneTrendToPDF = (data, metadata) => {
     const getActiveCount = (w) => {
       if (w.active_days_count !== undefined) return w.active_days_count;
       if (!w.daily_scores) return Number(w.average_score) > 0 ? 1 : 0;
-      return Object.values(w.daily_scores).filter((s) => s !== null && s !== undefined).length;
+      return Object.values(w.daily_scores).filter(
+        (s) => s !== null && s !== undefined,
+      ).length;
     };
     const aActive = getActiveCount(a);
     const bActive = getActiveCount(b);
-    const aHas = aActive > 0 || (Number(a.average_score) || 0) > 0 || (a.total_inspections || 0) > 0;
-    const bHas = bActive > 0 || (Number(b.average_score) || 0) > 0 || (b.total_inspections || 0) > 0;
+    const aHas =
+      aActive > 0 ||
+      (Number(a.average_score) || 0) > 0 ||
+      (a.total_inspections || 0) > 0;
+    const bHas =
+      bActive > 0 ||
+      (Number(b.average_score) || 0) > 0 ||
+      (b.total_inspections || 0) > 0;
 
     if (aHas && !bHas) return -1;
     if (!aHas && bHas) return 1;
     if (aHas && bHas) {
       if (bActive !== aActive) return bActive - aActive;
-      const scoreDiff = (Number(b.average_score) || 0) - (Number(a.average_score) || 0);
+      const scoreDiff =
+        (Number(b.average_score) || 0) - (Number(a.average_score) || 0);
       if (scoreDiff !== 0) return scoreDiff;
       return (a.washroom_name || "").localeCompare(b.washroom_name || "");
     }
@@ -2131,21 +2396,32 @@ const exportHygieneTrendToPDF = (data, metadata) => {
     lowPerformerScore = 10;
 
   if (sortedData.length > 0) {
-    const sorted = [...sortedData].sort((a, b) => (Number(b.average_score) || 0) - (Number(a.average_score) || 0));
+    const sorted = [...sortedData].sort(
+      (a, b) => (Number(b.average_score) || 0) - (Number(a.average_score) || 0),
+    );
     topPerformer = sorted[0]?.washroom_name || "N/A";
     topPerformerScore = sorted[0]?.average_score || 0;
 
-    const activeOnly = sortedData.filter((w) => (Number(w.average_score) || 0) > 0);
+    const activeOnly = sortedData.filter(
+      (w) => (Number(w.average_score) || 0) > 0,
+    );
     if (activeOnly.length > 0) {
-      const sortedLow = [...activeOnly].sort((a, b) => (Number(a.average_score) || 0) - (Number(b.average_score) || 0));
+      const sortedLow = [...activeOnly].sort(
+        (a, b) =>
+          (Number(a.average_score) || 0) - (Number(b.average_score) || 0),
+      );
       lowPerformer = sortedLow[0]?.washroom_name || "N/A";
       lowPerformerScore = sortedLow[0]?.average_score || 0;
     }
   }
 
   const excellentCount = sortedData.filter((w) => w.average_score >= 9).length;
-  const goodCount = sortedData.filter((w) => w.average_score >= 7 && w.average_score < 9).length;
-  const averageCount = sortedData.filter((w) => w.average_score >= 5 && w.average_score < 7).length;
+  const goodCount = sortedData.filter(
+    (w) => w.average_score >= 7 && w.average_score < 9,
+  ).length;
+  const averageCount = sortedData.filter(
+    (w) => w.average_score >= 5 && w.average_score < 7,
+  ).length;
   const poorCount = sortedData.filter((w) => w.average_score < 5).length;
 
   // ============ METADATA TABLE ============
@@ -2240,20 +2516,19 @@ const exportHygieneTrendToPDF = (data, metadata) => {
   currentY += 3;
 
   // ============ BUILD TABLE DATA (NO CITY COLUMN) ============
-  const dailyScoresArray =
-    sortedData.map((washroom, index) => {
-      const dailyScores = dateColumns.map((dateObj) => {
-        return formatScore(washroom.daily_scores?.[dateObj.key]);
-      });
-
-      return [
-        index + 1,
-        washroom.washroom_name,
-        washroom.zone_type || "N/A",
-        ...dailyScores,
-        formatScore(washroom.average_score),
-      ];
+  const dailyScoresArray = sortedData.map((washroom, index) => {
+    const dailyScores = dateColumns.map((dateObj) => {
+      return formatScore(washroom.daily_scores?.[dateObj.key]);
     });
+
+    return [
+      index + 1,
+      washroom.washroom_name,
+      washroom.zone_type || "N/A",
+      ...dailyScores,
+      formatScore(washroom.average_score),
+    ];
+  });
 
   // ============ BUILD COLUMN HEADERS (NO CITY COLUMN) ============
   const tableHeaders = [
@@ -2397,7 +2672,8 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     const endDate = metadata?.date_range?.end;
 
     const formatDate = (dateStr) => {
-      if (!dateStr || dateStr === "Beginning" || dateStr === "Now") return dateStr;
+      if (!dateStr || dateStr === "Beginning" || dateStr === "Now")
+        return dateStr;
       try {
         return new Date(dateStr).toLocaleDateString("en-IN", {
           day: "2-digit",
@@ -2409,25 +2685,46 @@ const exportHygieneTrendToExcel = (data, metadata) => {
       }
     };
 
-    if ((!startDate || startDate === "Beginning") && (!endDate || endDate === "Now")) {
+    if (
+      (!startDate || startDate === "Beginning") &&
+      (!endDate || endDate === "Now")
+    ) {
       return "Beginning to Now";
     }
 
-    if (startDate && startDate !== "Beginning" && (!endDate || endDate === "Now")) {
-      return `${formatDate(startDate)} to ${new Date().toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })}`;
+    if (
+      startDate &&
+      startDate !== "Beginning" &&
+      (!endDate || endDate === "Now")
+    ) {
+      return `${formatDate(startDate)} to ${new Date().toLocaleDateString(
+        "en-IN",
+        {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        },
+      )}`;
     }
 
-    if (startDate && endDate && startDate !== "Beginning" && endDate !== "Now") {
+    if (
+      startDate &&
+      endDate &&
+      startDate !== "Beginning" &&
+      endDate !== "Now"
+    ) {
       const formattedStart = formatDate(startDate);
       const formattedEnd = formatDate(endDate);
-      return formattedStart === formattedEnd ? formattedStart : `${formattedStart} to ${formattedEnd}`;
+      return formattedStart === formattedEnd
+        ? formattedStart
+        : `${formattedStart} to ${formattedEnd}`;
     }
 
-    if ((!startDate || startDate === "Beginning") && endDate && endDate !== "Now") {
+    if (
+      (!startDate || startDate === "Beginning") &&
+      endDate &&
+      endDate !== "Now"
+    ) {
       return `Beginning to ${formatDate(endDate)}`;
     }
 
@@ -2449,7 +2746,10 @@ const exportHygieneTrendToExcel = (data, metadata) => {
       return { key, label };
     });
   } else if (metadata?.date_columns && metadata.date_columns.length > 0) {
-    dateColumns = metadata.date_columns.map((label, idx) => ({ key: label, label }));
+    dateColumns = metadata.date_columns.map((label, idx) => ({
+      key: label,
+      label,
+    }));
   }
 
   // 2. Sort washrooms with activity in front, others below
@@ -2457,18 +2757,27 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     const getActiveCount = (w) => {
       if (w.active_days_count !== undefined) return w.active_days_count;
       if (!w.daily_scores) return Number(w.average_score) > 0 ? 1 : 0;
-      return Object.values(w.daily_scores).filter((s) => s !== null && s !== undefined).length;
+      return Object.values(w.daily_scores).filter(
+        (s) => s !== null && s !== undefined,
+      ).length;
     };
     const aActive = getActiveCount(a);
     const bActive = getActiveCount(b);
-    const aHas = aActive > 0 || (Number(a.average_score) || 0) > 0 || (a.total_inspections || 0) > 0;
-    const bHas = bActive > 0 || (Number(b.average_score) || 0) > 0 || (b.total_inspections || 0) > 0;
+    const aHas =
+      aActive > 0 ||
+      (Number(a.average_score) || 0) > 0 ||
+      (a.total_inspections || 0) > 0;
+    const bHas =
+      bActive > 0 ||
+      (Number(b.average_score) || 0) > 0 ||
+      (b.total_inspections || 0) > 0;
 
     if (aHas && !bHas) return -1;
     if (!aHas && bHas) return 1;
     if (aHas && bHas) {
       if (bActive !== aActive) return bActive - aActive;
-      const scoreDiff = (Number(b.average_score) || 0) - (Number(a.average_score) || 0);
+      const scoreDiff =
+        (Number(b.average_score) || 0) - (Number(a.average_score) || 0);
       if (scoreDiff !== 0) return scoreDiff;
       return (a.washroom_name || "").localeCompare(b.washroom_name || "");
     }
@@ -2479,20 +2788,33 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   const totalWashrooms = sortedData.length;
   const activeWashrooms = sortedData.filter((w) => {
     const activeDays = w.daily_scores
-      ? Object.values(w.daily_scores).filter((s) => s !== null && s !== undefined).length
+      ? Object.values(w.daily_scores).filter(
+          (s) => s !== null && s !== undefined,
+        ).length
       : 0;
-    return activeDays > 0 || (Number(w.average_score) || 0) > 0 || (w.total_inspections || 0) > 0;
+    return (
+      activeDays > 0 ||
+      (Number(w.average_score) || 0) > 0 ||
+      (w.total_inspections || 0) > 0
+    );
   }).length;
 
   const overallAvgScore = metadata?.overall_avg_score
     ? Number(metadata.overall_avg_score).toFixed(1)
-    : (totalWashrooms > 0
-        ? (sortedData.reduce((acc, w) => acc + (Number(w.average_score) || 0), 0) / totalWashrooms).toFixed(1)
-        : "0.0");
+    : totalWashrooms > 0
+      ? (
+          sortedData.reduce(
+            (acc, w) => acc + (Number(w.average_score) || 0),
+            0,
+          ) / totalWashrooms
+        ).toFixed(1)
+      : "0.0";
 
   let topPerformer = "N/A";
   if (sortedData.length > 0) {
-    const withScores = [...sortedData].sort((a, b) => (Number(b.average_score) || 0) - (Number(a.average_score) || 0));
+    const withScores = [...sortedData].sort(
+      (a, b) => (Number(b.average_score) || 0) - (Number(a.average_score) || 0),
+    );
     if (withScores[0] && Number(withScores[0].average_score) > 0) {
       topPerformer = `${withScores[0].washroom_name} (${Number(withScores[0].average_score).toFixed(1)})`;
     }
@@ -2561,7 +2883,7 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     sz = 10,
     borderStyle = "thin",
     borderColor = colors.borderColor,
-    italic = false
+    italic = false,
   ) => ({
     font: { name: "Calibri", bold, italic, color: { rgb: textColor }, sz },
     fill: { fgColor: { rgb: bgColor }, patternType: "solid" },
@@ -2590,7 +2912,7 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   const styleMap = {};
 
   const formattedGeneratedOn = new Date(
-    metadata.generated_on || Date.now()
+    metadata.generated_on || Date.now(),
   ).toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -2607,10 +2929,17 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = XLSX.utils.encode_col(c);
     styleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 15, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 15,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } },
+      },
     };
   }
 
@@ -2621,10 +2950,17 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = XLSX.utils.encode_col(c);
     styleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } } },
+      border: {
+        bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } },
+      },
     };
   }
 
@@ -2634,7 +2970,12 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   // Row 4: Scope / Metadata Row
   const dateRangeDisplay = getDateRangeDisplay();
   const labelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.metaLabelText },
+    },
     fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -2645,7 +2986,12 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     },
   };
   const valStyle = {
-    font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 10,
+      color: { rgb: colors.metaValText },
+    },
     fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -2683,16 +3029,28 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = XLSX.utils.encode_col(c);
     styleMap[`${col}6`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+      },
     };
   }
 
   // Row 7 & 8: Horizontal KPI Cards (5 cards across width)
   const kpiLabelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.kpiHeaderText },
+    },
     fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -2724,11 +3082,26 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     styleMap[`${col}7`] = kpiLabelStyle;
     styleMap[`${col}8`] = createKpiCardValStyle(colors.cardTotalText);
   }
-  for (let c = 0; c < 2; c++) styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(colors.cardTotalText);
-  for (let c = 2; c < 4; c++) styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(colors.cardCompletedText);
-  for (let c = 4; c < 6; c++) styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(colors.cardScoreText);
-  for (let c = 6; c < 9; c++) styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(colors.cardOngoingText);
-  for (let c = 9; c < numCols; c++) styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(colors.cardDurationText);
+  for (let c = 0; c < 2; c++)
+    styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(
+      colors.cardTotalText,
+    );
+  for (let c = 2; c < 4; c++)
+    styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(
+      colors.cardCompletedText,
+    );
+  for (let c = 4; c < 6; c++)
+    styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(
+      colors.cardScoreText,
+    );
+  for (let c = 6; c < 9; c++)
+    styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(
+      colors.cardOngoingText,
+    );
+  for (let c = 9; c < numCols; c++)
+    styleMap[`${XLSX.utils.encode_col(c)}8`] = createKpiCardValStyle(
+      colors.cardDurationText,
+    );
 
   // Row 9: Blank Spacer
   worksheetData.push([]);
@@ -2740,10 +3113,17 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = XLSX.utils.encode_col(c);
     styleMap[`${col}10`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+      },
     };
   }
 
@@ -2760,7 +3140,12 @@ const exportHygieneTrendToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = XLSX.utils.encode_col(c);
     styleMap[`${col}11`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: {
         horizontal: c === 0 || c >= 3 ? "center" : "left",
@@ -2777,16 +3162,49 @@ const exportHygieneTrendToExcel = (data, metadata) => {
 
   const getScoreStyle = (scoreVal, isOdd) => {
     if (scoreVal === "-" || scoreVal === null || scoreVal === undefined) {
-      return createCellStyle(isOdd ? colors.rowOddBg : "FFFFFF", "94A3B8", false, "center");
+      return createCellStyle(
+        isOdd ? colors.rowOddBg : "FFFFFF",
+        "94A3B8",
+        false,
+        "center",
+      );
     }
     const num = parseFloat(scoreVal);
     if (isNaN(num) || num === 0) {
-      return createCellStyle(isOdd ? colors.rowOddBg : "FFFFFF", "94A3B8", false, "center");
+      return createCellStyle(
+        isOdd ? colors.rowOddBg : "FFFFFF",
+        "94A3B8",
+        false,
+        "center",
+      );
     }
-    if (num >= 9.0) return createCellStyle(colors.scoreHighBg, colors.scoreHighText, true, "center");
-    if (num >= 7.5) return createCellStyle(colors.scoreGoodBg, colors.scoreGoodText, true, "center");
-    if (num >= 6.0) return createCellStyle(colors.scoreMidBg, colors.scoreMidText, true, "center");
-    return createCellStyle(colors.scoreLowBg, colors.scoreLowText, true, "center");
+    if (num >= 9.0)
+      return createCellStyle(
+        colors.scoreHighBg,
+        colors.scoreHighText,
+        true,
+        "center",
+      );
+    if (num >= 7.5)
+      return createCellStyle(
+        colors.scoreGoodBg,
+        colors.scoreGoodText,
+        true,
+        "center",
+      );
+    if (num >= 6.0)
+      return createCellStyle(
+        colors.scoreMidBg,
+        colors.scoreMidText,
+        true,
+        "center",
+      );
+    return createCellStyle(
+      colors.scoreLowBg,
+      colors.scoreLowText,
+      true,
+      "center",
+    );
   };
 
   // Row 12+: Data Rows
@@ -2802,7 +3220,9 @@ const exportHygieneTrendToExcel = (data, metadata) => {
     });
 
     const avgDisplay =
-      w.average_score !== null && w.average_score !== undefined && Number(w.average_score) > 0
+      w.average_score !== null &&
+      w.average_score !== undefined &&
+      Number(w.average_score) > 0
         ? Number(w.average_score).toFixed(1)
         : "0.0";
 
@@ -3502,16 +3922,21 @@ const exportWashroomReportToPDF = (data, metadata) => {
           })
         : null;
 
+      const isCompleted =
+        String(cleaning.status || "").toLowerCase() === "completed";
+
       return [
         index + 1,
         cleaning.cleaner_name || "N/A",
         formatDateTime(cleaning.start_time),
         formatDateTime(cleaning.end_time),
-        taskInfo
-          ? taskInfo.durationDisplay
-          : cleaning.duration_minutes
-            ? formatDuration(cleaning.duration_minutes)
-            : "N/A",
+        isCompleted
+          ? taskInfo
+            ? taskInfo.durationDisplay
+            : cleaning.duration_minutes
+              ? formatDuration(cleaning.duration_minutes)
+              : "N/A"
+          : "N/A",
         cleaning.rating ? cleaning.rating.toFixed(1) : "N/A",
         taskInfo
           ? taskInfo.status
@@ -3530,7 +3955,7 @@ const exportWashroomReportToPDF = (data, metadata) => {
           "Cleaner",
           "Start Time",
           "End Time",
-          "Duration",
+          "Cleaning Time",
           "Rating",
           "Status",
           "Before",
@@ -3597,7 +4022,6 @@ const exportWashroomReportToPDF = (data, metadata) => {
           "Completed",
           "Ongoing",
           "Avg Rating",
-          "Avg Duration",
         ],
       ],
       body: [
@@ -3606,9 +4030,6 @@ const exportWashroomReportToPDF = (data, metadata) => {
           metadata.completed || 0,
           metadata.ongoing || 0,
           metadata.avg_rating ? metadata.avg_rating.toFixed(1) : "N/A",
-          metadata.avg_cleaning_duration
-            ? formatDuration(metadata.avg_cleaning_duration)
-            : "N/A",
         ],
       ],
       startY: currentY,
@@ -3949,10 +4370,17 @@ const exportWashroomReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 15, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 15,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } },
+      },
     };
   }
 
@@ -3966,10 +4394,17 @@ const exportWashroomReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } } },
+      border: {
+        bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } },
+      },
     };
   }
 
@@ -3979,7 +4414,12 @@ const exportWashroomReportToExcel = (data, metadata) => {
   // Row 4: Scope / Metadata Block
   const dateRangeDisplay = getDateRangeDisplay();
   const labelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.metaLabelText },
+    },
     fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -3990,7 +4430,12 @@ const exportWashroomReportToExcel = (data, metadata) => {
     },
   };
   const valStyle = {
-    font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 10,
+      color: { rgb: colors.metaValText },
+    },
     fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -4013,7 +4458,7 @@ const exportWashroomReportToExcel = (data, metadata) => {
     metaRow[9] = metadata.organization || "N/A";
   } else {
     metaRow[0] = "ORGANIZATION";
-    metaRow[1] = metadata.organization || "N/A";
+    metaRow[2] = metadata.organization || "N/A";
     metaRow[5] = "DATE RANGE";
     metaRow[6] = dateRangeDisplay;
     metaRow[8] = "REPORT TYPE";
@@ -4032,6 +4477,7 @@ const exportWashroomReportToExcel = (data, metadata) => {
     styleMap["I4"] = labelStyle;
   } else {
     styleMap["A4"] = labelStyle;
+    styleMap["B4"] = labelStyle;
     styleMap["F4"] = labelStyle;
     styleMap["I4"] = labelStyle;
   }
@@ -4046,26 +4492,42 @@ const exportWashroomReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}6`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+      },
     };
   }
 
   // Calculate Metrics
   const totalItems = isSingleWashroom
-    ? (metadata.total_cleanings || data?.length || 0)
-    : (metadata.total_washrooms || data?.length || 0);
+    ? metadata.total_cleanings || data?.length || 0
+    : metadata.total_washrooms || data?.length || 0;
 
   const completedCleanings = metadata.completed || 0;
   const ongoingCleanings = metadata.ongoing || 0;
-  const avgHygieneRating = metadata.avg_rating ? Number(metadata.avg_rating).toFixed(1) : "0.0";
-  const avgCleaningDuration = metadata.avg_cleaning_duration ? `${Math.round(metadata.avg_cleaning_duration)} min` : "0 min";
+  const avgHygieneRating = metadata.avg_rating
+    ? Number(metadata.avg_rating).toFixed(1)
+    : "0.0";
+  const avgCleaningDuration = metadata.avg_cleaning_duration
+    ? `${Math.round(metadata.avg_cleaning_duration)} min`
+    : "0 min";
 
   // Row 7 & 8: Horizontal KPI Cards
   const kpiLabelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.kpiHeaderText },
+    },
     fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -4082,6 +4544,7 @@ const exportWashroomReportToExcel = (data, metadata) => {
   kpiRow1[4] = "Ongoing Cleanings";
   kpiRow1[6] = "Avg Hygiene Rating";
   kpiRow1[8] = "Avg Duration";
+  kpiRow1[8] = isSingleWashroom ? "Avg Duration" : "Total Cleanings";
   worksheetData.push(kpiRow1);
 
   const kpiRow2 = Array(numCols).fill("");
@@ -4090,17 +4553,35 @@ const exportWashroomReportToExcel = (data, metadata) => {
   kpiRow2[4] = ongoingCleanings;
   kpiRow2[6] = avgHygieneRating;
   kpiRow2[8] = avgCleaningDuration;
+  kpiRow2[8] = isSingleWashroom
+    ? avgCleaningDuration
+    : (metadata.total_cleanings ?? completedCleanings + ongoingCleanings);
   worksheetData.push(kpiRow2);
 
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}7`] = kpiLabelStyle;
   }
-  for (let c = 0; c < 2; c++) styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(colors.cardTotalText);
-  for (let c = 2; c < 4; c++) styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(colors.cardCompletedText);
-  for (let c = 4; c < 6; c++) styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(colors.cardOngoingText);
-  for (let c = 6; c < 8; c++) styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(colors.cardScoreText);
-  for (let c = 8; c < 10; c++) styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(colors.cardDurationText);
+  for (let c = 0; c < 2; c++)
+    styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(
+      colors.cardTotalText,
+    );
+  for (let c = 2; c < 4; c++)
+    styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(
+      colors.cardCompletedText,
+    );
+  for (let c = 4; c < 6; c++)
+    styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(
+      colors.cardOngoingText,
+    );
+  for (let c = 6; c < 8; c++)
+    styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(
+      colors.cardScoreText,
+    );
+  for (let c = 8; c < 10; c++)
+    styleMap[`${String.fromCharCode(65 + c)}8`] = createKpiCardValStyle(
+      colors.cardDurationText,
+    );
 
   // Row 9: Blank Spacer
   worksheetData.push([]);
@@ -4114,10 +4595,17 @@ const exportWashroomReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}10`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
+      },
     };
   }
 
@@ -4152,7 +4640,12 @@ const exportWashroomReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}11`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: {
         horizontal: c === 0 || c >= 6 ? "center" : "left",
@@ -4186,19 +4679,65 @@ const exportWashroomReportToExcel = (data, metadata) => {
   const getScoreStyle = (scoreVal, bgOdd) => {
     const num = parseFloat(scoreVal);
     if (isNaN(num)) {
-      return createCellStyle(bgOdd ? colors.rowOddBg : "FFFFFF", "64748B", false, "center");
+      return createCellStyle(
+        bgOdd ? colors.rowOddBg : "FFFFFF",
+        "64748B",
+        false,
+        "center",
+      );
     }
-    if (num >= 8) return createCellStyle(colors.scoreHighBg, colors.scoreHighText, true, "center");
-    if (num >= 6) return createCellStyle(colors.scoreMidBg, colors.scoreMidText, true, "center");
-    return createCellStyle(colors.scoreLowBg, colors.scoreLowText, true, "center");
+    if (num >= 8)
+      return createCellStyle(
+        colors.scoreHighBg,
+        colors.scoreHighText,
+        true,
+        "center",
+      );
+    if (num >= 6)
+      return createCellStyle(
+        colors.scoreMidBg,
+        colors.scoreMidText,
+        true,
+        "center",
+      );
+    return createCellStyle(
+      colors.scoreLowBg,
+      colors.scoreLowText,
+      true,
+      "center",
+    );
   };
 
   const getStatusStyle = (statusVal) => {
     const s = String(statusVal || "").toUpperCase();
-    if (s.includes("COMPLETED")) return createCellStyle(colors.statusCompletedBg, colors.statusCompletedText, true, "center");
-    if (s.includes("OVERDUE") || s.includes("FAILED")) return createCellStyle(colors.statusOverdueBg, colors.statusOverdueText, true, "center");
-    if (s.includes("ONGOING")) return createCellStyle(colors.statusOngoingBg, colors.statusOngoingText, true, "center");
-    if (s.includes("INCOMPLETE")) return createCellStyle(colors.statusIncompleteBg, colors.statusIncompleteText, true, "center");
+    if (s.includes("COMPLETED"))
+      return createCellStyle(
+        colors.statusCompletedBg,
+        colors.statusCompletedText,
+        true,
+        "center",
+      );
+    if (s.includes("OVERDUE") || s.includes("FAILED"))
+      return createCellStyle(
+        colors.statusOverdueBg,
+        colors.statusOverdueText,
+        true,
+        "center",
+      );
+    if (s.includes("ONGOING"))
+      return createCellStyle(
+        colors.statusOngoingBg,
+        colors.statusOngoingText,
+        true,
+        "center",
+      );
+    if (s.includes("INCOMPLETE"))
+      return createCellStyle(
+        colors.statusIncompleteBg,
+        colors.statusIncompleteText,
+        true,
+        "center",
+      );
     return createCellStyle("F1F5F9", "475569", true, "center");
   };
 
@@ -4216,7 +4755,9 @@ const exportWashroomReportToExcel = (data, metadata) => {
         row.cleaner_phone || "N/A",
         formatDateTime(row.start_time),
         formatDateTime(row.end_time),
-        row.duration_minutes !== undefined && row.duration_minutes !== null ? row.duration_minutes : 0,
+        row.duration_minutes !== undefined && row.duration_minutes !== null
+          ? row.duration_minutes
+          : 0,
         row.rating ? Number(row.rating).toFixed(1) : "N/A",
         row.status ? row.status.toUpperCase() : "N/A",
         row.before_image_count || 0,
@@ -4237,7 +4778,9 @@ const exportWashroomReportToExcel = (data, metadata) => {
             ? row.status.toUpperCase()
             : "NO ACTIVITY",
         row.image_count || 0,
-        row.last_cleaned_on ? formatDateTime(row.last_cleaned_on) : "No Activity",
+        row.last_cleaned_on
+          ? formatDateTime(row.last_cleaned_on)
+          : "No Activity",
       ];
     }
 
@@ -4271,16 +4814,26 @@ const exportWashroomReportToExcel = (data, metadata) => {
   const summaryRowNum = 12 + (data?.length || 0);
   const summaryRow = Array(numCols).fill("");
   summaryRow[0] = "TOTAL";
-  summaryRow[1] = isSingleWashroom ? `${data?.length || 0} Cleaning Records` : `${data?.length || 0} Washrooms`;
+  summaryRow[1] = isSingleWashroom
+    ? `${data?.length || 0} Cleaning Records`
+    : `${data?.length || 0} Washrooms`;
   summaryRow[6] = avgHygieneRating;
   worksheetData.push(summaryRow);
 
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}${summaryRowNum}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.summaryText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.summaryText },
+      },
       fill: { fgColor: { rgb: colors.summaryBg }, patternType: "solid" },
-      alignment: { horizontal: c === 0 || c >= 6 ? "center" : "left", vertical: "center" },
+      alignment: {
+        horizontal: c === 0 || c >= 6 ? "center" : "left",
+        vertical: "center",
+      },
       border: {
         top: { style: "thin", color: { rgb: colors.summaryBorder } },
         bottom: { style: "double", color: { rgb: colors.summaryBorder } },
@@ -4315,7 +4868,8 @@ const exportWashroomReportToExcel = (data, metadata) => {
     );
   } else {
     merges.push(
-      { s: { r: 3, c: 1 }, e: { r: 3, c: 4 } }, // Org B4:E4
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 1 } }, // Organization Label A4:B4
+      { s: { r: 3, c: 2 }, e: { r: 3, c: 4 } }, // Org Value C4:E4
       { s: { r: 3, c: 6 }, e: { r: 3, c: 7 } }, // Date Range G4:H4
     );
   }
@@ -4351,10 +4905,10 @@ const exportWashroomReportToExcel = (data, metadata) => {
         { wch: 16 },
         { wch: 16 },
         { wch: 22 },
-        { wch: 12 },
-        { wch: 15 },
         { wch: 14 },
-        { wch: 22 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 26 },
       ];
 
   // Row Heights
@@ -5123,22 +5677,42 @@ const exportCleanerReportToPDF = (data, metadata) => {
       margin: { left: 14, right: 14 },
     });
   } else {
+    const singleWashroomName = metadata?.location_name || null;
     autoTable(doc, {
-      head: [["Organization", "Report Type", "Date Range", "Generated On"]],
+      head: [
+        singleWashroomName
+          ? ["Organization", "Washroom", "Report Type", "Date Range", "Generated On"]
+          : ["Organization", "Report Type", "Date Range", "Generated On"],
+      ],
       body: [
-        [
-          metadata.organization || "N/A",
-          reportTitle,
-          getDateRangeDisplay(),
-          new Date(metadata.generated_on).toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          }),
-        ],
+        singleWashroomName
+          ? [
+              metadata.organization || "N/A",
+              singleWashroomName,
+              reportTitle,
+              getDateRangeDisplay(),
+              new Date(metadata.generated_on).toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+              }),
+            ]
+          : [
+              metadata.organization || "N/A",
+              reportTitle,
+              getDateRangeDisplay(),
+              new Date(metadata.generated_on).toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+              }),
+            ],
       ],
       startY: currentY,
       theme: "grid",
@@ -5269,11 +5843,10 @@ const exportCleanerReportToPDF = (data, metadata) => {
       head: [["Total Cleaners", "Total Task", "Completed", "Ongoing"]],
       body: [
         [
-          metadata.total_cleaners || 0,
-          metadata.top_avg_score.length || 0,
+          metadata.total_cleaners || data.length || 0,
+          data.reduce((sum, c) => sum + (Number(c.total_cleanings) || 0), 0),
           metadata.total_cleanings_completed || 0,
-          totalOngoing, // metadata.avg_rating ? metadata.avg_rating.toFixed(1) : "N/A",
-          // metadata.avg_duration || 0
+          totalOngoing,
         ],
       ],
       startY: currentY,
@@ -5298,34 +5871,52 @@ const exportCleanerReportToPDF = (data, metadata) => {
 
     currentY = doc.lastAutoTable.finalY + 8;
 
-    // Cleaners Details Table - FIXED
-    const tableData = data.map((cleaner, index) => [
-      index + 1,
-      cleaner.cleaner_name || "N/A",
-      cleaner.location_name ||
-        (cleaner.assigned_washrooms && cleaner.assigned_washrooms.length > 0
-          ? cleaner.assigned_washrooms.map((w) => w.name).join(", ")
-          : "N/A"),
-      cleaner.total_cleanings || 0,
-      cleaner.completed || 0,
-      cleaner.ongoing || 0,
-      cleaner.incomplete || 0,
-      cleaner?.avg_ai_score || "N/A",
-      cleaner?.avg_duration || 0,
-      cleaner.last_activity
-        ? new Date(cleaner.last_activity).toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          })
-        : "N/A",
-    ]);
+    const singleWashroomName = metadata?.location_name || null;
 
-    autoTable(doc, {
-      head: [
-        [
+    // Cleaners Details Table - FIXED
+    const tableData = data.map((cleaner, index) => {
+      const baseCols = [index + 1, cleaner.cleaner_name || "N/A"];
+      if (!singleWashroomName) {
+        baseCols.push(
+          cleaner.location_name ||
+            (cleaner.assigned_washrooms && cleaner.assigned_washrooms.length > 0
+              ? cleaner.assigned_washrooms.map((w) => w.name).join(", ")
+              : "N/A"),
+        );
+      }
+      baseCols.push(
+        cleaner.total_cleanings || 0,
+        cleaner.completed || 0,
+        cleaner.ongoing || 0,
+        cleaner.incomplete || 0,
+        cleaner?.avg_ai_score || "N/A",
+        cleaner?.avg_duration || 0,
+        cleaner.last_activity
+          ? new Date(cleaner.last_activity).toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })
+          : "N/A",
+      );
+      return baseCols;
+    });
+
+    const tableHead = singleWashroomName
+      ? [
+          "#",
+          "Cleaner Name",
+          "Total Tasks",
+          "Completed",
+          "Ongoing",
+          "Incomplete",
+          "Avg Score",
+          "Duration (min)",
+          "Last Activity",
+        ]
+      : [
           "#",
           "Cleaner Name",
           "Location",
@@ -5336,8 +5927,28 @@ const exportCleanerReportToPDF = (data, metadata) => {
           "Avg Score",
           "Duration (min)",
           "Last Activity",
-        ],
-      ],
+        ];
+
+    const colStyles = singleWashroomName
+      ? {
+          0: { halign: "center", cellWidth: 8 },
+          2: { halign: "center" },
+          3: { halign: "center" },
+          4: { halign: "center" },
+          5: { halign: "center", fontStyle: "bold" },
+          6: { halign: "center" },
+        }
+      : {
+          0: { halign: "center", cellWidth: 8 },
+          3: { halign: "center" },
+          4: { halign: "center" },
+          5: { halign: "center" },
+          6: { halign: "center", fontStyle: "bold" },
+          7: { halign: "center" },
+        };
+
+    autoTable(doc, {
+      head: [tableHead],
       body: tableData,
       startY: currentY,
       theme: "grid",
@@ -5355,14 +5966,7 @@ const exportCleanerReportToPDF = (data, metadata) => {
       alternateRowStyles: {
         fillColor: [248, 250, 252],
       },
-      columnStyles: {
-        0: { halign: "center", cellWidth: 8 },
-        3: { halign: "center" },
-        4: { halign: "center" },
-        5: { halign: "center" },
-        6: { halign: "center", fontStyle: "bold" },
-        7: { halign: "center" },
-      },
+      columnStyles: colStyles,
       margin: { left: 14, right: 14 },
     });
   }
@@ -5585,10 +6189,17 @@ const exportCleanerReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 15, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 15,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } } },
+      border: {
+        bottom: { style: "medium", color: { rgb: colors.titleBorderBottom } },
+      },
     };
   }
 
@@ -5602,10 +6213,17 @@ const exportCleanerReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } } },
+      border: {
+        bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } },
+      },
     };
   }
 
@@ -5615,7 +6233,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
   // Row 4: Scope / Metadata Block
   const dateRangeDisplay = getDateRangeDisplay();
   const labelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.metaLabelText },
+    },
     fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -5626,7 +6249,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
     },
   };
   const valStyle = {
-    font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 10,
+      color: { rgb: colors.metaValText },
+    },
     fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
     alignment: { horizontal: "left", vertical: "center" },
     border: {
@@ -5664,8 +6292,8 @@ const exportCleanerReportToExcel = (data, metadata) => {
     // 10 Columns: A to J
     worksheetData.push([
       "ORGANIZATION",
-      metadata.organization || "N/A",
       "",
+      metadata.organization || "N/A",
       "",
       "DATE RANGE",
       dateRangeDisplay,
@@ -5676,7 +6304,7 @@ const exportCleanerReportToExcel = (data, metadata) => {
     ]);
     const metaRow = worksheetData.length;
     styleMap[`A${metaRow}`] = labelStyle;
-    styleMap[`B${metaRow}`] = valStyle;
+    styleMap[`B${metaRow}`] = labelStyle;
     styleMap[`C${metaRow}`] = valStyle;
     styleMap[`D${metaRow}`] = valStyle;
     styleMap[`E${metaRow}`] = labelStyle;
@@ -5698,7 +6326,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}${kpiBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -5711,7 +6344,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
   }
 
   const kpiHdrStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.kpiHeaderText },
+    },
     fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -5723,7 +6361,8 @@ const exportCleanerReportToExcel = (data, metadata) => {
   };
 
   // Metrics
-  const totalCleaners = metadata.total_cleaners || (isSingleCleaner ? 1 : data.length);
+  const totalCleaners =
+    metadata.total_cleaners || (isSingleCleaner ? 1 : data.length);
   const totalTasks =
     metadata.total_tasks ||
     metadata.total_cleanings ||
@@ -5732,14 +6371,14 @@ const exportCleanerReportToExcel = (data, metadata) => {
     metadata.total_cleanings_completed !== undefined
       ? metadata.total_cleanings_completed
       : metadata.completed !== undefined
-      ? metadata.completed
-      : data.reduce((sum, c) => sum + (Number(c.completed) || 0), 0);
+        ? metadata.completed
+        : data.reduce((sum, c) => sum + (Number(c.completed) || 0), 0);
   const ongoingTasks =
     metadata.total_cleanings_ongoing !== undefined
       ? metadata.total_cleanings_ongoing
       : metadata.ongoing !== undefined
-      ? metadata.ongoing
-      : data.reduce((sum, c) => sum + (Number(c.ongoing) || 0), 0);
+        ? metadata.ongoing
+        : data.reduce((sum, c) => sum + (Number(c.ongoing) || 0), 0);
   const incompleteTasks =
     metadata.incomplete !== undefined
       ? metadata.incomplete
@@ -5752,18 +6391,20 @@ const exportCleanerReportToExcel = (data, metadata) => {
     validScores.length > 0
       ? (validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(1)
       : metadata.avg_ai_score
-      ? Number(metadata.avg_ai_score).toFixed(1)
-      : "N/A";
+        ? Number(metadata.avg_ai_score).toFixed(1)
+        : "N/A";
 
   const validDurations = data
     .map((c) => Number(c.duration || c.avg_duration || 0))
     .filter((d) => !isNaN(d) && d > 0);
   const avgDuration =
     validDurations.length > 0
-      ? Math.round(validDurations.reduce((a, b) => a + b, 0) / validDurations.length) + " min"
+      ? Math.round(
+          validDurations.reduce((a, b) => a + b, 0) / validDurations.length,
+        ) + " min"
       : metadata.avg_duration
-      ? Math.round(metadata.avg_duration) + " min"
-      : "N/A";
+        ? Math.round(metadata.avg_duration) + " min"
+        : "N/A";
 
   const completionRate =
     totalTasks > 0
@@ -5803,7 +6444,9 @@ const exportCleanerReportToExcel = (data, metadata) => {
     styleMap[`B${kpiValRow}`] = createKpiCardValStyle(colors.cardTotalText);
     styleMap[`C${kpiValRow}`] = createKpiCardValStyle(colors.cardCompletedText);
     styleMap[`D${kpiValRow}`] = createKpiCardValStyle(colors.cardOngoingText);
-    styleMap[`E${kpiValRow}`] = createKpiCardValStyle(colors.cardIncompleteText);
+    styleMap[`E${kpiValRow}`] = createKpiCardValStyle(
+      colors.cardIncompleteText,
+    );
     styleMap[`F${kpiValRow}`] = createKpiCardValStyle(colors.cardTotalText);
     styleMap[`G${kpiValRow}`] = createKpiCardValStyle(colors.cardScoreText);
     styleMap[`H${kpiValRow}`] = createKpiCardValStyle(colors.cardDurationText);
@@ -5819,7 +6462,7 @@ const exportCleanerReportToExcel = (data, metadata) => {
       "Ongoing Tasks",
       "Incomplete Tasks",
       "Avg Score",
-      "Avg Duration",
+      "",
     ]);
     const kpiHeaderRow = worksheetData.length;
     for (let c = 0; c < 10; c++) {
@@ -5837,7 +6480,7 @@ const exportCleanerReportToExcel = (data, metadata) => {
       ongoingTasks,
       incompleteTasks,
       avgScore,
-      avgDuration,
+      "",
     ]);
     const kpiValRow = worksheetData.length;
     styleMap[`A${kpiValRow}`] = createKpiCardValStyle(colors.cardTotalText);
@@ -5847,9 +6490,11 @@ const exportCleanerReportToExcel = (data, metadata) => {
     styleMap[`E${kpiValRow}`] = createKpiCardValStyle(colors.cardCompletedText);
     styleMap[`F${kpiValRow}`] = createKpiCardValStyle(colors.cardCompletedText);
     styleMap[`G${kpiValRow}`] = createKpiCardValStyle(colors.cardOngoingText);
-    styleMap[`H${kpiValRow}`] = createKpiCardValStyle(colors.cardIncompleteText);
+    styleMap[`H${kpiValRow}`] = createKpiCardValStyle(
+      colors.cardIncompleteText,
+    );
     styleMap[`I${kpiValRow}`] = createKpiCardValStyle(colors.cardScoreText);
-    styleMap[`J${kpiValRow}`] = createKpiCardValStyle(colors.cardDurationText);
+    styleMap[`J${kpiValRow}`] = createKpiCardValStyle(colors.cardScoreText);
   }
 
   // Row 9: Blank Spacer
@@ -5865,7 +6510,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
   for (let c = 0; c < numCols; c++) {
     const col = String.fromCharCode(65 + c);
     styleMap[`${col}${tableBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -5879,7 +6529,16 @@ const exportCleanerReportToExcel = (data, metadata) => {
 
   // Row 11: Main Table Headers
   const tableHeaders = isSingleCleaner
-    ? ["#", "Date", "Washroom Name", "Zone Type", "Time", "Duration (min)", "Score", "Status"]
+    ? [
+        "#",
+        "Date",
+        "Washroom Name",
+        "Zone Type",
+        "Time",
+        "Duration (min)",
+        "Score",
+        "Status",
+      ]
     : [
         "Sr. No.",
         "Cleaner Name",
@@ -5902,7 +6561,12 @@ const exportCleanerReportToExcel = (data, metadata) => {
         ? "left"
         : "center";
     styleMap[`${colLetter}${tableHeaderRowNum}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: { horizontal: align, vertical: "center", wrapText: true },
       border: {
@@ -5919,8 +6583,15 @@ const exportCleanerReportToExcel = (data, metadata) => {
     data.forEach((record, idx) => {
       const rowNum = worksheetData.length + 1;
       const scoreNum = parseFloat(record.rating);
-      const scoreDisplay = !isNaN(scoreNum) ? scoreNum.toFixed(1) : (record.rating || "N/A");
-      const durationDisplay = record.status === "Incomplete" ? "N/A" : (record.duration ? `${record.duration} min` : "0 min");
+      const scoreDisplay = !isNaN(scoreNum)
+        ? scoreNum.toFixed(1)
+        : record.rating || "N/A";
+      const durationDisplay =
+        record.status === "Incomplete"
+          ? "N/A"
+          : record.duration
+            ? `${record.duration} min`
+            : "0 min";
       const statusStr = record.status ? record.status.toUpperCase() : "N/A";
 
       const dataRow = [
@@ -6007,9 +6678,14 @@ const exportCleanerReportToExcel = (data, metadata) => {
     worksheetData.push(summaryRow);
     summaryRow.forEach((cell, colIdx) => {
       const colLetter = String.fromCharCode(65 + colIdx);
-      const align = (colIdx === 1 || colIdx === 2) ? "left" : "center";
+      const align = colIdx === 1 || colIdx === 2 ? "left" : "center";
       styleMap[`${colLetter}${summaryRowNum}`] = {
-        font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.summaryText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10,
+          color: { rgb: colors.summaryText },
+        },
         fill: { fgColor: { rgb: colors.summaryBg }, patternType: "solid" },
         alignment: { horizontal: align, vertical: "center" },
         border: {
@@ -6025,26 +6701,34 @@ const exportCleanerReportToExcel = (data, metadata) => {
     data.forEach((cleaner, idx) => {
       const rowNum = worksheetData.length + 1;
       const scoreNum = parseFloat(cleaner.avg_ai_score);
-      const scoreDisplay = !isNaN(scoreNum) ? scoreNum.toFixed(1) : (cleaner.avg_ai_score || "N/A");
-      const durationDisplay = cleaner.avg_duration ? `${cleaner.avg_duration} min` : "0 min";
+      const scoreDisplay = !isNaN(scoreNum)
+        ? scoreNum.toFixed(1)
+        : cleaner.avg_ai_score || "N/A";
+      const durationDisplay = cleaner.avg_duration
+        ? `${cleaner.avg_duration} min`
+        : "0 min";
 
       let lastActivityStr = "N/A";
       if (cleaner.last_activity) {
         try {
-          lastActivityStr = new Date(cleaner.last_activity).toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-          });
+          lastActivityStr = new Date(cleaner.last_activity).toLocaleString(
+            "en-IN",
+            {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            },
+          );
         } catch {
           lastActivityStr = String(cleaner.last_activity);
         }
       }
 
-      const locName = cleaner.location_name ||
+      const locName =
+        cleaner.location_name ||
         (cleaner.assigned_washrooms && cleaner.assigned_washrooms.length > 0
           ? cleaner.assigned_washrooms.map((w) => w.name).join(", ")
           : "N/A");
@@ -6134,9 +6818,14 @@ const exportCleanerReportToExcel = (data, metadata) => {
     worksheetData.push(summaryRow);
     summaryRow.forEach((cell, colIdx) => {
       const colLetter = String.fromCharCode(65 + colIdx);
-      const align = (colIdx === 1 || colIdx === 2) ? "left" : "center";
+      const align = colIdx === 1 || colIdx === 2 ? "left" : "center";
       styleMap[`${colLetter}${summaryRowNum}`] = {
-        font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.summaryText } },
+        font: {
+          name: "Calibri",
+          bold: true,
+          sz: 10,
+          color: { rgb: colors.summaryText },
+        },
         fill: { fgColor: { rgb: colors.summaryBg }, patternType: "solid" },
         alignment: { horizontal: align, vertical: "center" },
         border: {
@@ -6156,7 +6845,7 @@ const exportCleanerReportToExcel = (data, metadata) => {
   // Column Widths
   ws["!cols"] = isSingleCleaner
     ? [
-        { wch: 8 },  // #
+        { wch: 8 }, // #
         { wch: 16 }, // Date
         { wch: 38 }, // Washroom Name
         { wch: 18 }, // Zone Type
@@ -6166,7 +6855,7 @@ const exportCleanerReportToExcel = (data, metadata) => {
         { wch: 18 }, // Status
       ]
     : [
-        { wch: 8 },  // Sr. No.
+        { wch: 8 }, // Sr. No.
         { wch: 28 }, // Cleaner Name
         { wch: 38 }, // Location
         { wch: 14 }, // Total Tasks
@@ -6214,7 +6903,8 @@ const exportCleanerReportToExcel = (data, metadata) => {
     merges = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, // Title
       { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }, // Subtitle
-      { s: { r: 3, c: 1 }, e: { r: 3, c: 3 } }, // Org val (B4:D4)
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 1 } }, // Organization label (A4:B4)
+      { s: { r: 3, c: 2 }, e: { r: 3, c: 3 } }, // Org val (C4:D4)
       { s: { r: 3, c: 5 }, e: { r: 3, c: 6 } }, // Date Range val (F4:G4)
       { s: { r: 3, c: 8 }, e: { r: 3, c: 9 } }, // Report Type val (I4:J4)
       { s: { r: 5, c: 0 }, e: { r: 5, c: 9 } }, // KPI Banner
@@ -6224,6 +6914,8 @@ const exportCleanerReportToExcel = (data, metadata) => {
       { s: { r: 7, c: 2 }, e: { r: 7, c: 3 } }, // Total Tasks Val
       { s: { r: 6, c: 4 }, e: { r: 6, c: 5 } }, // Completed Tasks Header
       { s: { r: 7, c: 4 }, e: { r: 7, c: 5 } }, // Completed Tasks Val
+      { s: { r: 6, c: 8 }, e: { r: 6, c: 9 } }, // Avg Score Header
+      { s: { r: 7, c: 8 }, e: { r: 7, c: 9 } }, // Avg Score Val
       { s: { r: 9, c: 0 }, e: { r: 9, c: 9 } }, // Table Banner
     ];
   }
@@ -6249,16 +6941,16 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   const wb = XLSX.utils.book_new();
 
   const colors = {
-    title: "1E3A8A",      // Dark Blue
-    headerBg: "F1F5F9",   // Light Gray
+    title: "1E3A8A", // Dark Blue
+    headerBg: "F1F5F9", // Light Gray
     headerText: "1E293B", // Slate
-    summaryBg: "0F766E",  // Teal
-    summaryText: "FFFFFF",// White
-    tableBg: "2563EB",    // Royal Blue
-    tableText: "FFFFFF",  // White
-    altRowBg: "F8FAFC",   // Crisp Light Slate
-    borderColor: "CBD5E1",// Border Gray
-    totalBg: "E2E8F0",    // Total Row Slate
+    summaryBg: "0F766E", // Teal
+    summaryText: "FFFFFF", // White
+    tableBg: "2563EB", // Royal Blue
+    tableText: "FFFFFF", // White
+    altRowBg: "F8FAFC", // Crisp Light Slate
+    borderColor: "CBD5E1", // Border Gray
+    totalBg: "E2E8F0", // Total Row Slate
   };
 
   const createCellStyle = (
@@ -6266,7 +6958,7 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
     textColor = "000000",
     bold = false,
     align = "left",
-    wrapText = false
+    wrapText = false,
   ) => ({
     font: { bold, color: { rgb: textColor }, sz: 10 },
     fill: { fgColor: { rgb: bgColor }, patternType: "solid" },
@@ -6279,7 +6971,12 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
     },
   });
 
-  const createHeaderStyle = (bgColor, textColor = "FFFFFF", bold = true, sz = 11) => ({
+  const createHeaderStyle = (
+    bgColor,
+    textColor = "FFFFFF",
+    bold = true,
+    sz = 11,
+  ) => ({
     font: { bold, color: { rgb: textColor }, sz },
     fill: { fgColor: { rgb: bgColor }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center", wrapText: true },
@@ -6325,7 +7022,9 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   worksheetData.push([]); // Blank spacer (Row 2)
 
   // 2. Metadata Section (Rows 3-4, placed comfortably in Columns B-F)
-  const formattedGenDate = new Date(metadata?.generated_on || Date.now()).toLocaleString("en-IN", {
+  const formattedGenDate = new Date(
+    metadata?.generated_on || Date.now(),
+  ).toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -6343,9 +7042,19 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
     formattedGenDate,
   ]);
   const row3 = worksheetData.length;
-  styleMap[`B${row3}`] = createCellStyle("FFFFFF", colors.headerText, true, "left");
+  styleMap[`B${row3}`] = createCellStyle(
+    "FFFFFF",
+    colors.headerText,
+    true,
+    "left",
+  );
   styleMap[`C${row3}`] = createCellStyle("FFFFFF", "000000", false, "left");
-  styleMap[`E${row3}`] = createCellStyle("FFFFFF", colors.headerText, true, "left");
+  styleMap[`E${row3}`] = createCellStyle(
+    "FFFFFF",
+    colors.headerText,
+    true,
+    "left",
+  );
   styleMap[`F${row3}`] = createCellStyle("FFFFFF", "000000", false, "left");
 
   worksheetData.push([
@@ -6357,9 +7066,19 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
     "Contractual Penalty Deduction Summary",
   ]);
   const row4 = worksheetData.length;
-  styleMap[`B${row4}`] = createCellStyle("FFFFFF", colors.headerText, true, "left");
+  styleMap[`B${row4}`] = createCellStyle(
+    "FFFFFF",
+    colors.headerText,
+    true,
+    "left",
+  );
   styleMap[`C${row4}`] = createCellStyle("FFFFFF", "000000", false, "left");
-  styleMap[`E${row4}`] = createCellStyle("FFFFFF", colors.headerText, true, "left");
+  styleMap[`E${row4}`] = createCellStyle(
+    "FFFFFF",
+    colors.headerText,
+    true,
+    "left",
+  );
   styleMap[`F${row4}`] = createCellStyle("FFFFFF", "000000", false, "left");
 
   worksheetData.push([]); // Blank spacer (Row 5)
@@ -6388,7 +7107,12 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   kpiHeaders.forEach((h, colIdx) => {
     if (!h) return;
     const colLetter = String.fromCharCode(65 + colIdx);
-    styleMap[`${colLetter}${kpiHeaderRow}`] = createHeaderStyle(colors.headerBg, colors.headerText, true, 10);
+    styleMap[`${colLetter}${kpiHeaderRow}`] = createHeaderStyle(
+      colors.headerBg,
+      colors.headerText,
+      true,
+      10,
+    );
   });
 
   const kpiValues = [
@@ -6407,7 +7131,12 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
     if (colIdx === 0) return;
     const colLetter = String.fromCharCode(65 + colIdx);
     const align = colIdx >= 3 && colIdx <= 6 ? "right" : "center";
-    styleMap[`${colLetter}${kpiValRow}`] = createCellStyle("FFFFFF", "000000", true, align);
+    styleMap[`${colLetter}${kpiValRow}`] = createCellStyle(
+      "FFFFFF",
+      "000000",
+      true,
+      align,
+    );
   });
 
   worksheetData.push([]); // Blank spacer (Row 9)
@@ -6438,7 +7167,11 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   const tableHeaderRowNum = worksheetData.length;
   tableHeaders.forEach((header, colIdx) => {
     const colLetter = String.fromCharCode(65 + colIdx);
-    styleMap[`${colLetter}${tableHeaderRowNum}`] = createHeaderStyle(colors.tableBg, colors.tableText, true);
+    styleMap[`${colLetter}${tableHeaderRowNum}`] = createHeaderStyle(
+      colors.tableBg,
+      colors.tableText,
+      true,
+    );
   });
 
   (data || []).forEach((c, idx) => {
@@ -6473,9 +7206,15 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
         colIdx === 0 || colIdx === 2 || colIdx === 4 || colIdx === 9
           ? "center"
           : colIdx >= 5 && colIdx <= 8
-          ? "right"
-          : "left";
-      styleMap[`${colLetter}${rNum}`] = createCellStyle(bgColor, "000000", isBold, align, colIdx === 3);
+            ? "right"
+            : "left";
+      styleMap[`${colLetter}${rNum}`] = createCellStyle(
+        bgColor,
+        "000000",
+        isBold,
+        align,
+        colIdx === 3,
+      );
     });
   });
 
@@ -6502,13 +7241,13 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
         colIdx === 0 || colIdx === 4 || colIdx === 9
           ? "center"
           : colIdx >= 5 && colIdx <= 8
-          ? "right"
-          : "left";
+            ? "right"
+            : "left";
       styleMap[`${colLetter}${totalRowNum}`] = createCellStyle(
         colors.totalBg,
         "000000",
         true,
-        align
+        align,
       );
     });
   }
@@ -6538,21 +7277,21 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   // Set Row Heights
   ws["!rows"] = [
     { hpx: 32 }, // Title
-    { hpx: 8 },  // Spacer
+    { hpx: 8 }, // Spacer
     { hpx: 20 }, // Meta 1
     { hpx: 20 }, // Meta 2
-    { hpx: 8 },  // Spacer
+    { hpx: 8 }, // Spacer
     { hpx: 24 }, // KPI Title
     { hpx: 22 }, // KPI Headers
     { hpx: 24 }, // KPI Values
-    { hpx: 8 },  // Spacer
+    { hpx: 8 }, // Spacer
     { hpx: 26 }, // Table Section Header
     { hpx: 26 }, // Table Header
   ];
 
   // Merges
   const merges = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },                         // A1:J1 Title
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, // A1:J1 Title
     { s: { r: kpiBannerRow - 1, c: 1 }, e: { r: kpiBannerRow - 1, c: 7 } }, // B6:H6 KPI Banner
     { s: { r: tableBannerRow - 1, c: 0 }, e: { r: tableBannerRow - 1, c: 9 } }, // Table Header Banner
   ];
@@ -6599,7 +7338,11 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
   itemizedRows.push(detailHeaders);
   detailHeaders.forEach((header, colIdx) => {
     const colLetter = String.fromCharCode(65 + colIdx);
-    itemizedStyles[`${colLetter}${detailHeaderRowNum}`] = createHeaderStyle("1E40AF", "FFFFFF", true);
+    itemizedStyles[`${colLetter}${detailHeaderRowNum}`] = createHeaderStyle(
+      "1E40AF",
+      "FFFFFF",
+      true,
+    );
   });
 
   let violIdx = 0;
@@ -6623,7 +7366,9 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
         v.location_name || "-",
         v.rule_code || "RULE",
         v.rule_name || "SLA Deficiency",
-        v.score !== null && v.score !== undefined ? Number(v.score).toFixed(1) : "-",
+        v.score !== null && v.score !== undefined
+          ? Number(v.score).toFixed(1)
+          : "-",
         v.status || "PENDING",
         Number(v.calculated_amount || 0).toFixed(2),
         Number(v.approved_amount || 0).toFixed(2),
@@ -6638,12 +7383,24 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
         const colLetter = String.fromCharCode(65 + colIdx);
         const isBold = colIdx === 1 || colIdx === 9;
         const align =
-          colIdx === 0 || colIdx === 1 || colIdx === 2 || colIdx === 4 || colIdx === 6 || colIdx === 8 || colIdx === 9 || colIdx === 12
+          colIdx === 0 ||
+          colIdx === 1 ||
+          colIdx === 2 ||
+          colIdx === 4 ||
+          colIdx === 6 ||
+          colIdx === 8 ||
+          colIdx === 9 ||
+          colIdx === 12
             ? "center"
             : colIdx === 10 || colIdx === 11
-            ? "right"
-            : "left";
-        itemizedStyles[`${colLetter}${rNum}`] = createCellStyle(bgColor, "000000", isBold, align);
+              ? "right"
+              : "left";
+        itemizedStyles[`${colLetter}${rNum}`] = createCellStyle(
+          bgColor,
+          "000000",
+          isBold,
+          align,
+        );
       });
     });
   });
@@ -6669,7 +7426,7 @@ const exportCleanerPenaltySummaryToExcel = (data, metadata) => {
 
   wsDetails["!rows"] = [
     { hpx: 30 }, // Title
-    { hpx: 8 },  // Spacer
+    { hpx: 8 }, // Spacer
     { hpx: 26 }, // Header
   ];
   wsDetails["!merges"] = [
@@ -6721,7 +7478,12 @@ const formatReportDateOnly = (dateVal) => {
 // =========================================================================
 // HELPER: Draw Industrial Report Header with Underlined Title
 // =========================================================================
-const drawIndustrialHeaderTitle = (doc, titleText, subtitleText, docCategory = "INDUSTRIAL SLA AUDIT REPORT") => {
+const drawIndustrialHeaderTitle = (
+  doc,
+  titleText,
+  subtitleText,
+  docCategory = "INDUSTRIAL SLA AUDIT REPORT",
+) => {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
   doc.setTextColor(15, 23, 42); // slate-900
@@ -6750,13 +7512,28 @@ const drawIndustrialHeaderTitle = (doc, titleText, subtitleText, docCategory = "
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
   doc.setTextColor(148, 163, 184);
-  doc.text("CONFIDENTIAL  |  OFFICIAL COMPLIANCE RECORD", 283, 18, { align: "right" });
+  doc.text("CONFIDENTIAL  |  OFFICIAL COMPLIANCE RECORD", 283, 18, {
+    align: "right",
+  });
 };
 
 // =========================================================================
 // HELPER: Draw styled KPI card in jsPDF
 // =========================================================================
-const drawPdfKpiCard = (doc, x, y, width, height, title, value, subtext, bgColor, borderColor, titleColor, valColor) => {
+const drawPdfKpiCard = (
+  doc,
+  x,
+  y,
+  width,
+  height,
+  title,
+  value,
+  subtext,
+  bgColor,
+  borderColor,
+  titleColor,
+  valColor,
+) => {
   doc.setFillColor(...bgColor);
   doc.setDrawColor(...borderColor);
   doc.setLineWidth(0.3);
@@ -6783,7 +7560,16 @@ const drawPdfKpiCard = (doc, x, y, width, height, title, value, subtext, bgColor
 // =========================================================================
 // HELPER: Draw bottom reconciliation & payroll deductible banner in jsPDF
 // =========================================================================
-const drawPdfBottomSummary = (doc, finalY, gross, waived, pending, approved, title, approvedLabel) => {
+const drawPdfBottomSummary = (
+  doc,
+  finalY,
+  gross,
+  waived,
+  pending,
+  approved,
+  title,
+  approvedLabel,
+) => {
   const pageWidth = doc.internal.pageSize.width;
   let y = finalY + 4;
   if (y + 22 > doc.internal.pageSize.height - 12) {
@@ -6796,7 +7582,7 @@ const drawPdfBottomSummary = (doc, finalY, gross, waived, pending, approved, tit
 
   // Background & border
   doc.setFillColor(236, 253, 245); // emerald-50
-  doc.setDrawColor(16, 185, 129);  // emerald-500
+  doc.setDrawColor(16, 185, 129); // emerald-500
   doc.setLineWidth(0.5);
   doc.roundedRect(14, y, boxWidth, boxHeight, 2.5, 2.5, "FD");
 
@@ -6812,7 +7598,7 @@ const drawPdfBottomSummary = (doc, finalY, gross, waived, pending, approved, tit
   doc.text(
     `Gross Imposed: Rs. ${Number(gross || 0).toFixed(2)}    |    Waived / Reversed: Rs. ${Number(waived || 0).toFixed(2)}    |    Pending Review: Rs. ${Number(pending || 0).toFixed(2)}`,
     18,
-    y + 11.5
+    y + 11.5,
   );
 
   // Right side: Green confirmation badge
@@ -6827,12 +7613,19 @@ const drawPdfBottomSummary = (doc, finalY, gross, waived, pending, approved, tit
   doc.setFontSize(6.5);
   doc.setFont(undefined, "bold");
   doc.setTextColor(209, 250, 229); // emerald-100
-  doc.text(approvedLabel.toUpperCase(), badgeX + badgeWidth / 2, badgeY + 4.5, { align: "center" });
+  doc.text(approvedLabel.toUpperCase(), badgeX + badgeWidth / 2, badgeY + 4.5, {
+    align: "center",
+  });
 
   doc.setFontSize(10.5);
   doc.setFont(undefined, "bold");
   doc.setTextColor(255, 255, 255);
-  doc.text(`Rs. ${Number(approved || 0).toFixed(2)}`, badgeX + badgeWidth / 2, badgeY + 10.5, { align: "center" });
+  doc.text(
+    `Rs. ${Number(approved || 0).toFixed(2)}`,
+    badgeX + badgeWidth / 2,
+    badgeY + 10.5,
+    { align: "center" },
+  );
 };
 
 // =========================================================================
@@ -6842,7 +7635,9 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
   const doc = new jsPDF("l", "mm", "a4");
   const isSingle =
     metadata?.is_single_cleaner === true ||
-    (data && data.length === 1 && (metadata?.cleaner_id || metadata?.is_single_cleaner !== false));
+    (data &&
+      data.length === 1 &&
+      (metadata?.cleaner_id || metadata?.is_single_cleaner !== false));
 
   // =========================================================================
   // CASE A: SINGLE CLEANER PENALTY REPORT PDF
@@ -6858,7 +7653,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       doc,
       "SINGLE CLEANER PENALTY REPORT",
       "Itemized Contractual SLA Violations & Payroll Deduction Reconciliation",
-      "CLEANER SLA AUDIT"
+      "CLEANER SLA AUDIT",
     );
 
     // Industrial Profile & Parameters Box
@@ -6893,20 +7688,31 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
     doc.text(metadata?.organization || "N/A", 52, 40.5);
 
     // Right Column: Audit & Assignments
-    const washroomStr = (cleaner.locations || metadata?.locations || []).join(", ") || "-";
+    const washroomStr =
+      (cleaner.locations || metadata?.locations || []).join(", ") || "-";
     doc.setFont("helvetica", "bold");
     doc.setTextColor(71, 85, 105);
     doc.text("ASSIGNED TO:", 155, 30.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(15, 23, 42);
-    doc.text(washroomStr.length > 70 ? washroomStr.substring(0, 67) + "..." : washroomStr, 185, 30.5);
+    doc.text(
+      washroomStr.length > 70
+        ? washroomStr.substring(0, 67) + "..."
+        : washroomStr,
+      185,
+      30.5,
+    );
 
     doc.setFont("helvetica", "bold");
     doc.setTextColor(71, 85, 105);
     doc.text("AUDIT PERIOD:", 155, 35.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(15, 23, 42);
-    doc.text(`${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`, 185, 35.5);
+    doc.text(
+      `${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`,
+      185,
+      35.5,
+    );
 
     doc.setFont("helvetica", "bold");
     doc.setTextColor(71, 85, 105);
@@ -6934,7 +7740,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       [248, 250, 252],
       [226, 232, 240],
       [71, 85, 105],
-      [15, 23, 42]
+      [15, 23, 42],
     );
 
     // Card 2: Waived / Reversed
@@ -6950,7 +7756,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       [248, 250, 252],
       [226, 232, 240],
       [71, 85, 105],
-      [71, 85, 105]
+      [71, 85, 105],
     );
 
     // Card 3: Pending Approval
@@ -6966,7 +7772,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       [254, 243, 199],
       [252, 211, 77],
       [180, 83, 9],
-      [180, 83, 9]
+      [180, 83, 9],
     );
 
     // Card 4: Approved Deductible
@@ -6982,14 +7788,18 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       [236, 253, 245],
       [110, 231, 183],
       [4, 120, 87],
-      [4, 120, 87]
+      [4, 120, 87],
     );
 
     // Section Title
     doc.setFontSize(9.5);
     doc.setFont(undefined, "bold");
     doc.setTextColor(30, 41, 59);
-    doc.text(`Itemized Violation Records (${violations.length} records)`, 14, 67);
+    doc.text(
+      `Itemized Violation Records (${violations.length} records)`,
+      14,
+      67,
+    );
 
     // Table of itemized violations
     const tableHeaders = [
@@ -7002,8 +7812,8 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
         "Amount (Rs.)",
         "Status",
         "Dispute Reason",
-        "Review"
-      ]
+        "Review",
+      ],
     ];
 
     const tableBody = violations.map((v, idx) => [
@@ -7015,7 +7825,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       `Rs. ${Number(v.calculated_amount || 0).toFixed(2)}`,
       v.status || "PENDING",
       v.dispute_reason ? `"${v.dispute_reason}"` : "-",
-      v.review_id ? `Review #${v.review_id}` : "Daily Quota"
+      v.review_id ? `Review #${v.review_id}` : "Daily Quota",
     ]);
 
     autoTable(doc, {
@@ -7028,12 +7838,12 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
         textColor: 255,
         fontStyle: "bold",
         fontSize: 7.5,
-        halign: "left"
+        halign: "left",
       },
       bodyStyles: {
         fontSize: 7,
         cellPadding: 2,
-        textColor: [30, 41, 59]
+        textColor: [30, 41, 59],
       },
       columnStyles: {
         0: { cellWidth: 10, halign: "center" },
@@ -7044,7 +7854,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
         5: { cellWidth: 24, halign: "right", fontStyle: "bold" },
         6: { cellWidth: 22, halign: "center" },
         7: { cellWidth: 33 },
-        8: { cellWidth: 20, halign: "center" }
+        8: { cellWidth: 20, halign: "center" },
       },
       margin: { left: 14, right: 14 },
       didParseCell: (data) => {
@@ -7060,7 +7870,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
             data.cell.styles.textColor = [100, 116, 139];
           }
         }
-      }
+      },
     });
 
     // Draw Reconciliation Banner at bottom
@@ -7073,11 +7883,14 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       cleaner.pending_amount,
       cleaner.approved_amount,
       "Penalty Reconciliation & Payroll Summary",
-      "Approved Deductible for Payroll"
+      "Approved Deductible for Payroll",
     );
 
     addLogosToAllPages(doc);
-    outputPdf(doc, `Single_Cleaner_Penalty_Report_${cleaner.cleaner_name?.replace(/\s+/g, "_") || "Cleaner"}_${Date.now()}.pdf`);
+    outputPdf(
+      doc,
+      `Single_Cleaner_Penalty_Report_${cleaner.cleaner_name?.replace(/\s+/g, "_") || "Cleaner"}_${Date.now()}.pdf`,
+    );
     return;
   }
 
@@ -7091,7 +7904,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
     doc,
     "CLEANER PENALTY SUMMARY REPORT",
     "Consolidated Contractor & Cleaner SLA Penalty Audit Ledger",
-    "INDUSTRIAL COMPLIANCE AUDIT"
+    "INDUSTRIAL COMPLIANCE AUDIT",
   );
 
   // Industrial Metadata Card
@@ -7122,7 +7935,11 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
   doc.text("AUDIT PERIOD:", 155, 31);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(`${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`, 185, 31);
+  doc.text(
+    `${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`,
+    185,
+    31,
+  );
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(71, 85, 105);
@@ -7137,11 +7954,76 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
   const gap = 3.5;
   const cardY = 42;
 
-  drawPdfKpiCard(doc, 14, cardY, cardW, cardH, "Cleaners Penalized", String(metadata?.total_cleaners ?? data?.length ?? 0), "Total subjects", [248, 250, 252], [226, 232, 240], [71, 85, 105], [15, 23, 42]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap), cardY, cardW, cardH, "Gross Penalties", `Rs. ${Number(metadata?.gross_amount || 0).toFixed(2)}`, "Calculated sum", [254, 243, 199], [252, 211, 77], [180, 83, 9], [180, 83, 9]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 2, cardY, cardW, cardH, "Waived / Forgiven", `Rs. ${Number(metadata?.waived_amount || 0).toFixed(2)}`, "Disputes accepted", [248, 250, 252], [226, 232, 240], [71, 85, 105], [71, 85, 105]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 3, cardY, cardW, cardH, "Confirmed Deductions", `Rs. ${Number(metadata?.approved_amount || 0).toFixed(2)}`, "Ready for payroll", [236, 253, 245], [110, 231, 183], [4, 120, 87], [4, 120, 87]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 4, cardY, cardW, cardH, "Pending Balance", `Rs. ${Number(metadata?.pending_amount || 0).toFixed(2)}`, "Awaiting supervisor", [239, 246, 255], [191, 219, 254], [29, 78, 216], [29, 78, 216]);
+  drawPdfKpiCard(
+    doc,
+    14,
+    cardY,
+    cardW,
+    cardH,
+    "Cleaners Penalized",
+    String(metadata?.total_cleaners ?? data?.length ?? 0),
+    "Total subjects",
+    [248, 250, 252],
+    [226, 232, 240],
+    [71, 85, 105],
+    [15, 23, 42],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap),
+    cardY,
+    cardW,
+    cardH,
+    "Gross Penalties",
+    `Rs. ${Number(metadata?.gross_amount || 0).toFixed(2)}`,
+    "Calculated sum",
+    [254, 243, 199],
+    [252, 211, 77],
+    [180, 83, 9],
+    [180, 83, 9],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 2,
+    cardY,
+    cardW,
+    cardH,
+    "Waived / Forgiven",
+    `Rs. ${Number(metadata?.waived_amount || 0).toFixed(2)}`,
+    "Disputes accepted",
+    [248, 250, 252],
+    [226, 232, 240],
+    [71, 85, 105],
+    [71, 85, 105],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 3,
+    cardY,
+    cardW,
+    cardH,
+    "Confirmed Deductions",
+    `Rs. ${Number(metadata?.approved_amount || 0).toFixed(2)}`,
+    "Ready for payroll",
+    [236, 253, 245],
+    [110, 231, 183],
+    [4, 120, 87],
+    [4, 120, 87],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 4,
+    cardY,
+    cardW,
+    cardH,
+    "Pending Balance",
+    `Rs. ${Number(metadata?.pending_amount || 0).toFixed(2)}`,
+    "Awaiting supervisor",
+    [239, 246, 255],
+    [191, 219, 254],
+    [29, 78, 216],
+    [29, 78, 216],
+  );
 
   const headers = [
     [
@@ -7154,21 +8036,24 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       "Waived (Rs.)",
       "Approved (Rs.)",
       "Pending (Rs.)",
-      "Disputes"
-    ]
+      "Disputes",
+    ],
   ];
 
   const body = (data || []).map((c, idx) => [
     idx + 1,
     c.cleaner_name || "-",
     c.cleaner_phone || "-",
-    (c.locations || []).slice(0, 2).join(", ") + ((c.locations || []).length > 2 ? ` (+${(c.locations || []).length - 2})` : ""),
+    (c.locations || []).slice(0, 2).join(", ") +
+      ((c.locations || []).length > 2
+        ? ` (+${(c.locations || []).length - 2})`
+        : ""),
     c.total_penalties || 0,
     `Rs. ${Number(c.gross_amount || 0).toFixed(2)}`,
     `Rs. ${Number(c.waived_amount || 0).toFixed(2)}`,
     `Rs. ${Number(c.approved_amount || 0).toFixed(2)}`,
     `Rs. ${Number(c.pending_amount || 0).toFixed(2)}`,
-    c.disputes_count || 0
+    c.disputes_count || 0,
   ]);
 
   autoTable(doc, {
@@ -7176,9 +8061,14 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
     body: body,
     startY: 60,
     theme: "striped",
-    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+    headStyles: {
+      fillColor: [30, 58, 138],
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 7.5,
+    },
     bodyStyles: { fontSize: 7, cellPadding: 2.5 },
-    margin: { left: 14, right: 14 }
+    margin: { left: 14, right: 14 },
   });
 
   // Table 2: All Itemized Violations
@@ -7188,7 +8078,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       allViolations.push({
         ...v,
         cleaner_name: c.cleaner_name,
-        cleaner_phone: c.cleaner_phone
+        cleaner_phone: c.cleaner_phone,
       });
     });
   });
@@ -7203,7 +8093,11 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
     doc.setFontSize(10);
     doc.setFont(undefined, "bold");
     doc.setTextColor(30, 41, 59);
-    doc.text(`All Itemized SLA Penalty Violations (${allViolations.length} records)`, 14, nextY);
+    doc.text(
+      `All Itemized SLA Penalty Violations (${allViolations.length} records)`,
+      14,
+      nextY,
+    );
 
     const violHeaders = [
       [
@@ -7215,8 +8109,8 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
         "Breached Rule & Score",
         "Amount (Rs.)",
         "Status",
-        "Dispute Reason"
-      ]
+        "Dispute Reason",
+      ],
     ];
 
     const violBody = allViolations.map((v, idx) => [
@@ -7228,7 +8122,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       `${v.rule_code || "RULE"}${v.score !== null ? ` (${Number(v.score).toFixed(1)}/10)` : ""}`,
       `Rs. ${Number(v.calculated_amount || 0).toFixed(2)}`,
       v.status || "PENDING",
-      v.dispute_reason ? `"${v.dispute_reason}"` : "-"
+      v.dispute_reason ? `"${v.dispute_reason}"` : "-",
     ]);
 
     autoTable(doc, {
@@ -7236,9 +8130,14 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
       body: violBody,
       startY: nextY + 3,
       theme: "grid",
-      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontSize: 7, fontStyle: "bold" },
+      headStyles: {
+        fillColor: [51, 65, 85],
+        textColor: 255,
+        fontSize: 7,
+        fontStyle: "bold",
+      },
       bodyStyles: { fontSize: 6.5, cellPadding: 1.8 },
-      margin: { left: 14, right: 14 }
+      margin: { left: 14, right: 14 },
     });
   }
 
@@ -7252,7 +8151,7 @@ const exportCleanerPenaltySummaryToPDF = (data, metadata) => {
     metadata?.pending_amount,
     metadata?.approved_amount,
     "Overall Organization Penalty Reconciliation",
-    "Total Approved Deductible"
+    "Total Approved Deductible",
   );
 
   addLogosToAllPages(doc);
@@ -7266,7 +8165,9 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
   const doc = new jsPDF("l", "mm", "a4");
   const isSingle =
     metadata?.is_single_washroom === true ||
-    (data && data.length === 1 && (metadata?.location_id || metadata?.is_single_washroom !== false));
+    (data &&
+      data.length === 1 &&
+      (metadata?.location_id || metadata?.is_single_washroom !== false));
 
   // =========================================================================
   // CASE A: SINGLE WASHROOM PENALTY REPORT PDF
@@ -7282,7 +8183,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       doc,
       "SINGLE WASHROOM PENALTY REPORT",
       "Itemized Contractual SLA Violations & Facility Penalty Audit",
-      "FACILITY SLA AUDIT"
+      "FACILITY SLA AUDIT",
     );
 
     // Industrial Profile & Parameters Box (NO CODE, NO ADDRESS)
@@ -7312,8 +8213,13 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     doc.text("MAPPED CLEANERS:", 18, 40.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(15, 23, 42);
-    const cleanerStr = (loc.cleaners || metadata?.cleaners || []).join(", ") || "-";
-    doc.text(cleanerStr.length > 70 ? cleanerStr.substring(0, 67) + "..." : cleanerStr, 60, 40.5);
+    const cleanerStr =
+      (loc.cleaners || metadata?.cleaners || []).join(", ") || "-";
+    doc.text(
+      cleanerStr.length > 70 ? cleanerStr.substring(0, 67) + "..." : cleanerStr,
+      60,
+      40.5,
+    );
 
     // Right Column: Audit Period & Classification
     doc.setFont("helvetica", "bold");
@@ -7321,7 +8227,11 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     doc.text("AUDIT PERIOD:", 155, 30.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(15, 23, 42);
-    doc.text(`${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`, 185, 30.5);
+    doc.text(
+      `${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`,
+      185,
+      30.5,
+    );
 
     doc.setFont("helvetica", "bold");
     doc.setTextColor(71, 85, 105);
@@ -7343,16 +8253,72 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     const cardH = 16;
     const gap = 3.5;
 
-    drawPdfKpiCard(doc, 14, cardY, cardW, cardH, "Gross Penalties Imposed", `Rs. ${Number(loc.gross_amount || 0).toFixed(2)}`, `${loc.total_penalties || violations.length} total infraction(s)`, [248, 250, 252], [226, 232, 240], [71, 85, 105], [15, 23, 42]);
-    drawPdfKpiCard(doc, 14 + cardW + gap, cardY, cardW, cardH, "Waived / Overturned", `Rs. ${Number(loc.waived_amount || 0).toFixed(2)}`, "Disputed & forgiven", [248, 250, 252], [226, 232, 240], [71, 85, 105], [71, 85, 105]);
-    drawPdfKpiCard(doc, 14 + (cardW + gap) * 2, cardY, cardW, cardH, "Pending Review", `Rs. ${Number(loc.pending_amount || 0).toFixed(2)}`, "Awaiting supervisor", [254, 243, 199], [252, 211, 77], [180, 83, 9], [180, 83, 9]);
-    drawPdfKpiCard(doc, 14 + (cardW + gap) * 3, cardY, cardW, cardH, "Approved Deductible", `Rs. ${Number(loc.approved_amount || 0).toFixed(2)}`, "Confirmed deductions", [236, 253, 245], [110, 231, 183], [4, 120, 87], [4, 120, 87]);
+    drawPdfKpiCard(
+      doc,
+      14,
+      cardY,
+      cardW,
+      cardH,
+      "Gross Penalties Imposed",
+      `Rs. ${Number(loc.gross_amount || 0).toFixed(2)}`,
+      `${loc.total_penalties || violations.length} total infraction(s)`,
+      [248, 250, 252],
+      [226, 232, 240],
+      [71, 85, 105],
+      [15, 23, 42],
+    );
+    drawPdfKpiCard(
+      doc,
+      14 + cardW + gap,
+      cardY,
+      cardW,
+      cardH,
+      "Waived / Overturned",
+      `Rs. ${Number(loc.waived_amount || 0).toFixed(2)}`,
+      "Disputed & forgiven",
+      [248, 250, 252],
+      [226, 232, 240],
+      [71, 85, 105],
+      [71, 85, 105],
+    );
+    drawPdfKpiCard(
+      doc,
+      14 + (cardW + gap) * 2,
+      cardY,
+      cardW,
+      cardH,
+      "Pending Review",
+      `Rs. ${Number(loc.pending_amount || 0).toFixed(2)}`,
+      "Awaiting supervisor",
+      [254, 243, 199],
+      [252, 211, 77],
+      [180, 83, 9],
+      [180, 83, 9],
+    );
+    drawPdfKpiCard(
+      doc,
+      14 + (cardW + gap) * 3,
+      cardY,
+      cardW,
+      cardH,
+      "Approved Deductible",
+      `Rs. ${Number(loc.approved_amount || 0).toFixed(2)}`,
+      "Confirmed deductions",
+      [236, 253, 245],
+      [110, 231, 183],
+      [4, 120, 87],
+      [4, 120, 87],
+    );
 
     // Section Title
     doc.setFontSize(9.5);
     doc.setFont(undefined, "bold");
     doc.setTextColor(30, 41, 59);
-    doc.text(`Itemized Washroom Penalties (${violations.length} records)`, 14, 67);
+    doc.text(
+      `Itemized Washroom Penalties (${violations.length} records)`,
+      14,
+      67,
+    );
 
     // AutoTable for violations
     const tableHeaders = [
@@ -7365,8 +8331,8 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
         "Amount (Rs.)",
         "Status",
         "Dispute Reason",
-        "Review"
-      ]
+        "Review",
+      ],
     ];
 
     const tableBody = violations.map((v, idx) => [
@@ -7378,7 +8344,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       `Rs. ${Number(v.calculated_amount || 0).toFixed(2)}`,
       v.status || "PENDING",
       v.dispute_reason ? `"${v.dispute_reason}"` : "-",
-      v.review_id ? `Review #${v.review_id}` : "Daily Quota"
+      v.review_id ? `Review #${v.review_id}` : "Daily Quota",
     ]);
 
     autoTable(doc, {
@@ -7391,12 +8357,12 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
         textColor: 255,
         fontStyle: "bold",
         fontSize: 7.5,
-        halign: "left"
+        halign: "left",
       },
       bodyStyles: {
         fontSize: 7,
         cellPadding: 2,
-        textColor: [30, 41, 59]
+        textColor: [30, 41, 59],
       },
       columnStyles: {
         0: { cellWidth: 10, halign: "center" },
@@ -7407,7 +8373,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
         5: { cellWidth: 24, halign: "right", fontStyle: "bold" },
         6: { cellWidth: 22, halign: "center" },
         7: { cellWidth: 33 },
-        8: { cellWidth: 20, halign: "center" }
+        8: { cellWidth: 20, halign: "center" },
       },
       margin: { left: 14, right: 14 },
       didParseCell: (data) => {
@@ -7423,7 +8389,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
             data.cell.styles.textColor = [100, 116, 139];
           }
         }
-      }
+      },
     });
 
     const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY : 150;
@@ -7435,11 +8401,14 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       loc.pending_amount,
       loc.approved_amount,
       "Washroom Penalty Reconciliation & Deductible",
-      "Confirmed Washroom Deductions"
+      "Confirmed Washroom Deductions",
     );
 
     addLogosToAllPages(doc);
-    outputPdf(doc, `Single_Washroom_Penalty_Report_${loc.location_name?.replace(/\s+/g, "_") || "Washroom"}_${Date.now()}.pdf`);
+    outputPdf(
+      doc,
+      `Single_Washroom_Penalty_Report_${loc.location_name?.replace(/\s+/g, "_") || "Washroom"}_${Date.now()}.pdf`,
+    );
     return;
   }
 
@@ -7453,7 +8422,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     doc,
     "WASHROOM PENALTY SUMMARY REPORT",
     "Consolidated Facility SLA Violation & Penalty Audit Ledger",
-    "INDUSTRIAL COMPLIANCE AUDIT"
+    "INDUSTRIAL COMPLIANCE AUDIT",
   );
 
   // Industrial Metadata Card (NO CODE, NO ADDRESS)
@@ -7484,7 +8453,11 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
   doc.text("AUDIT PERIOD:", 155, 31);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(`${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`, 185, 31);
+  doc.text(
+    `${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`,
+    185,
+    31,
+  );
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(71, 85, 105);
@@ -7499,11 +8472,76 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
   const gap = 3.5;
   const cardY = 42;
 
-  drawPdfKpiCard(doc, 14, cardY, cardW, cardH, "Washrooms Penalized", String(metadata?.total_washrooms ?? data?.length ?? 0), "Total facilities", [248, 250, 252], [226, 232, 240], [71, 85, 105], [15, 23, 42]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap), cardY, cardW, cardH, "Gross Penalties", `Rs. ${Number(metadata?.gross_amount || 0).toFixed(2)}`, "Calculated sum", [254, 243, 199], [252, 211, 77], [180, 83, 9], [180, 83, 9]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 2, cardY, cardW, cardH, "Waived / Forgiven", `Rs. ${Number(metadata?.waived_amount || 0).toFixed(2)}`, "Disputes accepted", [248, 250, 252], [226, 232, 240], [71, 85, 105], [71, 85, 105]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 3, cardY, cardW, cardH, "Confirmed Deductions", `Rs. ${Number(metadata?.approved_amount || 0).toFixed(2)}`, "Ready for payroll", [236, 253, 245], [110, 231, 183], [4, 120, 87], [4, 120, 87]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 4, cardY, cardW, cardH, "Pending Balance", `Rs. ${Number(metadata?.pending_amount || 0).toFixed(2)}`, "Awaiting supervisor", [239, 246, 255], [191, 219, 254], [29, 78, 216], [29, 78, 216]);
+  drawPdfKpiCard(
+    doc,
+    14,
+    cardY,
+    cardW,
+    cardH,
+    "Washrooms Penalized",
+    String(metadata?.total_washrooms ?? data?.length ?? 0),
+    "Total facilities",
+    [248, 250, 252],
+    [226, 232, 240],
+    [71, 85, 105],
+    [15, 23, 42],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap),
+    cardY,
+    cardW,
+    cardH,
+    "Gross Penalties",
+    `Rs. ${Number(metadata?.gross_amount || 0).toFixed(2)}`,
+    "Calculated sum",
+    [254, 243, 199],
+    [252, 211, 77],
+    [180, 83, 9],
+    [180, 83, 9],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 2,
+    cardY,
+    cardW,
+    cardH,
+    "Waived / Forgiven",
+    `Rs. ${Number(metadata?.waived_amount || 0).toFixed(2)}`,
+    "Disputes accepted",
+    [248, 250, 252],
+    [226, 232, 240],
+    [71, 85, 105],
+    [71, 85, 105],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 3,
+    cardY,
+    cardW,
+    cardH,
+    "Confirmed Deductions",
+    `Rs. ${Number(metadata?.approved_amount || 0).toFixed(2)}`,
+    "Ready for payroll",
+    [236, 253, 245],
+    [110, 231, 183],
+    [4, 120, 87],
+    [4, 120, 87],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 4,
+    cardY,
+    cardW,
+    cardH,
+    "Pending Balance",
+    `Rs. ${Number(metadata?.pending_amount || 0).toFixed(2)}`,
+    "Awaiting supervisor",
+    [239, 246, 255],
+    [191, 219, 254],
+    [29, 78, 216],
+    [29, 78, 216],
+  );
 
   // Headers without "Code"
   const headers = [
@@ -7516,21 +8554,24 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       "Waived (Rs.)",
       "Approved (Rs.)",
       "Pending (Rs.)",
-      "Disputes"
-    ]
+      "Disputes",
+    ],
   ];
 
   // Body without "Code"
   const body = (data || []).map((w, idx) => [
     idx + 1,
     w.location_name || "-",
-    (w.cleaners || []).slice(0, 2).join(", ") + ((w.cleaners || []).length > 2 ? ` (+${(w.cleaners || []).length - 2})` : ""),
+    (w.cleaners || []).slice(0, 2).join(", ") +
+      ((w.cleaners || []).length > 2
+        ? ` (+${(w.cleaners || []).length - 2})`
+        : ""),
     w.total_penalties || 0,
     `Rs. ${Number(w.gross_amount || 0).toFixed(2)}`,
     `Rs. ${Number(w.waived_amount || 0).toFixed(2)}`,
     `Rs. ${Number(w.approved_amount || 0).toFixed(2)}`,
     `Rs. ${Number(w.pending_amount || 0).toFixed(2)}`,
-    w.disputes_count || 0
+    w.disputes_count || 0,
   ]);
 
   autoTable(doc, {
@@ -7538,9 +8579,14 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     body: body,
     startY: 60,
     theme: "striped",
-    headStyles: { fillColor: [109, 40, 217], textColor: 255, fontStyle: "bold", fontSize: 7.5 },
+    headStyles: {
+      fillColor: [109, 40, 217],
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: 7.5,
+    },
     bodyStyles: { fontSize: 7, cellPadding: 2.5 },
-    margin: { left: 14, right: 14 }
+    margin: { left: 14, right: 14 },
   });
 
   // Table 2: All Itemized Violations
@@ -7549,7 +8595,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     (w.violations_list || []).forEach((v) => {
       allViolations.push({
         ...v,
-        location_name: w.location_name
+        location_name: w.location_name,
       });
     });
   });
@@ -7564,7 +8610,11 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     doc.setFontSize(10);
     doc.setFont(undefined, "bold");
     doc.setTextColor(30, 41, 59);
-    doc.text(`All Itemized Washroom Violations (${allViolations.length} records)`, 14, nextY);
+    doc.text(
+      `All Itemized Washroom Violations (${allViolations.length} records)`,
+      14,
+      nextY,
+    );
 
     const violHeaders = [
       [
@@ -7576,8 +8626,8 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
         "Breached Rule & Score",
         "Amount (Rs.)",
         "Status",
-        "Dispute Reason"
-      ]
+        "Dispute Reason",
+      ],
     ];
 
     const violBody = allViolations.map((v, idx) => [
@@ -7589,7 +8639,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       `${v.rule_code || "RULE"}${v.score !== null ? ` (${Number(v.score).toFixed(1)}/10)` : ""}`,
       `Rs. ${Number(v.calculated_amount || 0).toFixed(2)}`,
       v.status || "PENDING",
-      v.dispute_reason ? `"${v.dispute_reason}"` : "-"
+      v.dispute_reason ? `"${v.dispute_reason}"` : "-",
     ]);
 
     autoTable(doc, {
@@ -7597,9 +8647,14 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
       body: violBody,
       startY: nextY + 3,
       theme: "grid",
-      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontSize: 7, fontStyle: "bold" },
+      headStyles: {
+        fillColor: [51, 65, 85],
+        textColor: 255,
+        fontSize: 7,
+        fontStyle: "bold",
+      },
       bodyStyles: { fontSize: 6.5, cellPadding: 1.8 },
-      margin: { left: 14, right: 14 }
+      margin: { left: 14, right: 14 },
     });
   }
 
@@ -7612,7 +8667,7 @@ const exportWashroomPenaltySummaryToPDF = (data, metadata) => {
     metadata?.pending_amount,
     metadata?.approved_amount,
     "Overall Washrooms Penalty Reconciliation",
-    "Confirmed Washroom Deductions"
+    "Confirmed Washroom Deductions",
   );
 
   addLogosToAllPages(doc);
@@ -7631,16 +8686,18 @@ const exportWashroomPenaltySummaryToExcel = (data, metadata) => {
     "Waived / Reversed (Rs.)",
     "Approved Deductible (Rs.)",
     "Pending Review (Rs.)",
-    "Disputed Count"
+    "Disputed Count",
   ];
 
   const summaryRows = [
     ["WASHROOM PENALTY SUMMARY REPORT"],
     [`Organization: ${metadata?.organization || "N/A"}`],
-    [`Date Range: ${metadata?.date_range?.start || "Beginning"} to ${metadata?.date_range?.end || "Now"}`],
+    [
+      `Date Range: ${metadata?.date_range?.start || "Beginning"} to ${metadata?.date_range?.end || "Now"}`,
+    ],
     [`Generated: ${new Date().toLocaleString("en-IN")}`],
     [],
-    summaryHeaders
+    summaryHeaders,
   ];
 
   (data || []).forEach((w, idx) => {
@@ -7653,7 +8710,7 @@ const exportWashroomPenaltySummaryToExcel = (data, metadata) => {
       Number(w.waived_amount || 0).toFixed(2),
       Number(w.approved_amount || 0).toFixed(2),
       Number(w.pending_amount || 0).toFixed(2),
-      w.disputes_count || 0
+      w.disputes_count || 0,
     ]);
   });
 
@@ -7677,8 +8734,8 @@ const exportWashroomPenaltySummaryToExcel = (data, metadata) => {
       "Status",
       "Gross Imposed (Rs.)",
       "Approved Amount (Rs.)",
-      "Review ID"
-    ]
+      "Review ID",
+    ],
   ];
 
   let vIdx = 0;
@@ -7697,7 +8754,7 @@ const exportWashroomPenaltySummaryToExcel = (data, metadata) => {
         v.status || "PENDING",
         Number(v.calculated_amount || 0).toFixed(2),
         Number(v.approved_amount || 0).toFixed(2),
-        v.review_id ? `#${v.review_id}` : "-"
+        v.review_id ? `#${v.review_id}` : "-",
       ]);
     });
   });
@@ -7705,7 +8762,10 @@ const exportWashroomPenaltySummaryToExcel = (data, metadata) => {
   const wsDetails = XLSX.utils.aoa_to_sheet(itemizedRows);
   XLSX.utils.book_append_sheet(wb, wsDetails, "Itemized Violations");
 
-  XLSX.writeFile(wb, `Washroom_Penalty_Summary_${new Date().toISOString().split("T")[0]}.xlsx`);
+  XLSX.writeFile(
+    wb,
+    `Washroom_Penalty_Summary_${new Date().toISOString().split("T")[0]}.xlsx`,
+  );
 };
 
 // =========================================================================
@@ -7720,23 +8780,30 @@ const exportAttendanceReportToPDF = (data, metadata) => {
     doc,
     "CLEANER ATTENDANCE REPORT",
     "Daily Workforce Attendance & Shift Compliance Audit (P: Present, A: Absent)",
-    "WORKFORCE ATTENDANCE AUDIT"
+    "WORKFORCE ATTENDANCE AUDIT",
   );
 
   // Determine Date Columns
   let dateColumns = metadata?.date_columns || [];
-  if (dateColumns.length === 0 && metadata?.date_range?.start && metadata?.date_range?.end) {
+  if (
+    dateColumns.length === 0 &&
+    metadata?.date_range?.start &&
+    metadata?.date_range?.end
+  ) {
     let curr = new Date(metadata.date_range.start);
     const endD = new Date(metadata.date_range.end);
     while (curr <= endD) {
       const dStr = curr.toISOString().split("T")[0];
-      const dayName = curr.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+      const dayName = curr.toLocaleDateString("en-US", {
+        weekday: "short",
+        timeZone: "UTC",
+      });
       const dayNum = String(curr.getUTCDate()).padStart(2, "0");
       dateColumns.push({
         date: dStr,
         label: `${dayName}-${dayNum}`,
         dayName,
-        dayNum
+        dayNum,
       });
       curr.setUTCDate(curr.getUTCDate() + 1);
     }
@@ -7758,12 +8825,16 @@ const exportAttendanceReportToPDF = (data, metadata) => {
             cleaner_name: r.cleaner_name || r.employee_name || "Unknown",
             cleaner_phone: r.cleaner_phone || "-",
             company_name: metadata?.organization || "N/A",
-            assigned_locations: (r.assigned_locations || []).join(", ") || r.site_beat || "Unassigned",
+            assigned_locations:
+              (r.assigned_locations || []).join(", ") ||
+              r.site_beat ||
+              "Unassigned",
             days_present: 0,
-            attendance_map: {}
+            attendance_map: {},
           };
         }
-        const isPresent = r.status?.toLowerCase() === "present" || r.code === "P";
+        const isPresent =
+          r.status?.toLowerCase() === "present" || r.code === "P";
         const code = isPresent ? "P" : "A";
         if (isPresent) {
           groups[cId].days_present += 1;
@@ -7794,7 +8865,11 @@ const exportAttendanceReportToPDF = (data, metadata) => {
   doc.text("TOTAL CLEANERS:", 18, 36);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(15, 23, 42);
-  doc.text(`${metadata?.total_cleaners || matrixRows.length} Active Cleaners`, 52, 36);
+  doc.text(
+    `${metadata?.total_cleaners || matrixRows.length} Active Cleaners`,
+    52,
+    36,
+  );
 
   // Right Column
   doc.setFont("helvetica", "bold");
@@ -7802,7 +8877,11 @@ const exportAttendanceReportToPDF = (data, metadata) => {
   doc.text("AUDIT PERIOD:", 155, 31);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(15, 23, 42);
-  doc.text(`${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`, 185, 31);
+  doc.text(
+    `${formatReportDateOnly(metadata?.date_range?.start)} to ${formatReportDateOnly(metadata?.date_range?.end)}`,
+    185,
+    31,
+  );
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(71, 85, 105);
@@ -7811,53 +8890,111 @@ const exportAttendanceReportToPDF = (data, metadata) => {
   doc.setTextColor(15, 23, 42);
   doc.text(formatViolDate(metadata?.generated_on || Date.now()), 185, 36);
 
-  // Top KPI Summary Cards (5 cards)
-  const cardW = 51;
-  const cardH = 14;
-  const gap = 3.5;
+  // Top KPI Summary Cards (3 cards: Cleaners, Audit Days, Compliance Rate)
+  const cardW = 87;
+  const cardH = 16;
+  const gap = 4;
   const cardY = 42;
 
   const totalAuditDays = dateColumns.length;
   const totalEmployees = matrixRows.length;
-  const totalShifts = metadata?.total_man_days ?? (totalEmployees * (totalAuditDays || 1));
-  const presentCount = metadata?.total_present ?? matrixRows.reduce((acc, r) => acc + (r.days_present ?? r.days_worked ?? 0), 0);
-  const absentCount = metadata?.total_absent ?? Math.max(0, totalShifts - presentCount);
-  const rateStr = metadata?.overall_attendance_rate || (totalShifts > 0 ? `${((presentCount / totalShifts) * 100).toFixed(1)}%` : "0.0%");
+  const totalShifts =
+    metadata?.total_man_days ?? totalEmployees * (totalAuditDays || 1);
+  const presentCount =
+    metadata?.total_present ??
+    matrixRows.reduce(
+      (acc, r) => acc + (r.days_present ?? r.days_worked ?? 0),
+      0,
+    );
+  const rateStr =
+    metadata?.overall_attendance_rate ||
+    (totalShifts > 0
+      ? `${((presentCount / totalShifts) * 100).toFixed(1)}%`
+      : "0.0%");
 
-  drawPdfKpiCard(doc, 14, cardY, cardW, cardH, "Cleaners", String(totalEmployees), "Active roster", [248, 250, 252], [226, 232, 240], [71, 85, 105], [15, 23, 42]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap), cardY, cardW, cardH, "Present Shifts (P)", String(presentCount), "Verified duty", [236, 253, 245], [110, 231, 183], [4, 120, 87], [4, 120, 87]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 2, cardY, cardW, cardH, "Absent Shifts (A)", String(absentCount), "Missed duty", [255, 241, 242], [254, 205, 211], [190, 18, 60], [190, 18, 60]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 3, cardY, cardW, cardH, "Audit Days", String(totalAuditDays), "Calendar window", [239, 246, 255], [191, 219, 254], [29, 78, 216], [29, 78, 216]);
-  drawPdfKpiCard(doc, 14 + (cardW + gap) * 4, cardY, cardW, cardH, "Compliance Rate", rateStr, "Present vs Total", [238, 242, 255], [199, 210, 254], [67, 56, 202], [67, 56, 202]);
+  drawPdfKpiCard(
+    doc,
+    14,
+    cardY,
+    cardW,
+    cardH,
+    "Cleaners",
+    String(totalEmployees),
+    "Active roster",
+    [248, 250, 252],
+    [226, 232, 240],
+    [71, 85, 105],
+    [15, 23, 42],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap),
+    cardY,
+    cardW,
+    cardH,
+    "Audit Days",
+    String(totalAuditDays),
+    "Calendar window",
+    [239, 246, 255],
+    [191, 219, 254],
+    [29, 78, 216],
+    [29, 78, 216],
+  );
+  drawPdfKpiCard(
+    doc,
+    14 + (cardW + gap) * 2,
+    cardY,
+    cardW,
+    cardH,
+    "Compliance Rate",
+    rateStr,
+    "Present vs Total",
+    [238, 242, 255],
+    [199, 210, 254],
+    [67, 56, 202],
+    [67, 56, 202],
+  );
 
   // Section Title
   doc.setFontSize(9);
   doc.setFont(undefined, "bold");
   doc.setTextColor(30, 41, 59);
-  doc.text(`Cleaner Attendance Matrix (${matrixRows.length} Cleaners, ${dateColumns.length} Days)`, 14, 60);
+  doc.text(
+    `Cleaner Attendance Matrix (${matrixRows.length} Cleaners, ${dateColumns.length} Days)`,
+    10,
+    63,
+  );
 
-  // Table Headers
+  // Table Headers (compact day header so all 30/31 days fit inside A4 landscape)
   const tableHeaders = [
     [
       "Sr",
       "Cleaner Name",
       "Assigned Washrooms",
-      "Days Present",
-      "Att. Rate",
-      ...dateColumns.map((col) => col.label)
-    ]
+      "Days",
+      "Rate",
+      ...dateColumns.map((col) => {
+        const dShort = (col.dayName || "").slice(0, 1);
+        return dShort ? `${dShort}\n${col.dayNum}` : col.dayNum;
+      }),
+    ],
   ];
 
   // Table Body
   const tableBody = matrixRows.map((row, idx) => {
     const cleanerName = row.cleaner_name || row.employee_name || "-";
-    const assignedLocs = row.assigned_locations || row.site_beat || "Unassigned";
+    const assignedLocs =
+      row.assigned_locations || row.site_beat || "Unassigned";
     const daysPresent = row.days_present ?? row.days_worked ?? 0;
-    const attRate = totalAuditDays > 0 ? `${((daysPresent / totalAuditDays) * 100).toFixed(0)}%` : "0%";
+    const attRate =
+      totalAuditDays > 0
+        ? `${((daysPresent / totalAuditDays) * 100).toFixed(0)}%`
+        : "0%";
 
     const dayCells = dateColumns.map((col) => {
       const cellData = row.attendance_map?.[col.date];
-      const isPresent = cellData?.code === "P" || cellData?.status?.toLowerCase() === "present";
+      const isPresent =
+        cellData?.code === "P" || cellData?.status?.toLowerCase() === "present";
       return isPresent ? "P" : "A";
     });
 
@@ -7867,50 +9004,61 @@ const exportAttendanceReportToPDF = (data, metadata) => {
       assignedLocs,
       daysPresent,
       attRate,
-      ...dayCells
+      ...dayCells,
     ];
   });
 
-  // Calculate dynamic day column width
-  const fixedColsWidth = 8 + 42 + 56 + 18 + 14; // 138mm
-  const remainingWidth = 269 - fixedColsWidth;
-  const dayColWidth = Math.max(remainingWidth / Math.max(dateColumns.length, 1), 5.5);
+  // Fit all columns cleanly within A4 landscape (297mm - 20mm margins = 277mm)
+  const usableWidth = 277;
+  const fixedColsWidth = 7 + 34 + 44 + 11 + 11; // 107mm
+  const remainingWidth = usableWidth - fixedColsWidth; // 170mm
+  const dayColWidth = remainingWidth / Math.max(dateColumns.length, 1);
 
   const columnStyles = {
-    0: { cellWidth: 8, halign: "center" },
-    1: { cellWidth: 42, fontStyle: "bold" },
-    2: { cellWidth: 56 },
-    3: { cellWidth: 18, halign: "center", fontStyle: "bold" },
-    4: { cellWidth: 14, halign: "center" }
+    0: { cellWidth: 7, halign: "center" },
+    1: { cellWidth: 34, fontStyle: "bold", overflow: "linebreak" },
+    2: { cellWidth: 44, overflow: "linebreak" },
+    3: { cellWidth: 11, halign: "center", fontStyle: "bold" },
+    4: { cellWidth: 11, halign: "center" },
   };
 
   dateColumns.forEach((_, cIdx) => {
-    columnStyles[5 + cIdx] = { cellWidth: dayColWidth, halign: "center" };
+    columnStyles[5 + cIdx] = {
+      cellWidth: dayColWidth,
+      halign: "center",
+      cellPadding: { top: 1.5, bottom: 1.5, left: 0.4, right: 0.4 },
+    };
   });
 
   autoTable(doc, {
     head: tableHeaders,
     body: tableBody,
-    startY: 63,
+    startY: 66,
     theme: "grid",
     headStyles: {
-      fillColor: [30, 41, 59], // Slate-800 modern executive header
+      fillColor: [37, 99, 235],
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: 6.5,
+      fontSize: 6,
       halign: "center",
-      lineColor: [51, 65, 85],
-      lineWidth: 0.2
+      valign: "middle",
+      cellPadding: { top: 1.5, bottom: 1.5, left: 0.5, right: 0.5 },
+      lineColor: [30, 64, 175],
+      lineWidth: 0.2,
     },
     bodyStyles: {
-      fontSize: 6.5,
-      cellPadding: 1.8,
+      fontSize: 6,
+      cellPadding: { top: 1.5, bottom: 1.5, left: 1, right: 1 },
       textColor: [30, 41, 59],
+      valign: "middle",
       lineColor: [226, 232, 240],
-      lineWidth: 0.2
+      lineWidth: 0.2,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
     },
     columnStyles: columnStyles,
-    margin: { left: 14, right: 14 },
+    margin: { left: 10, right: 10 },
     didParseCell: (hookData) => {
       // Color-code day cells (column index >= 5)
       if (hookData.section === "body" && hookData.column.index >= 5) {
@@ -7919,11 +9067,11 @@ const exportAttendanceReportToPDF = (data, metadata) => {
           hookData.cell.styles.textColor = [21, 128, 61]; // emerald-700
           hookData.cell.styles.fontStyle = "bold";
         } else if (val === "A") {
-          hookData.cell.styles.textColor = [225, 29, 72];  // rose-600
+          hookData.cell.styles.textColor = [225, 29, 72]; // rose-600
           hookData.cell.styles.fontStyle = "bold";
         }
       }
-    }
+    },
   });
 
   // Bottom Summary Box
@@ -7951,9 +9099,9 @@ const exportAttendanceReportToPDF = (data, metadata) => {
   doc.setFont("helvetica", "normal");
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `Total Scheduled Shifts: ${totalShifts}    |    Present Shifts (P): ${presentCount}    |    Absent Shifts (A): ${absentCount}    |    Active Cleaners: ${matrixRows.length}`,
+    `Audit Window: ${totalAuditDays} Days    |    Active Cleaners: ${matrixRows.length}    |    Compliance Rate: ${rateStr}`,
     18,
-    y + 10.5
+    y + 10.5,
   );
 
   // Green Attendance Badge
@@ -7968,7 +9116,9 @@ const exportAttendanceReportToPDF = (data, metadata) => {
   doc.setFontSize(6);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(236, 253, 245);
-  doc.text("COMPLIANCE RATE", badgeX + badgeWidth / 2, badgeY + 4, { align: "center" });
+  doc.text("COMPLIANCE RATE", badgeX + badgeWidth / 2, badgeY + 4, {
+    align: "center",
+  });
 
   doc.setFontSize(9.5);
   doc.setFont("helvetica", "bold");
@@ -7998,18 +9148,25 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
   // Determine Date Columns
   let dateColumns = metadata?.date_columns || [];
-  if (dateColumns.length === 0 && metadata?.date_range?.start && metadata?.date_range?.end) {
+  if (
+    dateColumns.length === 0 &&
+    metadata?.date_range?.start &&
+    metadata?.date_range?.end
+  ) {
     let curr = new Date(metadata.date_range.start);
     const endD = new Date(metadata.date_range.end);
     while (curr <= endD) {
       const dStr = curr.toISOString().split("T")[0];
-      const dayName = curr.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+      const dayName = curr.toLocaleDateString("en-US", {
+        weekday: "short",
+        timeZone: "UTC",
+      });
       const dayNum = String(curr.getUTCDate()).padStart(2, "0");
       dateColumns.push({
         date: dStr,
         label: `${dayName}-${dayNum}`,
         dayName,
-        dayNum
+        dayNum,
       });
       curr.setUTCDate(curr.getUTCDate() + 1);
     }
@@ -8030,12 +9187,16 @@ const exportAttendanceReportToExcel = (data, metadata) => {
             cleaner_name: r.cleaner_name || r.employee_name || "Unknown",
             cleaner_phone: r.cleaner_phone || "-",
             company_name: metadata?.organization || "N/A",
-            assigned_locations: (r.assigned_locations || []).join(", ") || r.site_beat || "Unassigned",
+            assigned_locations:
+              (r.assigned_locations || []).join(", ") ||
+              r.site_beat ||
+              "Unassigned",
             days_present: 0,
-            attendance_map: {}
+            attendance_map: {},
           };
         }
-        const isPresent = r.status?.toLowerCase() === "present" || r.code === "P";
+        const isPresent =
+          r.status?.toLowerCase() === "present" || r.code === "P";
         const code = isPresent ? "P" : "A";
         if (isPresent) {
           groups[cId].days_present += 1;
@@ -8051,15 +9212,26 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     let startDate = metadata?.date_range?.start;
     let endDate = metadata?.date_range?.end;
 
-    const isInvalid = (val) => !val || val === "Beginning" || val === "Now" || val === "N/A";
+    const isInvalid = (val) =>
+      !val || val === "Beginning" || val === "Now" || val === "N/A";
 
-    if ((isInvalid(startDate) || isInvalid(endDate)) && dateColumns.length > 0) {
+    if (
+      (isInvalid(startDate) || isInvalid(endDate)) &&
+      dateColumns.length > 0
+    ) {
       if (isInvalid(startDate)) startDate = dateColumns[0].date;
-      if (isInvalid(endDate)) endDate = dateColumns[dateColumns.length - 1].date;
+      if (isInvalid(endDate))
+        endDate = dateColumns[dateColumns.length - 1].date;
     }
 
     const formatDate = (dateStr) => {
-      if (!dateStr || dateStr === "Beginning" || dateStr === "Now" || dateStr === "N/A") return null;
+      if (
+        !dateStr ||
+        dateStr === "Beginning" ||
+        dateStr === "Now" ||
+        dateStr === "N/A"
+      )
+        return null;
       try {
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return dateStr;
@@ -8089,7 +9261,9 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     }
 
     if (formattedStart) {
-      return formattedStart === todayFormatted ? formattedStart : `${formattedStart} to ${todayFormatted}`;
+      return formattedStart === todayFormatted
+        ? formattedStart
+        : `${formattedStart} to ${todayFormatted}`;
     }
 
     if (formattedEnd) return formattedEnd;
@@ -8101,10 +9275,21 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   // Metrics
   const totalAuditDays = dateColumns.length;
   const totalEmployees = matrixRows.length;
-  const totalShifts = metadata?.total_man_days ?? (totalEmployees * (totalAuditDays || 1));
-  const presentCount = metadata?.total_present ?? matrixRows.reduce((acc, r) => acc + (r.days_present ?? r.days_worked ?? 0), 0);
-  const absentCount = metadata?.total_absent ?? Math.max(0, totalShifts - presentCount);
-  const rateStr = metadata?.overall_attendance_rate || (totalShifts > 0 ? `${((presentCount / totalShifts) * 100).toFixed(1)}%` : "0.0%");
+  const totalShifts =
+    metadata?.total_man_days ?? totalEmployees * (totalAuditDays || 1);
+  const presentCount =
+    metadata?.total_present ??
+    matrixRows.reduce(
+      (acc, r) => acc + (r.days_present ?? r.days_worked ?? 0),
+      0,
+    );
+  const absentCount =
+    metadata?.total_absent ?? Math.max(0, totalShifts - presentCount);
+  const rateStr =
+    metadata?.overall_attendance_rate ||
+    (totalShifts > 0
+      ? `${((presentCount / totalShifts) * 100).toFixed(1)}%`
+      : "0.0%");
 
   // Daily sums
   const dailyPresent = {};
@@ -8113,7 +9298,9 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     dailyPresent[col.date] = 0;
     dailyAbsent[col.date] = 0;
     matrixRows.forEach((r) => {
-      const isP = r.attendance_map?.[col.date]?.code === "P" || r.attendance_map?.[col.date]?.status?.toLowerCase() === "present";
+      const isP =
+        r.attendance_map?.[col.date]?.code === "P" ||
+        r.attendance_map?.[col.date]?.status?.toLowerCase() === "present";
       if (isP) dailyPresent[col.date]++;
       else dailyAbsent[col.date]++;
     });
@@ -8156,7 +9343,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     tierModBg: "FEF3C7",
     tierModText: "92400E",
     tierLowBg: "FEE2E2",
-    tierLowText: "991B1B"
+    tierLowText: "991B1B",
   };
 
   // =========================================================================
@@ -8175,7 +9362,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   for (let c = 0; c <= lastColIdx; c++) {
     const col = getColLetter(c);
     styleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 14, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 14,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -8185,7 +9377,9 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   }
 
   // Row 2: Subtitle
-  const genDateStr = new Date(metadata.generated_on || Date.now()).toLocaleString("en-IN", {
+  const genDateStr = new Date(
+    metadata.generated_on || Date.now(),
+  ).toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -8199,7 +9393,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   for (let c = 0; c <= lastColIdx; c++) {
     const col = getColLetter(c);
     styleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -8227,7 +9426,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   const metaRow = worksheetData.length;
 
   const labelStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.metaLabelText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.metaLabelText },
+    },
     fill: { fgColor: { rgb: colors.metaLabelBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -8238,7 +9442,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     },
   };
   const valStyle = {
-    font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.metaValText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 10,
+      color: { rgb: colors.metaValText },
+    },
     fill: { fgColor: { rgb: colors.metaValBg }, patternType: "solid" },
     alignment: { horizontal: "left", vertical: "center" },
     border: {
@@ -8263,13 +9472,19 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
   // Row 6: KPI Header Banner
   const kpiBannerData = new Array(totalCols).fill("");
-  kpiBannerData[0] = "EXECUTIVE WORKFORCE ATTENDANCE SUMMARY & COMPLIANCE METRICS";
+  kpiBannerData[0] =
+    "EXECUTIVE WORKFORCE ATTENDANCE SUMMARY & COMPLIANCE METRICS";
   worksheetData.push(kpiBannerData);
   const kpiBannerRow = worksheetData.length;
   for (let c = 0; c <= lastColIdx; c++) {
     const col = getColLetter(c);
     styleMap[`${col}${kpiBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -8289,7 +9504,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   kpiValData[0] = totalEmployees;
 
   kpiHdrData[1] = "Audit Window";
-  kpiValData[1] = `${totalAuditDays} Day${totalAuditDays !== 1 ? 's' : ''}`;
+  kpiValData[1] = `${totalAuditDays} Day${totalAuditDays !== 1 ? "s" : ""}`;
 
   kpiHdrData[2] = "Present Shifts (P)";
   kpiValData[2] = presentCount;
@@ -8307,7 +9522,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   const kpiValRow = worksheetData.length;
 
   const kpiHdrStyle = {
-    font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.kpiHeaderText } },
+    font: {
+      name: "Calibri",
+      bold: true,
+      sz: 9.5,
+      color: { rgb: colors.kpiHeaderText },
+    },
     fill: { fgColor: { rgb: colors.kpiHeaderBg }, patternType: "solid" },
     alignment: { horizontal: "center", vertical: "center" },
     border: {
@@ -8345,13 +9565,19 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
   // Row 10: Section Banner
   const sectionBannerData = new Array(totalCols).fill("");
-  sectionBannerData[0] = "DAILY WORKFORCE ATTENDANCE MATRIX (P: PRESENT | A: ABSENT)";
+  sectionBannerData[0] =
+    "DAILY WORKFORCE ATTENDANCE MATRIX (P: PRESENT | A: ABSENT)";
   worksheetData.push(sectionBannerData);
   const tableBannerRow = worksheetData.length;
   for (let c = 0; c <= lastColIdx; c++) {
     const col = getColLetter(c);
     styleMap[`${col}${tableBannerRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10.5, color: { rgb: colors.bannerText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10.5,
+        color: { rgb: colors.bannerText },
+      },
       fill: { fgColor: { rgb: colors.bannerBg }, patternType: "solid" },
       alignment: { horizontal: "left", vertical: "center" },
       border: {
@@ -8371,16 +9597,21 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     "Assigned Washrooms",
     "Days Present",
     "Attendance Rate",
-    ...dateColumns.map((col) => col.label)
+    ...dateColumns.map((col) => col.label),
   ];
   worksheetData.push(tableHeaders);
   const tableHeaderRowNum = worksheetData.length;
 
   tableHeaders.forEach((header, colIdx) => {
     const colLetter = getColLetter(colIdx);
-    const align = (colIdx === 1 || colIdx === 3) ? "left" : "center";
+    const align = colIdx === 1 || colIdx === 3 ? "left" : "center";
     styleMap[`${colLetter}${tableHeaderRowNum}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: { horizontal: align, vertical: "center", wrapText: true },
       border: {
@@ -8396,13 +9627,18 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   matrixRows.forEach((row, idx) => {
     const cleanerName = row.cleaner_name || row.employee_name || "-";
     const phone = row.cleaner_phone || "-";
-    const assignedWashrooms = row.assigned_locations || row.site_beat || "Unassigned";
+    const assignedWashrooms =
+      row.assigned_locations || row.site_beat || "Unassigned";
     const daysPresent = row.days_present ?? row.days_worked ?? 0;
-    const attRate = totalAuditDays > 0 ? `${((daysPresent / totalAuditDays) * 100).toFixed(0)}%` : "0%";
+    const attRate =
+      totalAuditDays > 0
+        ? `${((daysPresent / totalAuditDays) * 100).toFixed(0)}%`
+        : "0%";
 
     const dayCells = dateColumns.map((col) => {
       const cellData = row.attendance_map?.[col.date];
-      const isPresent = cellData?.code === "P" || cellData?.status?.toLowerCase() === "present";
+      const isPresent =
+        cellData?.code === "P" || cellData?.status?.toLowerCase() === "present";
       return isPresent ? "P" : "A";
     });
 
@@ -8413,7 +9649,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
       assignedWashrooms,
       daysPresent,
       attRate,
-      ...dayCells
+      ...dayCells,
     ];
 
     const rowNum = worksheetData.length + 1;
@@ -8475,7 +9711,14 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
     // Col E: Days Present
     styleMap[`E${rowNum}`] = {
-      font: { name: "Calibri", sz: 9.5, bold: true, color: { rgb: daysPresent > 0 ? colors.presentText : colors.absentText } },
+      font: {
+        name: "Calibri",
+        sz: 9.5,
+        bold: true,
+        color: {
+          rgb: daysPresent > 0 ? colors.presentText : colors.absentText,
+        },
+      },
       fill: { fgColor: { rgb: baseRowBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
       border: {
@@ -8510,8 +9753,16 @@ const exportAttendanceReportToExcel = (data, metadata) => {
       const colLetter = getColLetter(6 + cIdx);
       const isP = cellVal === "P";
       styleMap[`${colLetter}${rowNum}`] = {
-        font: { name: "Calibri", sz: 9.5, bold: true, color: { rgb: isP ? colors.presentText : colors.absentText } },
-        fill: { fgColor: { rgb: isP ? colors.presentBg : colors.absentBg }, patternType: "solid" },
+        font: {
+          name: "Calibri",
+          sz: 9.5,
+          bold: true,
+          color: { rgb: isP ? colors.presentText : colors.absentText },
+        },
+        fill: {
+          fgColor: { rgb: isP ? colors.presentBg : colors.absentBg },
+          patternType: "solid",
+        },
         alignment: { horizontal: "center", vertical: "center" },
         border: {
           left: { style: "thin", color: { rgb: colors.borderColor } },
@@ -8532,7 +9783,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     "",
     presentCount,
     rateStr,
-    ...dateColumns.map((col) => dailyPresent[col.date])
+    ...dateColumns.map((col) => dailyPresent[col.date]),
   ];
   worksheetData.push(summaryRowPresent);
   const rowNumPres = worksheetData.length;
@@ -8545,7 +9796,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     "",
     absentCount,
     "-",
-    ...dateColumns.map((col) => dailyAbsent[col.date])
+    ...dateColumns.map((col) => dailyAbsent[col.date]),
   ];
   worksheetData.push(summaryRowAbsent);
   const rowNumAbs = worksheetData.length;
@@ -8558,7 +9809,11 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     "",
     presentCount,
     rateStr,
-    ...dateColumns.map((col) => totalEmployees > 0 ? `${((dailyPresent[col.date] / totalEmployees) * 100).toFixed(0)}%` : "0%")
+    ...dateColumns.map((col) =>
+      totalEmployees > 0
+        ? `${((dailyPresent[col.date] / totalEmployees) * 100).toFixed(0)}%`
+        : "0%",
+    ),
   ];
   worksheetData.push(summaryRowRate);
   const rowNumRate = worksheetData.length;
@@ -8568,9 +9823,17 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     const colLetter = getColLetter(c);
     // Present row
     styleMap[`${colLetter}${rowNumPres}`] = {
-      font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.presentText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 9.5,
+        color: { rgb: colors.presentText },
+      },
       fill: { fgColor: { rgb: "F0FDF4" }, patternType: "solid" },
-      alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+      alignment: {
+        horizontal: c === 0 ? "left" : "center",
+        vertical: "center",
+      },
       border: {
         top: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
         bottom: { style: "thin", color: { rgb: colors.borderColor } },
@@ -8581,9 +9844,17 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
     // Absent row
     styleMap[`${colLetter}${rowNumAbs}`] = {
-      font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.absentText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 9.5,
+        color: { rgb: colors.absentText },
+      },
       fill: { fgColor: { rgb: "FEF2F2" }, patternType: "solid" },
-      alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+      alignment: {
+        horizontal: c === 0 ? "left" : "center",
+        vertical: "center",
+      },
       border: {
         top: { style: "thin", color: { rgb: colors.borderColor } },
         bottom: { style: "thin", color: { rgb: colors.borderColor } },
@@ -8594,9 +9865,17 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
     // Rate row
     styleMap[`${colLetter}${rowNumRate}`] = {
-      font: { name: "Calibri", bold: true, sz: 9.5, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 9.5,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
-      alignment: { horizontal: c === 0 ? "left" : "center", vertical: "center" },
+      alignment: {
+        horizontal: c === 0 ? "left" : "center",
+        vertical: "center",
+      },
       border: {
         top: { style: "thin", color: { rgb: colors.borderColor } },
         bottom: { style: "medium", color: { rgb: colors.bannerBorderBottom } },
@@ -8617,11 +9896,19 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     // Scope Block
     { s: { r: metaRow - 1, c: 1 }, e: { r: metaRow - 1, c: 2 } }, // Org val
     { s: { r: metaRow - 1, c: 4 }, e: { r: metaRow - 1, c: 5 } }, // Date val
-    ...(totalCols >= 8 ? [{ s: { r: metaRow - 1, c: 7 }, e: { r: metaRow - 1, c: lastColIdx } }] : []),
+    ...(totalCols >= 8
+      ? [{ s: { r: metaRow - 1, c: 7 }, e: { r: metaRow - 1, c: lastColIdx } }]
+      : []),
     // KPI Banner
-    { s: { r: kpiBannerRow - 1, c: 0 }, e: { r: kpiBannerRow - 1, c: lastColIdx } },
+    {
+      s: { r: kpiBannerRow - 1, c: 0 },
+      e: { r: kpiBannerRow - 1, c: lastColIdx },
+    },
     // Table Banner
-    { s: { r: tableBannerRow - 1, c: 0 }, e: { r: tableBannerRow - 1, c: lastColIdx } },
+    {
+      s: { r: tableBannerRow - 1, c: 0 },
+      e: { r: tableBannerRow - 1, c: lastColIdx },
+    },
     // Summary Row Merges (Cols A-D for labels)
     { s: { r: rowNumPres - 1, c: 0 }, e: { r: rowNumPres - 1, c: 3 } },
     { s: { r: rowNumAbs - 1, c: 0 }, e: { r: rowNumAbs - 1, c: 3 } },
@@ -8630,13 +9917,13 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
   // Column widths
   const colWidths = [
-    { wch: 8 },  // Sr No
+    { wch: 8 }, // Sr No
     { wch: 24 }, // Cleaner Name
     { wch: 16 }, // Phone
     { wch: 38 }, // Assigned Washrooms
     { wch: 14 }, // Days Present
     { wch: 16 }, // Attendance Rate
-    ...dateColumns.map(() => ({ wch: 10 }))
+    ...dateColumns.map(() => ({ wch: 10 })),
   ];
   wsMuster["!cols"] = colWidths;
 
@@ -8656,25 +9943,57 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   const summarySheetData = [];
   const summaryStyleMap = {};
 
-  summarySheetData.push(["CLEANER WORKFORCE ATTENDANCE ROSTER SUMMARY", "", "", "", "", "", "", ""]);
+  summarySheetData.push([
+    "CLEANER WORKFORCE ATTENDANCE ROSTER SUMMARY",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
   for (let c = 0; c <= 7; c++) {
     const col = getColLetter(c);
     summaryStyleMap[`${col}1`] = {
-      font: { name: "Calibri", bold: true, sz: 14, color: { rgb: colors.titleText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 14,
+        color: { rgb: colors.titleText },
+      },
       fill: { fgColor: { rgb: colors.titleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "thick", color: { rgb: colors.titleBorderBottom } } },
+      border: {
+        bottom: { style: "thick", color: { rgb: colors.titleBorderBottom } },
+      },
     };
   }
 
-  summarySheetData.push([`Audit Period: ${dateRangeDisplay} | Total Active Cleaners: ${totalEmployees}`, "", "", "", "", "", "", ""]);
+  summarySheetData.push([
+    `Audit Period: ${dateRangeDisplay} | Total Active Cleaners: ${totalEmployees}`,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
   for (let c = 0; c <= 7; c++) {
     const col = getColLetter(c);
     summaryStyleMap[`${col}2`] = {
-      font: { name: "Calibri", italic: true, sz: 9.5, color: { rgb: colors.subtitleText } },
+      font: {
+        name: "Calibri",
+        italic: true,
+        sz: 9.5,
+        color: { rgb: colors.subtitleText },
+      },
       fill: { fgColor: { rgb: colors.subtitleBg }, patternType: "solid" },
       alignment: { horizontal: "center", vertical: "center" },
-      border: { bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } } },
+      border: {
+        bottom: { style: "thin", color: { rgb: colors.subtitleBorderBottom } },
+      },
     };
   }
 
@@ -8688,16 +10007,21 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     "Total Shifts",
     "Days Present",
     "Attendance Rate",
-    "Compliance Tier"
+    "Compliance Tier",
   ];
   summarySheetData.push(rosterHeaders);
   const rosterHdrRow = summarySheetData.length;
 
   rosterHeaders.forEach((h, cIdx) => {
     const colLetter = getColLetter(cIdx);
-    const align = (cIdx === 1 || cIdx === 3) ? "left" : "center";
+    const align = cIdx === 1 || cIdx === 3 ? "left" : "center";
     summaryStyleMap[`${colLetter}${rosterHdrRow}`] = {
-      font: { name: "Calibri", bold: true, sz: 10, color: { rgb: colors.tableHeaderText } },
+      font: {
+        name: "Calibri",
+        bold: true,
+        sz: 10,
+        color: { rgb: colors.tableHeaderText },
+      },
       fill: { fgColor: { rgb: colors.tableHeaderBg }, patternType: "solid" },
       alignment: { horizontal: align, vertical: "center" },
       border: {
@@ -8712,9 +10036,11 @@ const exportAttendanceReportToExcel = (data, metadata) => {
   matrixRows.forEach((r, idx) => {
     const cleanerName = r.cleaner_name || r.employee_name || "-";
     const phone = r.cleaner_phone || "-";
-    const assignedWashrooms = r.assigned_locations || r.site_beat || "Unassigned";
+    const assignedWashrooms =
+      r.assigned_locations || r.site_beat || "Unassigned";
     const daysPresent = r.days_present ?? r.days_worked ?? 0;
-    const rateVal = totalAuditDays > 0 ? (daysPresent / totalAuditDays) * 100 : 0;
+    const rateVal =
+      totalAuditDays > 0 ? (daysPresent / totalAuditDays) * 100 : 0;
     let tier = "LOW ATTENDANCE";
     let tierBg = colors.tierLowBg;
     let tierText = colors.tierLowText;
@@ -8736,7 +10062,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
       totalAuditDays,
       daysPresent,
       `${rateVal.toFixed(0)}%`,
-      tier
+      tier,
     ];
 
     const rowNum = summarySheetData.length + 1;
@@ -8748,7 +10074,12 @@ const exportAttendanceReportToExcel = (data, metadata) => {
       const colLetter = getColLetter(c);
       if (c === 7) {
         summaryStyleMap[`${colLetter}${rowNum}`] = {
-          font: { name: "Calibri", bold: true, sz: 9, color: { rgb: tierText } },
+          font: {
+            name: "Calibri",
+            bold: true,
+            sz: 9,
+            color: { rgb: tierText },
+          },
           fill: { fgColor: { rgb: tierBg }, patternType: "solid" },
           alignment: { horizontal: "center", vertical: "center" },
           border: {
@@ -8759,7 +10090,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
           },
         };
       } else {
-        const align = (c === 1 || c === 3) ? "left" : "center";
+        const align = c === 1 || c === 3 ? "left" : "center";
         summaryStyleMap[`${colLetter}${rowNum}`] = {
           font: { name: "Calibri", sz: 9.5, bold: c === 1 || c === 5 },
           fill: { fgColor: { rgb: baseRowBg }, patternType: "solid" },
@@ -8781,7 +10112,7 @@ const exportAttendanceReportToExcel = (data, metadata) => {
     { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
   ];
   wsSummary["!cols"] = [
-    { wch: 8 },  // Sr No
+    { wch: 8 }, // Sr No
     { wch: 24 }, // Cleaner Name
     { wch: 16 }, // Phone
     { wch: 38 }, // Assigned Washrooms
@@ -8800,7 +10131,10 @@ const exportAttendanceReportToExcel = (data, metadata) => {
 
   XLSX.utils.book_append_sheet(wb, wsSummary, "Cleaner Summary");
 
-  XLSX.writeFile(wb, `Cleaner_Attendance_Report_${new Date().toISOString().split("T")[0]}.xlsx`);
+  XLSX.writeFile(
+    wb,
+    `Cleaner_Attendance_Report_${new Date().toISOString().split("T")[0]}.xlsx`,
+  );
 };
 
 // ✅ EXPORT NOT CLEANED WASHROOMS REPORT TO PDF
@@ -8965,7 +10299,18 @@ const exportNotCleanedWashroomsToPDF = (data, metadata) => {
     body:
       tableBody.length > 0
         ? tableBody
-        : [["-", "All accessible washrooms were cleaned in this period.", "", "", "", "", "", "-"]],
+        : [
+            [
+              "-",
+              "All accessible washrooms were cleaned in this period.",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "-",
+            ],
+          ],
     startY: currentY,
     tableWidth: availableWidth,
     theme: "grid",
@@ -8992,7 +10337,12 @@ const exportNotCleanedWashroomsToPDF = (data, metadata) => {
       4: { halign: "center", cellWidth: 32 },
       5: { halign: "center", cellWidth: 42 },
       6: { halign: "center", cellWidth: 28 },
-      7: { halign: "center", cellWidth: 28, fontStyle: "bold", textColor: [190, 18, 60] },
+      7: {
+        halign: "center",
+        cellWidth: 28,
+        fontStyle: "bold",
+        textColor: [190, 18, 60],
+      },
     },
     margin: { left: 14, right: 14 },
   });
@@ -9028,8 +10378,12 @@ const exportNotCleanedWashroomsToExcel = (data, metadata) => {
     startDate === endDate ? startDate : `${startDate} to ${endDate}`;
 
   const wsData = [];
-  wsData.push([`${reportTitle.toUpperCase()} — ${metadata?.organization || "SaafAI"}`]);
-  wsData.push([`Date Range: ${dateRangeStr} | Generated: ${new Date(metadata?.generated_on || Date.now()).toLocaleString("en-IN")}`]);
+  wsData.push([
+    `${reportTitle.toUpperCase()} — ${metadata?.organization || "SaafAI"}`,
+  ]);
+  wsData.push([
+    `Date Range: ${dateRangeStr} | Generated: ${new Date(metadata?.generated_on || Date.now()).toLocaleString("en-IN")}`,
+  ]);
   wsData.push([
     `Total Washrooms: ${metadata?.total_washrooms ?? rows.length}`,
     "",
@@ -9118,7 +10472,12 @@ const exportNotCleanedWashroomsToExcel = (data, metadata) => {
     if (!ws[cellRef]) ws[cellRef] = { t: "s", v: "" };
     const isNotCleaned = c === 4 || c === 5;
     ws[cellRef].s = {
-      font: { bold: true, sz: 10, color: { rgb: isNotCleaned ? "BE123C" : "0F2447" }, name: "Calibri" },
+      font: {
+        bold: true,
+        sz: 10,
+        color: { rgb: isNotCleaned ? "BE123C" : "0F2447" },
+        name: "Calibri",
+      },
       fill: { fgColor: { rgb: isNotCleaned ? "FFF1F2" : "EFF6FF" } },
       border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
@@ -9159,7 +10518,8 @@ const exportNotCleanedWashroomsToExcel = (data, metadata) => {
           },
           border: thinBorder,
           alignment: {
-            horizontal: c === 0 || c === 5 || c === 7 || c === 8 ? "center" : "left",
+            horizontal:
+              c === 0 || c === 5 || c === 7 || c === 8 ? "center" : "left",
             vertical: "center",
           },
         };
@@ -9178,7 +10538,13 @@ const exportNotCleanedWashroomsToExcel = (data, metadata) => {
     { wch: 18 },
     { wch: 15 },
   ];
-  ws["!rows"] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 22 }, { hpt: 10 }, { hpt: 24 }];
+  ws["!rows"] = [
+    { hpt: 28 },
+    { hpt: 20 },
+    { hpt: 22 },
+    { hpt: 10 },
+    { hpt: 24 },
+  ];
 
   XLSX.utils.book_append_sheet(wb, ws, "Not Cleaned Washrooms");
   XLSX.writeFile(
@@ -9225,7 +10591,9 @@ const exportSlaThresholdBreachToPDF = (data, metadata) => {
 
   // Metadata Table
   autoTable(doc, {
-    head: [["Organization", "Date Range", "Baseline Threshold", "Generated On"]],
+    head: [
+      ["Organization", "Date Range", "Baseline Threshold", "Generated On"],
+    ],
     body: [
       [
         metadata?.organization || "N/A",
@@ -9342,7 +10710,20 @@ const exportSlaThresholdBreachToPDF = (data, metadata) => {
     body:
       tableBody.length > 0
         ? tableBody
-        : [["-", "No SLA threshold breaches found in this period.", "", "", "", "", "", "", "", "-"]],
+        : [
+            [
+              "-",
+              "No SLA threshold breaches found in this period.",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "-",
+            ],
+          ],
     startY: currentY,
     tableWidth: availableWidth,
     theme: "grid",
@@ -9367,9 +10748,19 @@ const exportSlaThresholdBreachToPDF = (data, metadata) => {
       2: { halign: "center", cellWidth: 26 },
       3: { halign: "left", cellWidth: 38 },
       4: { halign: "center", cellWidth: 28 },
-      5: { halign: "center", cellWidth: 20, fontStyle: "bold", textColor: [190, 18, 60] },
+      5: {
+        halign: "center",
+        cellWidth: 20,
+        fontStyle: "bold",
+        textColor: [190, 18, 60],
+      },
       6: { halign: "center", cellWidth: 22 },
-      7: { halign: "center", cellWidth: 20, fontStyle: "bold", textColor: [180, 83, 9] },
+      7: {
+        halign: "center",
+        cellWidth: 20,
+        fontStyle: "bold",
+        textColor: [180, 83, 9],
+      },
       8: { halign: "center", cellWidth: 18 },
       9: { halign: "center", cellWidth: 37 },
     },
@@ -9407,8 +10798,12 @@ const exportSlaThresholdBreachToExcel = (data, metadata) => {
     startDate === endDate ? startDate : `${startDate} to ${endDate}`;
 
   const wsData = [];
-  wsData.push([`${reportTitle.toUpperCase()} — ${metadata?.organization || "SaafAI"}`]);
-  wsData.push([`Date Range: ${dateRangeStr} | Baseline Threshold: ${metadata?.company_threshold ?? 7.5}/10 | Generated: ${new Date(metadata?.generated_on || Date.now()).toLocaleString("en-IN")}`]);
+  wsData.push([
+    `${reportTitle.toUpperCase()} — ${metadata?.organization || "SaafAI"}`,
+  ]);
+  wsData.push([
+    `Date Range: ${dateRangeStr} | Baseline Threshold: ${metadata?.company_threshold ?? 7.5}/10 | Generated: ${new Date(metadata?.generated_on || Date.now()).toLocaleString("en-IN")}`,
+  ]);
   wsData.push([
     `Total Breaches: ${metadata?.total_breaches ?? rows.length}`,
     "",
@@ -9496,7 +10891,12 @@ const exportSlaThresholdBreachToExcel = (data, metadata) => {
     if (!ws[cellRef]) ws[cellRef] = { t: "s", v: "" };
     const isBreach = c === 0 || c === 1;
     ws[cellRef].s = {
-      font: { bold: true, sz: 10, color: { rgb: isBreach ? "BE123C" : "0F2447" }, name: "Calibri" },
+      font: {
+        bold: true,
+        sz: 10,
+        color: { rgb: isBreach ? "BE123C" : "0F2447" },
+        name: "Calibri",
+      },
       fill: { fgColor: { rgb: isBreach ? "FFF1F2" : "EFF6FF" } },
       border: thinBorder,
       alignment: { horizontal: "center", vertical: "center" },
@@ -9555,7 +10955,13 @@ const exportSlaThresholdBreachToExcel = (data, metadata) => {
     { wch: 10 },
     { wch: 22 },
   ];
-  ws["!rows"] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 22 }, { hpt: 10 }, { hpt: 24 }];
+  ws["!rows"] = [
+    { hpt: 28 },
+    { hpt: 20 },
+    { hpt: 22 },
+    { hpt: 10 },
+    { hpt: 24 },
+  ];
 
   XLSX.utils.book_append_sheet(wb, ws, "SLA Threshold Breaches");
   XLSX.writeFile(

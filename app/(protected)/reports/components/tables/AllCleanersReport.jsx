@@ -21,10 +21,15 @@ function AllCleanersReport({ data, metadata }) {
     });
   };
 
-  const getSortedData = () => {
-    if (!sortConfig.key || !data) return data;
+  const singleWashroomName = metadata?.location_name || null;
+  const filteredData = (data || []).filter(
+    (cleaner) => cleaner.role_id == null || Number(cleaner.role_id) === 5
+  );
 
-    const sorted = [...data];
+  const getSortedData = () => {
+    if (!sortConfig.key || !filteredData) return filteredData;
+
+    const sorted = [...filteredData];
 
     sorted.sort((a, b) => {
       const dir = sortConfig.direction === 'asc' ? 1 : -1;
@@ -113,12 +118,23 @@ function AllCleanersReport({ data, metadata }) {
 
   return (
     <div className="space-y-4">
+      {singleWashroomName && (
+        <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Washroom:
+          </span>
+          <span className="text-sm font-bold text-slate-900">
+            {singleWashroomName}
+          </span>
+        </div>
+      )}
+
       {/* Compact Header Summary Row: KPI Cards + Top Performers */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         <div className="lg:col-span-2 bg-white rounded-lg border border-slate-200 px-4 py-3 flex flex-col justify-center">
           <span className="text-xs font-medium text-slate-500">Total Cleaners</span>
           <span className="text-xl font-bold text-slate-900 mt-0.5">
-            {metadata.total_cleaners || data.length}
+            {metadata.total_cleaners || filteredData.length}
           </span>
         </div>
 
@@ -168,16 +184,18 @@ function AllCleanersReport({ data, metadata }) {
                 </th>
 
                 {/* Sortable: Location */}
-                <th className="px-4 py-3 text-left font-semibold text-slate-700">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('location_name')}
-                    className="flex items-center gap-1 hover:text-slate-900"
-                  >
-                    <span>Location</span>
-                    <SortIcon columnKey="location_name" />
-                  </button>
-                </th>
+                {!singleWashroomName && (
+                  <th className="px-4 py-3 text-left font-semibold text-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('location_name')}
+                      className="flex items-center gap-1 hover:text-slate-900"
+                    >
+                      <span>Location</span>
+                      <SortIcon columnKey="location_name" />
+                    </button>
+                  </th>
+                )}
 
                 {/* Sortable: Total */}
                 <th className="px-4 py-3 text-center font-semibold text-slate-700">
@@ -277,14 +295,16 @@ function AllCleanersReport({ data, metadata }) {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-700 max-w-[200px]">
-                      <div
-                        className="font-medium text-slate-800 line-clamp-2"
-                        title={cleaner.location_name || cleaner.assigned_washrooms?.map((w) => w.name).join(", ")}
-                      >
-                        {cleaner.location_name || cleaner.assigned_washrooms?.map((w) => w.name).join(", ") || "N/A"}
-                      </div>
-                    </td>
+                    {!singleWashroomName && (
+                      <td className="px-4 py-3 text-slate-700 max-w-[200px]">
+                        <div
+                          className="font-medium text-slate-800 line-clamp-2"
+                          title={cleaner.location_name || cleaner.assigned_washrooms?.map((w) => w.name).join(", ")}
+                        >
+                          {cleaner.location_name || cleaner.assigned_washrooms?.map((w) => w.name).join(", ") || "N/A"}
+                        </div>
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-center font-medium text-slate-900">
                       {cleaner.total_cleanings}
                     </td>

@@ -1055,11 +1055,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import { useRequirePermission } from "@/shared/hooks/useRequirePermission";
 import { usePermissions } from "@/shared/hooks/usePermission";
+import { downloadSingleImage } from "@/shared/utils/downloadImages";
 import "../../../app/globals.css";
 
 // ✅ Import the TanStack Query hooks
 import { useQueryClient } from "@tanstack/react-query";
 import { useCompanies } from "@/features/companies/queries/companies.queries.js";
+import { useGetAllLocations } from "@/features/locations/locations.queries.js";
 import {
   useAllCleanerReviews,
   useUpdateReviewScore,
@@ -1088,6 +1090,7 @@ import {
   RefreshCw,
   Check,
   ChevronDown,
+  Download,
 } from "lucide-react";
 import { MODULES } from "@/shared/constants/permissions.js";
 import {
@@ -1266,6 +1269,12 @@ const PhotoModal = ({ photos, onClose }) => {
     }
   };
 
+  const handleDownloadImage = async () => {
+    if (!currentPhoto?.url) return;
+    const fileName = `${currentPhoto.label.toLowerCase()}-photo-${currentIndex + 1}.jpg`;
+    await downloadSingleImage(currentPhoto.url, fileName);
+  };
+
   return (
     <div
       ref={modalRef} // 3. Attach the ref here
@@ -1276,13 +1285,25 @@ const PhotoModal = ({ photos, onClose }) => {
       onKeyDown={handleKeyDown}
       tabIndex={-1} // 4. Change to -1 so it can be programmatically focused
     >
-      <button
-        onClick={onClose}
-        className="absolute cursor-pointer top-4 right-4 text-white hover:text-gray-300 bg-black bg-opacity-50 rounded-full p-2 shadow-lg z-20 transition-all hover:scale-110"
-        title="Close (Esc)"
-      >
-        <X size={24} />
-      </button>
+      <div className="absolute top-4 right-4 flex items-center gap-2 z-20">
+        <button
+          type="button"
+          onClick={handleDownloadImage}
+          className="cursor-pointer flex items-center gap-1.5 text-white hover:text-gray-200 bg-blue-600 hover:bg-blue-700 rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium shadow-lg transition-all hover:scale-105"
+          title="Download image"
+        >
+          <Download size={18} />
+          <span className="hidden sm:inline">Download</span>
+        </button>
+
+        <button
+          onClick={onClose}
+          className="cursor-pointer text-white hover:text-gray-300 bg-black bg-opacity-50 rounded-full p-2 shadow-lg transition-all hover:scale-110"
+          title="Close (Esc)"
+        >
+          <X size={24} />
+        </button>
+      </div>
 
       <div className="absolute top-4 left-4 text-white bg-black bg-opacity-50 px-4 py-2 rounded-full text-sm font-medium z-20">
         {currentIndex + 1} / {allPhotos.length}
@@ -2126,10 +2147,13 @@ export default function ScoreManagement() {
 
   /* ================= State ================= */
   const queryClient = useQueryClient();
+  const todayStr = new Date().toISOString().split("T")[0];
   const [companyFilter, setCompanyFilter] = useState("");
-  const [dateFilter, setDateFilter] = useState(
-    new Date().toISOString().split("T")[0],
-  );
+  const [washroomFilter, setWashroomFilter] = useState("all");
+  const [startDateInput, setStartDateInput] = useState(todayStr);
+  const [endDateInput, setEndDateInput] = useState(todayStr);
+  const [appliedStartDate, setAppliedStartDate] = useState(todayStr);
+  const [appliedEndDate, setAppliedEndDate] = useState(todayStr);
   const [explainModalData, setExplainModalData] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -2149,6 +2173,20 @@ export default function ScoreManagement() {
       ? companiesResponse
       : [];
 
+  // 1b. Fetch Washrooms for selected company
+  const { data: locationsResponse, isLoading: loadingLocations } =
+    useGetAllLocations(companyFilter, false, null, null, 1000);
+  const washrooms = Array.isArray(locationsResponse?.data)
+    ? locationsResponse.data
+    : Array.isArray(locationsResponse)
+      ? locationsResponse
+      : [];
+
+  const handleCompanyChange = (newCompanyId) => {
+    setCompanyFilter(newCompanyId);
+    setWashroomFilter("all");
+  };
+
   // 2. Fetch Reviews via TanStack Query
   const {
     data: rawReviews,
@@ -2156,13 +2194,22 @@ export default function ScoreManagement() {
     isFetching: fetchingReviews,
     refetch: refetchReviews,
   } = useAllCleanerReviews(
-    { date: dateFilter },
+    {
+      start_date: appliedStartDate || undefined,
+      end_date: appliedEndDate || undefined,
+      location_id: washroomFilter !== "all" ? washroomFilter : undefined,
+    },
     companyFilter,
   );
 
-  // Invalidate cache and refetch when date changes
-  const handleDateChange = (newDate) => {
-    setDateFilter(newDate);
+  // Apply date range only when Apply button is clicked
+  const handleApplyDateFilter = () => {
+    if (startDateInput && endDateInput && startDateInput > endDateInput) {
+      toast.error("From date cannot be after End date");
+      return;
+    }
+    setAppliedStartDate(startDateInput);
+    setAppliedEndDate(endDateInput);
     queryClient.invalidateQueries({ queryKey: ["cleaner-reviews", "all"] });
   };
 
@@ -2200,6 +2247,14 @@ export default function ScoreManagement() {
       );
     }
 
+    if (washroomFilter !== "all") {
+      filtered = filtered.filter(
+        (r) =>
+          String(r.location_id || r.location?.id || "") ===
+          String(washroomFilter),
+      );
+    }
+
     if (statusFilter !== "all") {
       filtered = filtered.filter((r) => r.status === statusFilter);
     }
@@ -2225,7 +2280,7 @@ export default function ScoreManagement() {
     }
 
     return filtered;
-  }, [rawReviews, searchTerm, statusFilter, modifiedFilter, scoreFilter]);
+  }, [rawReviews, searchTerm, washroomFilter, statusFilter, modifiedFilter, scoreFilter]);
 
   /* ================= Helpers ================= */
   const openPhotoModal = (photos, index = 0) => {
@@ -2309,10 +2364,10 @@ export default function ScoreManagement() {
               />
             </div>
 
-            {/* Company + Date */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Company + Washroom + From Date + End Date + Apply */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
               {/* Company */}
-              <div>
+              <div className="md:col-span-4">
                 <label
                   className="text-xs font-medium mb-1 flex items-center gap-1"
                   style={{ color: "var(--muted-foreground)" }}
@@ -2323,7 +2378,7 @@ export default function ScoreManagement() {
                 <SearchableCompanySelect
                   companies={companies}
                   value={companyFilter}
-                  onChange={setCompanyFilter}
+                  onChange={handleCompanyChange}
                   disabled={loadingCompanies}
                   placeholder={
                     loadingCompanies
@@ -2333,14 +2388,78 @@ export default function ScoreManagement() {
                 />
               </div>
 
-              {/* Date */}
-              <div>
+              {/* Washroom */}
+              <div className="md:col-span-3">
+                <label
+                  className="text-xs font-medium mb-1 flex items-center gap-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  Washroom
+                </label>
+
+                <Select
+                  value={washroomFilter}
+                  onValueChange={setWashroomFilter}
+                  disabled={!companyFilter || loadingLocations}
+                >
+                  <SelectTrigger>
+                    <SelectValue
+                      placeholder={
+                        !companyFilter
+                          ? "Select company first"
+                          : loadingLocations
+                            ? "Loading washrooms..."
+                            : "All Washrooms"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Washrooms</SelectItem>
+                    {washrooms.map((loc) => (
+                      <SelectItem key={loc.id} value={String(loc.id)}>
+                        {loc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* From Date */}
+              <div className="md:col-span-2">
+                <label
+                  className="text-xs font-medium mb-1 flex items-center gap-1"
+                  style={{ color: "var(--muted-foreground)" }}
+                >
+                  <Calendar size={14} /> From Date
+                </label>
+                <div className="relative">
+                  <Calendar
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer pointer-events-none"
+                    style={{ color: "var(--muted-foreground)" }}
+                  />
+                  <input
+                    type="date"
+                    value={startDateInput}
+                    onChange={(e) => setStartDateInput(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 rounded-lg border cursor-pointer"
+                    style={{
+                      background: "var(--report-input-bg)",
+                      color: "var(--report-input-text)",
+                      borderColor: "var(--report-input-border)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* End Date */}
+              <div className="md:col-span-2">
                 <div className="flex items-center justify-between mb-1">
                   <label
                     className="text-xs font-medium flex items-center gap-1"
                     style={{ color: "var(--muted-foreground)" }}
                   >
-                    <Calendar size={14} /> Date
+                    <Calendar size={14} /> End Date
                   </label>
                   {companyFilter && (
                     <button
@@ -2349,7 +2468,7 @@ export default function ScoreManagement() {
                       disabled={fetchingReviews}
                       className="text-xs flex items-center gap-1 transition-colors hover:opacity-80 disabled:opacity-50 cursor-pointer"
                       style={{ color: "var(--primary)" }}
-                      title="Refresh reviews for this date"
+                      title="Refresh reviews"
                     >
                       <RefreshCw
                         size={12}
@@ -2359,7 +2478,6 @@ export default function ScoreManagement() {
                     </button>
                   )}
                 </div>
-
                 <div className="relative">
                   <Calendar
                     size={16}
@@ -2368,8 +2486,8 @@ export default function ScoreManagement() {
                   />
                   <input
                     type="date"
-                    value={dateFilter}
-                    onChange={(e) => handleDateChange(e.target.value)}
+                    value={endDateInput}
+                    onChange={(e) => setEndDateInput(e.target.value)}
                     className="w-full pl-10 pr-3 py-2 rounded-lg border cursor-pointer"
                     style={{
                       background: "var(--report-input-bg)",
@@ -2378,6 +2496,18 @@ export default function ScoreManagement() {
                     }}
                   />
                 </div>
+              </div>
+
+              {/* Apply Button */}
+              <div className="md:col-span-1">
+                <button
+                  type="button"
+                  onClick={handleApplyDateFilter}
+                  disabled={fetchingReviews}
+                  className="w-full px-3 py-2 rounded-lg font-medium text-sm text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  Apply
+                </button>
               </div>
             </div>
 
@@ -2429,7 +2559,11 @@ export default function ScoreManagement() {
                 }}
                 onClick={() => {
                   setCompanyFilter("");
-                  setDateFilter("");
+                  setWashroomFilter("all");
+                  setStartDateInput("");
+                  setEndDateInput("");
+                  setAppliedStartDate("");
+                  setAppliedEndDate("");
                   setStatusFilter("all");
                   setModifiedFilter("all");
                   setScoreFilter("all");

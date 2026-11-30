@@ -70,6 +70,11 @@ export default function SingleWashroomTable({ data, metadata }) {
                 case 'after_images': {
                     return (Number(a.after_image_count) - Number(b.after_image_count)) * dir;
                 }
+                case 'cleaning_time': {
+                    const durA = String(a.status || "").toLowerCase() === "completed" ? (Number(a.duration_minutes) || 0) : -1;
+                    const durB = String(b.status || "").toLowerCase() === "completed" ? (Number(b.duration_minutes) || 0) : -1;
+                    return (durA - durB) * dir;
+                }
                 default:
                     return 0;
             }
@@ -103,6 +108,19 @@ export default function SingleWashroomTable({ data, metadata }) {
         });
     };
 
+    const formatCleaningTime = (cleaning) => {
+        if (String(cleaning?.status || "").toLowerCase() !== "completed") {
+            return "N/A";
+        }
+        const mins = Number(cleaning?.duration_minutes);
+        if (!mins || isNaN(mins) || mins <= 0) return "N/A";
+        if (mins < 60) return `${Math.round(mins)} min`;
+        const hrs = Math.floor(mins / 60);
+        const rem = Math.round(mins % 60);
+        if (rem === 0) return `${hrs} hr${hrs > 1 ? "s" : ""}`;
+        return `${hrs} hr${hrs > 1 ? "s" : ""} ${rem} min`;
+    };
+
     const getStatusBadge = (status) => {
         if (status === "completed") {
             return (
@@ -120,169 +138,109 @@ export default function SingleWashroomTable({ data, metadata }) {
         );
     };
 
+    const locationParts = [metadata?.washroom_city, metadata?.washroom_state]
+        .filter((v) => v && v !== "N/A");
+    const hasAddress = metadata?.washroom_address && metadata.washroom_address !== "N/A";
+
     return (
-        <div className="space-y-6">
-            {/* ✅ Header Section with Address & Zone */}
-            <div className="bg-white rounded-lg p-6 border border-slate-200 shadow-sm">
-                <div className="space-y-4">
-                    {/* Washroom Name */}
-                    <div>
-                        <h2 className="text-2xl font-bold text-slate-900">
-                            {metadata?.washroom_name || "Washroom Report"}
-                        </h2>
-                    </div>
-
-                    {/* Details Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                        {/* Zone/Type */}
-                        <div className="flex items-start gap-2">
-                            <Building className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-slate-500 text-xs">Zone / Type</p>
-                                <p className="text-slate-800 font-medium">
-                                    {metadata?.washroom_type || "N/A"}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* City & State */}
-                        <div className="flex items-start gap-2">
-                            <MapPin className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-slate-500 text-xs">Location</p>
-                                <p className="text-slate-800 font-medium">
-                                    {[metadata?.washroom_city, metadata?.washroom_state]
-                                        .filter(Boolean)
-                                        .join(', ') || "N/A"}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Address - Full Width */}
-                        <div className="md:col-span-2 flex items-start gap-2">
-                            <MapPin className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0" />
-                            <div className="flex-1">
-                                <p className="text-slate-500 text-xs">Address</p>
-                                <p className="text-slate-800 font-medium break-words">
-                                    {metadata?.washroom_address || "N/A"}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Generated Time */}
-                        <div className="md:col-span-2 flex items-start gap-2">
-                            <Calendar className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-slate-500 text-xs">Report Generated</p>
-                                <p className="text-slate-800 font-medium">
-                                    {formatDateTime(metadata?.generated_on)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+        <div className="space-y-4">
+            {/* ✅ Compact Header Banner */}
+            <div className="bg-white rounded-xl px-4 py-3 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <h2 className="text-lg font-bold text-slate-900 truncate">
+                        {metadata?.washroom_name || "Washroom Report"}
+                    </h2>
+                    {metadata?.washroom_type && metadata.washroom_type !== "N/A" && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 shrink-0">
+                            <Building className="w-3 h-3 text-slate-500" />
+                            {metadata.washroom_type}
+                        </span>
+                    )}
                 </div>
+
+                {(locationParts.length > 0 || hasAddress) && (
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                        {locationParts.length > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                                {locationParts.join(", ")}
+                            </span>
+                        )}
+                        {hasAddress && (
+                            <span className="inline-flex items-center gap-1 text-slate-500">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                                {metadata.washroom_address}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
-            {/* ✅ Performance Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* ✅ Compact Performance Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* Avg Rating */}
-                <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-blue-600 font-medium">Avg Rating</p>
-                            <p className="text-2xl font-bold text-blue-900 mt-1">
+                <div className="bg-blue-50/80 rounded-xl px-4 py-3 border border-blue-200 flex items-center justify-between">
+                    <div>
+                        <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide">Avg Rating</p>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                            <span className="text-xl font-bold text-blue-900">
                                 {metadata?.avg_rating ? metadata.avg_rating.toFixed(1) : "N/A"}
-                            </p>
-                            <p className="text-xs text-blue-600 mt-1">out of 10</p>
+                            </span>
+                            <span className="text-xs text-blue-600">/ 10</span>
                         </div>
-                        <Star className="w-8 h-8 text-blue-400" />
                     </div>
+                    <Star className="w-7 h-7 text-blue-400 shrink-0" />
                 </div>
 
                 {/* Status Card */}
-                <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-                    <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm text-slate-600 font-medium">Status</p>
-                        <CheckCircle className="w-6 h-6 text-slate-400" />
+                <div className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-200 flex flex-col justify-center">
+                    <div className="flex items-center justify-between mb-1">
+                        <p className="text-xs text-slate-600 font-semibold uppercase tracking-wide">Status</p>
+                        <CheckCircle className="w-4 h-4 text-slate-400" />
                     </div>
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm text-green-700">✓ Completed</span>
-                            <span className="font-bold text-green-700">
-                                {metadata?.completed || 0}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm text-yellow-700">⏳ Ongoing</span>
-                            <span className="font-bold text-yellow-700">
-                                {metadata?.ongoing || 0}
-                            </span>
-                        </div>
+                    <div className="flex items-center justify-between text-xs">
+                        <span className="text-green-700 font-medium">✓ Completed</span>
+                        <span className="font-bold text-green-700">{metadata?.completed || 0}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs mt-0.5">
+                        <span className="text-yellow-700 font-medium">⏳ Ongoing</span>
+                        <span className="font-bold text-yellow-700">{metadata?.ongoing || 0}</span>
                     </div>
                 </div>
 
                 {/* Avg Images */}
-                <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-purple-600 font-medium">Avg Images</p>
-                            <p className="text-2xl font-bold text-purple-900 mt-1">
-                                {metadata?.avg_images_uploaded ? metadata.avg_images_uploaded.toFixed(1) : "N/A"}
-                            </p>
-                            <p className="text-xs text-purple-600 mt-1">per cleaning</p>
+                <div className="bg-purple-50/80 rounded-xl px-4 py-3 border border-purple-200 flex items-center justify-between">
+                    <div>
+                        <p className="text-xs text-purple-600 font-semibold uppercase tracking-wide">Avg Images</p>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                            <span className="text-xl font-bold text-purple-900">
+                                {metadata?.avg_images_uploaded !== undefined &&
+                                metadata?.avg_images_uploaded !== null
+                                    ? Math.round(Number(metadata.avg_images_uploaded))
+                                    : "N/A"}
+                            </span>
+                            <span className="text-xs text-purple-600">per clean</span>
                         </div>
-                        <svg className="w-8 h-8 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
                     </div>
+                    <svg className="w-7 h-7 text-purple-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
                 </div>
 
                 {/* Avg Duration */}
-                <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm text-green-600 font-medium">Avg Duration</p>
-                            <p className="text-2xl font-bold text-green-900 mt-1">
+                <div className="bg-green-50/80 rounded-xl px-4 py-3 border border-green-200 flex items-center justify-between">
+                    <div>
+                        <p className="text-xs text-green-600 font-semibold uppercase tracking-wide">Avg Duration</p>
+                        <div className="flex items-baseline gap-1 mt-0.5">
+                            <span className="text-xl font-bold text-green-900">
                                 {metadata?.avg_cleaning_duration || 0}
-                            </p>
-                            <p className="text-xs text-green-600 mt-1">minutes</p>
+                            </span>
+                            <span className="text-xs text-green-600">mins</span>
                         </div>
-                        <Clock className="w-8 h-8 text-green-400" />
                     </div>
+                    <Clock className="w-7 h-7 text-green-400 shrink-0" />
                 </div>
             </div>
-
-            {/* ✅ Score Trend Chart */}
-            {metadata?.score_trend_last_7_days && metadata.score_trend_last_7_days.length > 0 && (
-                <div className="bg-white rounded-lg p-6 border border-slate-200">
-                    <h3 className="text-lg font-bold text-slate-900 mb-4">
-                        Score Trend (Last 7 Days)
-                    </h3>
-                    <div className="flex items-end justify-around gap-2 h-48">
-                        {metadata.score_trend_last_7_days.map((trend, idx) => {
-                            const height = (trend.score / 10) * 100;
-                            return (
-                                <div key={idx} className="flex flex-col items-center flex-1 max-w-[80px]">
-                                    <div className="relative w-full bg-blue-100 rounded-t"
-                                        style={{ height: `${height}%`, minHeight: '20px' }}>
-                                        <div className="absolute inset-0 bg-gradient-to-t from-blue-500 to-blue-300 rounded-t flex items-start justify-center pt-1">
-                                            <span className="text-xs font-bold text-white">
-                                                {trend.score}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="text-xs text-slate-600 mt-2 text-center">
-                                        {new Date(trend.date).toLocaleDateString('en-IN', {
-                                            day: '2-digit',
-                                            month: 'short'
-                                        })}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
 
             {/* ✅ Cleaning Records Table */}
             <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
@@ -330,6 +288,18 @@ export default function SingleWashroomTable({ data, metadata }) {
                                     >
                                         <span>End Time</span>
                                         <SortIcon columnKey="end_time" />
+                                    </button>
+                                </th>
+
+                                {/* Sortable: Cleaning Time */}
+                                <th className="px-4 py-3 text-center text-xs font-semibold text-slate-600 uppercase">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSort('cleaning_time')}
+                                        className="flex items-center justify-center gap-1 hover:text-slate-900 w-full"
+                                    >
+                                        <span>Cleaning Time</span>
+                                        <SortIcon columnKey="cleaning_time" />
                                     </button>
                                 </th>
 
@@ -405,6 +375,9 @@ export default function SingleWashroomTable({ data, metadata }) {
                                         <td className="px-4 py-3 text-sm text-slate-700">
                                             {formatDateTime(cleaning.end_time)}
                                         </td>
+                                        <td className="px-4 py-3 text-center text-sm font-medium text-slate-700 whitespace-nowrap">
+                                            {formatCleaningTime(cleaning)}
+                                        </td>
                                         <td className="px-4 py-3 text-center">
                                             {getStatusBadge(cleaning.status)}
                                         </td>
@@ -430,7 +403,7 @@ export default function SingleWashroomTable({ data, metadata }) {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan="7" className="px-4 py-8 text-center text-slate-500">
+                                    <td colSpan="8" className="px-4 py-8 text-center text-slate-500">
                                         No cleaning records found
                                     </td>
                                 </tr>
@@ -463,6 +436,10 @@ export default function SingleWashroomTable({ data, metadata }) {
                                     <div>
                                         <p className="text-slate-500">End:</p>
                                         <p className="font-medium">{formatDateTime(cleaning.end_time)}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-slate-500">Cleaning Time:</p>
+                                        <p className="font-medium">{formatCleaningTime(cleaning)}</p>
                                     </div>
                                     <div>
                                         <p className="text-slate-500">Rating:</p>

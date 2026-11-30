@@ -154,8 +154,6 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
     metadata?.total_present ??
     matrixRows.reduce((acc, r) => acc + (r.days_present ?? r.days_worked ?? 0), 0);
   const totalShifts = totalEmployees * (totalAuditDays || 1);
-  const totalAbsent =
-    metadata?.total_absent ?? Math.max(0, totalShifts - totalPresent);
   const overallRate =
     totalShifts > 0 ? ((totalPresent / totalShifts) * 100).toFixed(1) + "%" : "0.0%";
 
@@ -164,7 +162,7 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
       {/* =========================================================================
           TOP EXECUTIVE KPI CARDS
       ========================================================================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Total Cleaners */}
         <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
@@ -192,34 +190,6 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
             <span className="text-xs font-semibold text-slate-500">Days</span>
           </div>
           <span className="text-[11px] text-slate-400">Selected period</span>
-        </div>
-
-        {/* Total Present (P) */}
-        <div className="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              Present Shifts (P)
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-emerald-800 mt-1">
-            {totalPresent}
-          </div>
-          <span className="text-[11px] text-emerald-600 font-medium">Verified active duty</span>
-        </div>
-
-        {/* Total Absent (A) */}
-        <div className="bg-rose-50/60 border border-rose-200/70 rounded-xl p-3.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
-              Absent Shifts (A)
-            </span>
-            <XCircle className="w-4 h-4 text-rose-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-rose-800 mt-1">
-            {totalAbsent}
-          </div>
-          <span className="text-[11px] text-rose-600 font-medium">Zero logged activity</span>
         </div>
 
         {/* Attendance Rate */}
@@ -284,13 +254,13 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto max-h-[600px] relative">
           <table className="w-full text-left text-xs border-collapse">
-            {/* Table Header: Polished slate header with sticky columns */}
-            <thead className="sticky top-0 z-20 bg-slate-900 text-slate-100 shadow-sm">
-              <tr className="border-b border-slate-800 font-semibold text-[11px]">
+            {/* Table Header: Clean light indigo/slate header with sticky columns */}
+            <thead className="sticky top-0 z-20 bg-indigo-50 text-slate-800 border-b border-indigo-200 shadow-sm">
+              <tr className="border-b border-indigo-200 font-semibold text-[11px]">
                 {/* 1. Sr No - Sticky Left */}
                 <th
                   onClick={() => handleSort("sr_no")}
-                  className="py-3 px-2 text-center w-12 sticky left-0 z-30 bg-slate-900 border-r border-slate-800 cursor-pointer select-none whitespace-nowrap"
+                  className="py-3 px-2 text-center w-12 min-w-[48px] max-w-[48px] sticky left-0 z-30 bg-indigo-50 text-slate-700 border-r border-indigo-200 cursor-pointer select-none whitespace-nowrap"
                 >
                   Sr.
                 </th>
@@ -298,33 +268,33 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
                 {/* 2. Cleaner Name - Sticky Left */}
                 <th
                   onClick={() => handleSort("cleaner_name")}
-                  className="py-3 px-3 min-w-[170px] max-w-[200px] sticky left-12 z-30 bg-slate-900 border-r border-slate-800 cursor-pointer select-none whitespace-nowrap shadow-[2px_0_5px_rgba(0,0,0,0.15)]"
+                  className="py-3 px-3 w-[170px] min-w-[170px] max-w-[170px] sticky left-12 z-30 bg-indigo-50 text-slate-800 border-r border-indigo-200 cursor-pointer select-none whitespace-nowrap shadow-[2px_0_5px_rgba(0,0,0,0.06)]"
                 >
                   <div className="flex items-center gap-1.5">
                     <span>Cleaner Name</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    <ArrowUpDown className="w-3 h-3 text-indigo-500" />
                   </div>
                 </th>
 
                 {/* 3. Assigned Washrooms */}
-                <th className="py-3 px-3 min-w-[180px] max-w-[240px] border-r border-slate-800 whitespace-nowrap">
+                <th className="py-3 px-3 min-w-[180px] max-w-[240px] border-r border-indigo-200 text-slate-700 whitespace-nowrap">
                   Assigned Washrooms
                 </th>
 
                 {/* 4. Days Present */}
                 <th
                   onClick={() => handleSort("days_present")}
-                  className="py-3 px-2 text-center w-24 border-r border-slate-800 cursor-pointer select-none whitespace-nowrap"
+                  className="py-3 px-2 text-center w-24 border-r border-indigo-200 text-slate-700 cursor-pointer select-none whitespace-nowrap"
                   title="Total Days Present"
                 >
                   <div className="flex items-center justify-center gap-1">
                     <span>Days Present</span>
-                    <ArrowUpDown className="w-3 h-3 text-slate-400" />
+                    <ArrowUpDown className="w-3 h-3 text-indigo-500" />
                   </div>
                 </th>
 
                 {/* 5. Attendance Rate */}
-                <th className="py-3 px-2 text-center w-20 border-r border-slate-800 whitespace-nowrap">
+                <th className="py-3 px-2 text-center w-20 border-r border-indigo-200 text-slate-700 whitespace-nowrap">
                   Att. Rate
                 </th>
 
@@ -332,13 +302,13 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
                 {dateColumns.map((col) => (
                   <th
                     key={col.date}
-                    className="py-2 px-1.5 text-center min-w-[44px] border-r border-slate-800/80 whitespace-nowrap"
+                    className="py-2 px-1.5 text-center min-w-[44px] border-r border-indigo-100 whitespace-nowrap"
                     title={col.date}
                   >
-                    <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-tight">
+                    <div className="text-[10px] text-slate-500 font-semibold uppercase tracking-tight">
                       {col.dayName}
                     </div>
-                    <div className="text-xs font-bold text-white mt-0.5">
+                    <div className="text-xs font-bold text-indigo-700 mt-0.5">
                       {col.dayNum}
                     </div>
                   </th>
@@ -375,12 +345,12 @@ export default function AttendanceReportTable({ data = [], metadata = {} }) {
                       className="hover:bg-slate-50/80 transition-colors group"
                     >
                       {/* 1. Sr No - Sticky Left */}
-                      <td className="py-2.5 px-2 text-center font-mono font-medium text-slate-500 border-r border-slate-100 sticky left-0 z-10 bg-white group-hover:bg-slate-50/80">
+                      <td className="py-2.5 px-2 text-center w-12 min-w-[48px] max-w-[48px] font-mono font-medium text-slate-500 border-r border-slate-100 sticky left-0 z-10 bg-white group-hover:bg-slate-50/80">
                         {idx + 1}
                       </td>
 
                       {/* 2. Cleaner Name & Phone - Sticky Left */}
-                      <td className="py-2.5 px-3 border-r border-slate-100 sticky left-12 z-10 bg-white group-hover:bg-slate-50/80 shadow-[2px_0_5px_rgba(0,0,0,0.03)] whitespace-nowrap">
+                      <td className="py-2.5 px-3 w-[170px] min-w-[170px] max-w-[170px] border-r border-slate-100 sticky left-12 z-10 bg-white group-hover:bg-slate-50/80 shadow-[2px_0_5px_rgba(0,0,0,0.03)] whitespace-nowrap">
                         <div className="font-semibold text-slate-900 text-xs">
                           {cleanerName}
                         </div>

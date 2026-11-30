@@ -138,30 +138,13 @@ function AllWashroomsTable({ data, metadata }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* ✅ Header */}
-      <div className="bg-white rounded-lg p-6 border border-slate-200 shadow-sm">
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">
-          All Washrooms Report
-        </h2>
-        <div className="flex flex-wrap gap-3 text-sm text-slate-600">
-          <span className="inline-flex items-center gap-1">
-            <Building className="w-4 h-4" />
-            {metadata?.organization || "N/A"}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="w-4 h-4" />
-            Generated: {formatDateTime(metadata?.generated_on)}
-          </span>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* ✅ Performance Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-blue-600 font-medium">
+              <p className="text-xs text-blue-600 font-semibold uppercase tracking-wide">
                 Total Washrooms
               </p>
               <p className="text-2xl font-bold text-blue-900 mt-1">
@@ -172,25 +155,25 @@ function AllWashroomsTable({ data, metadata }) {
           </div>
         </div>
 
-        <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+        <div className="bg-green-50 rounded-xl p-4 border border-green-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-green-600 font-medium">Avg Rating</p>
+              <p className="text-xs text-green-600 font-semibold uppercase tracking-wide">Avg Rating</p>
               <p className="text-2xl font-bold text-green-900 mt-1">
                 {metadata?.avg_rating ? metadata.avg_rating.toFixed(1) : "N/A"}
               </p>
-              <p className="text-xs text-green-600 mt-1">out of 10</p>
+              <p className="text-xs text-green-600 mt-0.5">out of 10</p>
             </div>
             <Star className="w-8 h-8 text-green-400" />
           </div>
         </div>
 
-        <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm text-slate-600 font-medium">Status</p>
-            <CheckCircle className="w-6 h-6 text-slate-400" />
+        <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <div className="flex items-center justify-between mb-1.5">
+            <p className="text-xs text-slate-600 font-semibold uppercase tracking-wide">Status</p>
+            <CheckCircle className="w-5 h-5 text-slate-400" />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-sm text-green-700">✓ Completed</span>
               <span className="font-bold text-green-700">
@@ -203,21 +186,6 @@ function AllWashroomsTable({ data, metadata }) {
                 {metadata?.ongoing || 0}
               </span>
             </div>
-          </div>
-        </div>
-
-        <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-purple-600 font-medium">
-                Avg Duration
-              </p>
-              <p className="text-2xl font-bold text-purple-900 mt-1">
-                {metadata?.avg_cleaning_duration || 0}
-              </p>
-              <p className="text-xs text-purple-600 mt-1">minutes</p>
-            </div>
-            <Clock className="w-8 h-8 text-purple-400" />
           </div>
         </div>
       </div>
