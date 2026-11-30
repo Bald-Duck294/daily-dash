@@ -1255,8 +1255,20 @@ export default function ClientDashboard() {
               <div className="space-y-4">
                 {isTopLocLoading ? (
                   <Loader />
-                ) : (
-                  topLocations.map((loc, i) => {
+                ) : (() => {
+                  const cleanedTopLocations = topLocations.filter(
+                    (loc) => Number(loc.currentScore || 0) > 0,
+                  );
+
+                  if (cleanedTopLocations.length === 0) {
+                    return (
+                      <div className="text-center py-10 text-slate-400 dark:text-slate-500 text-xs font-bold">
+                        No washroom cleaned today
+                      </div>
+                    );
+                  }
+
+                  return cleanedTopLocations.map((loc, i) => {
                     const score = Number(loc.currentScore || 0);
                     const rating = Math.round(score);
 
@@ -1301,14 +1313,8 @@ export default function ClientDashboard() {
                         </div>
                       </div>
                     );
-                  })
-                )}
-
-                {!isTopLocLoading && topLocations.length === 0 && (
-                  <div className="text-center py-10 text-slate-400 dark:text-slate-500 text-xs font-bold">
-                    No washrooms found
-                  </div>
-                )}
+                  });
+                })()}
               </div>
             </div>
           </CardShell>
