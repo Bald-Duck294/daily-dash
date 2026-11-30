@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Send,
   ShieldCheck,
-  Download,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -331,51 +330,6 @@ export default function UserFeedbackForm() {
     }
   }, [locMatch, compMatch]);
 
-  // PWA Install state
-  const [canInstall, setCanInstall] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const isStandaloneMode =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.navigator.standalone === true;
-      setIsStandalone(isStandaloneMode);
-
-      const handleInstallable = () => setCanInstall(true);
-      window.addEventListener("pwa-installable", handleInstallable);
-      if (window.deferredPwaPrompt) setCanInstall(true);
-
-      return () => {
-        window.removeEventListener("pwa-installable", handleInstallable);
-      };
-    }
-  }, []);
-
-  const handleInstallClick = async () => {
-    if (typeof window !== "undefined" && window.deferredPwaPrompt) {
-      try {
-        window.deferredPwaPrompt.prompt();
-        const choice = await window.deferredPwaPrompt.userChoice;
-        if (choice.outcome === "accepted") {
-          toast.success("App installed successfully!");
-          setCanInstall(false);
-        }
-        window.deferredPwaPrompt = null;
-      } catch (err) {
-        console.warn("PWA prompt error:", err);
-      }
-    } else {
-      toast(
-        "To install on this device: tap Chrome's 3-dot menu (⋮) and select 'Install app' or 'Add to Home screen'",
-        {
-          icon: "📲",
-          duration: 6000,
-        }
-      );
-    }
-  };
-
   useEffect(() => {
     dispatch(setLocationId(locationId));
     dispatch(setCompanyId(companyId));
@@ -504,19 +458,6 @@ export default function UserFeedbackForm() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  {/* PWA Install Button (hidden when already installed in standalone mode) */}
-                  {!isStandalone && (
-                    <button
-                      type="button"
-                      onClick={handleInstallClick}
-                      className="flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1 rounded-xl text-xs font-semibold bg-[#284e3a] text-white hover:bg-[#1e3a29] transition-all shadow-xs cursor-pointer flex-shrink-0"
-                      title="Install as Kiosk App"
-                    >
-                      <Download size={13} />
-                      <span className="hidden xs:inline">Install App</span>
-                    </button>
-                  )}
-
                   {/* Segmented Language Selector Pill */}
                   <div className="flex items-center bg-stone-50 border border-stone-200 rounded-xl p-0.5 gap-0.5 shadow-2xs flex-shrink-0">
                     {["en", "hi", "mr"].map((l) => (
