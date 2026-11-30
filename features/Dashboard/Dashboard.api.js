@@ -88,7 +88,7 @@ getAllLocationsScores: async (companyId, date, startDate, endDate) => {
     try {
       let queryParams = `companyId=${companyId}`;
       if (dateRange && dateRange.startDate && dateRange.endDate) {
-        queryParams += `&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`;
+        queryParams += `&start_date=${dateRange.startDate}&end_date=${dateRange.endDate}`;
       }
       const response = await axiosInstance.get(
         `/dashboard/graph-washroom-scores?${queryParams}`,
@@ -105,7 +105,7 @@ getAllLocationsScores: async (companyId, date, startDate, endDate) => {
     try {
       let queryParams = `companyId=${companyId}`;
       if (dateRange && dateRange.startDate && dateRange.endDate) {
-        queryParams += `&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`;
+        queryParams += `&start_date=${dateRange.startDate}&end_date=${dateRange.endDate}`;
       }
       const response = await axiosInstance.get(
         `/dashboard/graph-cleaner-performance?${queryParams}`

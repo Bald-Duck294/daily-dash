@@ -197,6 +197,8 @@ export default function ClientDashboard() {
   const { data: recentActivities = [], isLoading: isActivitiesLoading } =
     useDashboardActivities(activeCompanyIdForReviews, 500, dateRange);
   const { data: washroomGraphData = [], isLoading: isWashroomLoading } =
+    useWashroomScoresSummary(activeCompanyIdForLocations);
+  const { data: dailyWashroomGraphData = [] } =
     useWashroomScoresSummary(activeCompanyIdForLocations, dateRange);
 
   // --- Cleaner Activity Data Hook ---
@@ -446,15 +448,31 @@ export default function ClientDashboard() {
     );
   }
 
+  const totalWashroomsCount = washroomGraphData.length;
+  const dailyCleanedWashrooms = dailyWashroomGraphData.filter(
+    (curr) => curr.is_cleaned ?? Number(curr.current_score || 0) > 0,
+  );
+  const cleanedWashroomsCount = dailyCleanedWashrooms.length;
+
+  const dailyCleaningScore =
+    cleanedWashroomsCount > 0
+      ? (
+          dailyCleanedWashrooms.reduce(
+            (acc, curr) => acc + Number(curr.current_score || 0),
+            0,
+          ) / cleanedWashroomsCount
+        ).toFixed(2)
+      : "N/A";
+
   const overallScore =
-    washroomGraphData.length > 0
+    totalWashroomsCount > 0
       ? (
           washroomGraphData.reduce(
             (acc, curr) => acc + Number(curr.average_score || 0),
             0,
-          ) / washroomGraphData.length
+          ) / totalWashroomsCount
         ).toFixed(2)
-      : "0.0";
+      : "0.00";
 
   const groupedActivities = recentActivities.reduce((acc, activity) => {
     let actDateStr = "Today";
@@ -894,14 +912,38 @@ export default function ClientDashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row items-center justify-between mt-6 flex-1 gap-8 md:gap-0 w-full">
-              <div className="relative shrink-0 h-40 w-40 flex items-center justify-center rounded-full border-[12px] border-emerald-400 dark:border-emerald-500 border-r-emerald-200 dark:border-r-emerald-900">
-                <div className="text-center">
-                  <span className="text-4xl font-black text-slate-800 dark:text-white">
-                    {overallScore}
-                  </span>
-                  <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-1">
-                    Overall Score
+            <div className="flex flex-col md:flex-row items-center justify-between mt-4 flex-1 gap-6 md:gap-0 w-full">
+              <div className="flex flex-col items-center gap-3 shrink-0">
+                <div className="relative shrink-0 h-36 w-36 flex items-center justify-center rounded-full border-[11px] border-emerald-400 dark:border-emerald-500 border-r-emerald-200 dark:border-r-emerald-900">
+                  <div className="text-center">
+                    <span className="text-3xl font-black text-slate-800 dark:text-white">
+                      {overallScore}
+                    </span>
+                    <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-0.5">
+                      Overall Score
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 text-center">
+                  Based on {totalWashroomsCount} / {totalWashroomsCount} active washrooms
+                </span>
+
+                <div className="w-full max-w-[210px] rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-2.5 text-center">
+                  <div className="flex items-baseline justify-center gap-1">
+                    <span className="text-xl font-black text-sky-700 dark:text-sky-300">
+                      {dailyCleaningScore}
+                    </span>
+                    {dailyCleaningScore !== "N/A" && (
+                      <span className="text-[10px] font-bold text-sky-600/80 dark:text-sky-400">
+                        / 10
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide mt-0.5">
+                    Daily Cleaning Score
+                  </p>
+                  <p className="text-[10px] font-medium text-sky-700 dark:text-sky-400 mt-0.5">
+                    Based on {cleanedWashroomsCount} / {totalWashroomsCount} cleaned washrooms
                   </p>
                 </div>
               </div>
