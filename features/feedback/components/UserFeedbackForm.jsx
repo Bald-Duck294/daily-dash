@@ -8,7 +8,6 @@ import {
   MessageSquare,
   Send,
   ShieldCheck,
-  Download,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -331,83 +330,6 @@ export default function UserFeedbackForm() {
     }
   }, [locMatch, compMatch]);
 
-  // PWA Install state (mobile only, hidden if already installed/standalone)
-  const [canInstall, setCanInstall] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const ua = navigator.userAgent || "";
-    const iosDevice = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-    const mobileUA =
-      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-
-    const rafId = window.requestAnimationFrame(() => {
-      setIsIOS(iosDevice);
-      setIsMobile(mobileUA && window.innerWidth < 1024);
-
-      const isStandaloneMode =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.navigator.standalone === true;
-      setIsStandalone(isStandaloneMode);
-
-      if (
-        isStandaloneMode ||
-        localStorage.getItem("saafai_pwa_installed") === "true"
-      ) {
-        setIsInstalled(true);
-      }
-
-      if (window.deferredPwaPrompt) setCanInstall(true);
-    });
-
-    const handleInstallable = () => setCanInstall(true);
-    const handleInstalled = () => {
-      setIsInstalled(true);
-      setIsStandalone(true);
-      setCanInstall(false);
-      localStorage.setItem("saafai_pwa_installed", "true");
-    };
-    window.addEventListener("pwa-installable", handleInstallable);
-    window.addEventListener("appinstalled", handleInstalled);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("pwa-installable", handleInstallable);
-      window.removeEventListener("appinstalled", handleInstalled);
-    };
-  }, []);
-
-  const shouldShowInstall =
-    isMobile && !isStandalone && !isInstalled && (canInstall || isIOS);
-
-  const handleInstallClick = async () => {
-    if (typeof window !== "undefined" && window.deferredPwaPrompt) {
-      try {
-        window.deferredPwaPrompt.prompt();
-        const choice = await window.deferredPwaPrompt.userChoice;
-        if (choice.outcome === "accepted") {
-          toast.success("App installed successfully!");
-          setCanInstall(false);
-        }
-        window.deferredPwaPrompt = null;
-      } catch (err) {
-        console.warn("PWA prompt error:", err);
-      }
-    } else {
-      toast(
-        "To install on this device: tap Chrome's 3-dot menu (⋮) and select 'Install app' or 'Add to Home screen'",
-        {
-          icon: "📲",
-          duration: 6000,
-        }
-      );
-    }
-  };
-
   useEffect(() => {
     dispatch(setLocationId(locationId));
     dispatch(setCompanyId(companyId));
@@ -536,19 +458,6 @@ export default function UserFeedbackForm() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  {/* PWA Install Button (Mobile only, hidden on desktop & when already installed) */}
-                  {shouldShowInstall && (
-                    <button
-                      type="button"
-                      onClick={handleInstallClick}
-                      className="md:hidden flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1 rounded-xl text-xs font-semibold bg-[#284e3a] text-white hover:bg-[#1e3a29] transition-all shadow-xs cursor-pointer flex-shrink-0"
-                      title="Install as Kiosk App"
-                    >
-                      <Download size={13} />
-                      <span className="hidden xs:inline">Install App</span>
-                    </button>
-                  )}
-
                   {/* Segmented Language Selector Pill */}
                   <div className="flex items-center bg-stone-50 border border-stone-200 rounded-xl p-0.5 gap-0.5 shadow-2xs flex-shrink-0">
                     {["en", "hi", "mr"].map((l) => (
