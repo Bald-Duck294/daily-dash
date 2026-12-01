@@ -26,7 +26,6 @@ import {
   ShieldCheck,
   RotateCcw,
   AlertTriangle,
-  Clock,
   MessageSquare,
   AlertCircle,
   ListChecks,
@@ -147,6 +146,126 @@ const StatCard = ({
   </div>
 );
 
+const getScoreTone = (rawScore) => {
+  const num = Number(rawScore);
+  if (rawScore === "N/A" || Number.isNaN(num) || num <= 0) {
+    return {
+      label: "No Activity",
+      stroke: "#94a3b8",
+      text: "text-slate-500 dark:text-slate-400",
+      badge:
+        "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    };
+  }
+  if (num >= 8.5) {
+    return {
+      label: "Excellent",
+      stroke: "#10b981",
+      text: "text-emerald-600 dark:text-emerald-400",
+      badge:
+        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50",
+    };
+  }
+  if (num >= 7.0) {
+    return {
+      label: "Good",
+      stroke: "#0ea5e9",
+      text: "text-sky-600 dark:text-sky-400",
+      badge:
+        "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/50",
+    };
+  }
+  if (num >= 5.0) {
+    return {
+      label: "Average",
+      stroke: "#f59e0b",
+      text: "text-amber-600 dark:text-amber-400",
+      badge:
+        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50",
+    };
+  }
+  return {
+    label: "Needs Attention",
+    stroke: "#f43f5e",
+    text: "text-rose-600 dark:text-rose-400",
+    badge:
+      "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50",
+  };
+};
+
+const ScoreRing = ({
+  score,
+  title,
+  subtitle,
+  accentStroke,
+  badgeClass,
+  statusLabel,
+}) => {
+  const numericScore = score === "N/A" ? 0 : Math.min(Math.max(Number(score) || 0, 0), 10);
+  const size = 124;
+  const strokeWidth = 10;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const progress = (numericScore / 10) * circumference;
+  const dashOffset = circumference - progress;
+
+  return (
+    <div className="flex flex-col items-center justify-between rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 p-4 text-center">
+      <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+        <svg width={size} height={size} className="-rotate-90">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            className="text-slate-200/80 dark:text-slate-800"
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={accentStroke}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            className="transition-all duration-700 ease-out"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-2">
+          <div className="flex items-baseline gap-0.5">
+            <span className="text-2xl font-black text-slate-900 dark:text-white leading-none">
+              {score}
+            </span>
+            {score !== "N/A" && (
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
+                /10
+              </span>
+            )}
+          </div>
+          <p className="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-1">
+            {title}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-col items-center gap-1.5 w-full">
+        {statusLabel && (
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}`}>
+            {statusLabel}
+          </span>
+        )}
+        <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-snug">
+          {subtitle}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 // --- HELPERS ---
 const getDatesInRange = (startDate, endDate) => {
   const dates = [];
@@ -184,6 +303,7 @@ export default function ClientDashboard() {
     endDate: todayStr,
   });
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [pendingSortOrder, setPendingSortOrder] = useState("longest"); // "longest" | "recent"
   const filterMenuRef = useRef(null);
 
   const activeCompanyIdForLocations = canViewLocations ? companyId : null;
@@ -198,7 +318,7 @@ export default function ClientDashboard() {
     useDashboardActivities(activeCompanyIdForReviews, 500, dateRange);
   const { data: washroomGraphData = [], isLoading: isWashroomLoading } =
     useWashroomScoresSummary(activeCompanyIdForLocations);
-  const { data: dailyWashroomGraphData = [] } =
+  const { data: dailyWashroomGraphData = [], isLoading: isDailyWashroomLoading } =
     useWashroomScoresSummary(activeCompanyIdForLocations, dateRange);
 
   // --- Cleaner Activity Data Hook ---
@@ -453,6 +573,35 @@ export default function ClientDashboard() {
     (curr) => curr.is_cleaned ?? Number(curr.current_score || 0) > 0,
   );
   const cleanedWashroomsCount = dailyCleanedWashrooms.length;
+  const overallScoreByLocId = new Map(
+    washroomGraphData.map((loc) => [String(loc.location_id), Number(loc.average_score || 0)]),
+  );
+  const nowMs = Date.now();
+  const pendingWashrooms = dailyWashroomGraphData
+    .filter((curr) => !(curr.is_cleaned ?? Number(curr.current_score || 0) > 0))
+    .map((loc) => {
+      const lastCleanedAt = loc.last_cleaned_at ? new Date(loc.last_cleaned_at) : null;
+      const daysSinceCleaned =
+        lastCleanedAt && !Number.isNaN(lastCleanedAt.getTime())
+          ? Math.max(0, Math.floor((nowMs - lastCleanedAt.getTime()) / 86400000))
+          : null;
+      return {
+        ...loc,
+        historical_avg: overallScoreByLocId.get(String(loc.location_id)) || 0,
+        days_since_cleaned: daysSinceCleaned,
+      };
+    })
+    .sort((a, b) => {
+      if (pendingSortOrder === "recent") {
+        const aDays = a.days_since_cleaned ?? Number.MAX_SAFE_INTEGER;
+        const bDays = b.days_since_cleaned ?? Number.MAX_SAFE_INTEGER;
+        return aDays - bDays;
+      }
+      // "longest": Never cleaned first, then descending by days since cleaned
+      const aDays = a.days_since_cleaned ?? Number.MAX_SAFE_INTEGER;
+      const bDays = b.days_since_cleaned ?? Number.MAX_SAFE_INTEGER;
+      return bDays - aDays;
+    });
 
   const dailyCleaningScore =
     cleanedWashroomsCount > 0
@@ -473,6 +622,19 @@ export default function ClientDashboard() {
           ) / totalWashroomsCount
         ).toFixed(2)
       : "0.00";
+
+  const dailyCoveragePct =
+    totalWashroomsCount > 0
+      ? Math.round((cleanedWashroomsCount / totalWashroomsCount) * 100)
+      : 0;
+
+  const overallTone = getScoreTone(overallScore);
+  const dailyTone = getScoreTone(dailyCleaningScore);
+  const scoreDelta =
+    dailyCleaningScore !== "N/A"
+      ? Number((Number(dailyCleaningScore) - Number(overallScore)).toFixed(2))
+      : null;
+  const isCleanlinessLoading = isWashroomLoading || isDailyWashroomLoading;
 
   const groupedActivities = recentActivities.reduce((acc, activity) => {
     let actDateStr = "Today";
@@ -618,7 +780,7 @@ export default function ClientDashboard() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             {/* Total Tasks (All) */}
             <div
               onClick={() => router.push(`/cleaners?companyId=${companyId}`)}
@@ -638,62 +800,6 @@ export default function ClientDashboard() {
                 </h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
                   All cleaning tasks
-                </p>
-              </div>
-            </div>
-
-            {/* Completed Tasks */}
-            <div
-              onClick={() =>
-                router.push(`/cleaners?companyId=${companyId}&status=completed`)
-              }
-              className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Completed Tasks
-                </span>
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                  <CheckCircle2 size={15} />
-                </div>
-              </div>
-              <div className="mt-3">
-                <h4 className="text-2xl font-black text-slate-900 dark:text-white leading-none">
-                  {cleanerActivitySummary.completed_tasks}
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                  {cleanerActivitySummary.total_tasks > 0
-                    ? `${Math.round(
-                        (cleanerActivitySummary.completed_tasks /
-                          cleanerActivitySummary.total_tasks) *
-                          100,
-                      )}% completion rate`
-                    : "0% completion rate"}
-                </p>
-              </div>
-            </div>
-
-            {/* Ongoing */}
-            <div
-              onClick={() =>
-                router.push(`/cleaners?companyId=${companyId}&status=ongoing`)
-              }
-              className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Ongoing
-                </span>
-                <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <Clock size={15} />
-                </div>
-              </div>
-              <div className="mt-3">
-                <h4 className="text-2xl font-black text-slate-900 dark:text-white leading-none">
-                  {cleanerActivitySummary.ongoing_tasks}
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                  In progress / active
                 </p>
               </div>
             </div>
@@ -886,21 +992,21 @@ export default function ClientDashboard() {
         {/* Cleanliness Overview */}
         {canViewLocations && (
           <CardShell className="h-full flex flex-col">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-0 mb-4">
-              <div className="flex items-start md:items-center gap-3">
-                <div className="text-cyan-500 mt-0.5 md:mt-0">
-                  <Sparkles size={18} />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                  <Sparkles size={17} />
                 </div>
                 <div>
-                  <h3 className="text-[13px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wide flex items-center gap-2">
+                  <h3 className="text-[13px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wide">
                     CLEANLINESS OVERVIEW
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Top 5 Locations by Cleanliness Score
+                    Overall vs Daily Cleaning Score & Top 5 Locations
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap gap-3 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <div className="w-2 h-2 rounded-full bg-emerald-500"></div>{" "}
                   Current Score
@@ -912,90 +1018,127 @@ export default function ClientDashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row items-center justify-between mt-4 flex-1 gap-6 md:gap-0 w-full">
-              <div className="flex flex-col items-center gap-3 shrink-0">
-                <div className="relative shrink-0 h-36 w-36 flex items-center justify-center rounded-full border-[11px] border-emerald-400 dark:border-emerald-500 border-r-emerald-200 dark:border-r-emerald-900">
-                  <div className="text-center">
-                    <span className="text-3xl font-black text-slate-800 dark:text-white">
-                      {overallScore}
-                    </span>
-                    <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mt-0.5">
-                      Overall Score
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 text-center">
-                  Based on {totalWashroomsCount} / {totalWashroomsCount} active washrooms
-                </span>
-
-                <div className="w-full max-w-[210px] rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-2.5 text-center">
-                  <div className="flex items-baseline justify-center gap-1">
-                    <span className="text-xl font-black text-sky-700 dark:text-sky-300">
-                      {dailyCleaningScore}
-                    </span>
-                    {dailyCleaningScore !== "N/A" && (
-                      <span className="text-[10px] font-bold text-sky-600/80 dark:text-sky-400">
-                        / 10
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide mt-0.5">
-                    Daily Cleaning Score
-                  </p>
-                  <p className="text-[10px] font-medium text-sky-700 dark:text-sky-400 mt-0.5">
-                    Based on {cleanedWashroomsCount} / {totalWashroomsCount} cleaned washrooms
-                  </p>
-                </div>
+            {isCleanlinessLoading ? (
+              <div className="flex-1 flex items-center justify-center py-12">
+                <Loader />
               </div>
+            ) : (
+              <div className="flex flex-col gap-5 flex-1">
+                {/* Dual Score Rings: Overall Score & Daily Cleaning Score */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <ScoreRing
+                    score={overallScore}
+                    title="Overall Score"
+                    subtitle={`Based on ${totalWashroomsCount} / ${totalWashroomsCount} active washrooms`}
+                    accentStroke={overallTone.stroke}
+                    badgeClass={overallTone.badge}
+                    statusLabel={overallTone.label}
+                  />
+                  <ScoreRing
+                    score={dailyCleaningScore}
+                    title="Daily Score"
+                    subtitle={`Based on ${cleanedWashroomsCount} / ${totalWashroomsCount} cleaned (${dailyCoveragePct}%)`}
+                    accentStroke={dailyTone.stroke}
+                    badgeClass={dailyTone.badge}
+                    statusLabel={dailyTone.label}
+                  />
+                </div>
 
-              <div className="flex-1 w-full ml-0 md:ml-8 flex flex-col justify-center space-y-6">
-                {isWashroomLoading ? (
-                  <Loader />
-                ) : (
-                  washroomGraphData.slice(0, 5).map((loc, i) => (
-                    <div
-                      key={loc.location_id || i}
-                      className="flex items-center justify-between text-[11px] font-semibold w-full"
+                {/* Insight Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-[11px]">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">
+                    Coverage:{" "}
+                    <strong className="text-slate-900 dark:text-white">
+                      {cleanedWashroomsCount}/{totalWashroomsCount}
+                    </strong>{" "}
+                    washrooms ({dailyCoveragePct}%)
+                  </span>
+                  {scoreDelta !== null ? (
+                    <span
+                      className={`font-bold inline-flex items-center gap-1 ${
+                        scoreDelta >= 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
                     >
-                      <span
-                        className="text-slate-600 dark:text-slate-300 w-1/3 truncate pr-2"
-                        title={loc.location_name}
-                      >
-                        {loc.location_name}
-                      </span>
-                      <div className="flex-1 flex flex-col gap-1.5 mx-2">
-                        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
-                          <div
-                            className="bg-emerald-500 h-full rounded-full"
-                            style={{
-                              width: `${(Number(loc.current_score || 0) / 10) * 100}%`,
-                            }}
-                          />
-                        </div>
-                        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
-                          <div
-                            className="bg-blue-400 h-full rounded-full"
-                            style={{
-                              width: `${(Number(loc.average_score || 0) / 10) * 100}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div className="w-8 text-right shrink-0 flex flex-col gap-0.5">
-                        <span className="text-slate-800 dark:text-slate-100 font-bold leading-none">
-                          {Number(loc.current_score || 0).toFixed(2)}
-                        </span>
-                        <span className="text-slate-400 dark:text-slate-500 font-semibold leading-none text-[9px]">
-                          {Number(loc.average_score || 0).toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+                      {scoreDelta >= 0 ? "↑" : "↓"} {Math.abs(scoreDelta).toFixed(2)} vs overall avg
+                    </span>
+                  ) : (
+                    <span className="font-medium text-slate-400 dark:text-slate-500">
+                      No cleanings logged for selected date
+                    </span>
+                  )}
+                </div>
 
-            <div className="mt-auto text-center md:text-right pt-8 md:pt-6">
+                {/* Top 5 Locations Comparison */}
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      Top 5 Locations by Current Score
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                      Curr / Avg
+                    </span>
+                  </div>
+
+                  {washroomGraphData.length === 0 ? (
+                    <div className="py-6 text-center text-xs font-semibold text-slate-400 dark:text-slate-500">
+                      No washroom score data available
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {washroomGraphData.slice(0, 5).map((loc, i) => (
+                        <div
+                          key={loc.location_id || i}
+                          onClick={() => router.push(`/washrooms?companyId=${companyId}`)}
+                          className="flex items-center justify-between text-[11px] font-semibold w-full group cursor-pointer rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                        >
+                          <div className="flex items-center gap-2 w-2/5 min-w-0 pr-2">
+                            <span className="w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-800 text-[9px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                              {i + 1}
+                            </span>
+                            <span
+                              className="text-slate-700 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                              title={loc.location_name}
+                            >
+                              {loc.location_name}
+                            </span>
+                          </div>
+                          <div className="flex-1 flex flex-col gap-1.5 mx-2">
+                            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                              <div
+                                className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${(Number(loc.current_score || 0) / 10) * 100}%`,
+                                }}
+                              />
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+                              <div
+                                className="bg-blue-400 h-full rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${(Number(loc.average_score || 0) / 10) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="w-10 text-right shrink-0 flex flex-col gap-0.5">
+                            <span className="text-slate-800 dark:text-slate-100 font-bold leading-none">
+                              {Number(loc.current_score || 0).toFixed(2)}
+                            </span>
+                            <span className="text-slate-400 dark:text-slate-500 font-semibold leading-none text-[9px]">
+                              {Number(loc.average_score || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-auto text-center md:text-right pt-6">
               <button
                 onClick={() => router.push(`/washrooms?companyId=${companyId}`)}
                 className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center gap-1"
@@ -1006,96 +1149,258 @@ export default function ClientDashboard() {
           </CardShell>
         )}
 
-        {/* Weekly Cleaner Performance */}
-        {canViewCleanerReviews && (
-          <CardShell className="h-full flex flex-col">
-            <CardHeader
-              title={getCleanerPerformanceTitle()}
-              icon={
-                <div className="text-violet-500 dark:text-violet-400">
-                  <BarChart2 size={18} strokeWidth={2.5} />
-                </div>
-              }
-            />
-            {isCleanerLoading ? (
-              <Loader />
-            ) : (
-              <div className="flex-1 flex flex-col">
-                <div className="h-[220px] w-full mt-2 relative z-10">
-                  <CleanerPerformanceChart
-                    data={cleanerGraphData}
-                    isDarkMode={isDarkMode}
-                  />
-                </div>
+        {/* Right Column: Weekly Cleaner Performance + Pending Cleaning Watchlist */}
+        {(canViewCleanerReviews || canViewLocations) && (
+          <div className="flex flex-col gap-6 h-full">
+            {/* Weekly Cleaner Performance (Compact) */}
+            {canViewCleanerReviews && (
+              <CardShell className="flex flex-col">
+                <CardHeader
+                  title={getCleanerPerformanceTitle()}
+                  subtitle="Completed cleaning tasks trend & summary"
+                  icon={
+                    <div className="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-500 dark:text-violet-400 flex items-center justify-center">
+                      <BarChart2 size={17} strokeWidth={2.5} />
+                    </div>
+                  }
+                />
+                {isCleanerLoading ? (
+                  <div className="py-10 flex items-center justify-center">
+                    <Loader />
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <div className="h-[195px] w-full relative z-10">
+                      <CleanerPerformanceChart
+                        data={cleanerGraphData}
+                        isDarkMode={isDarkMode}
+                      />
+                    </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 gap-y-6 md:gap-y-4 mt-auto pt-6 border-t border-slate-100/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 rounded-b-[20px] -mx-6 -mb-6 px-6 pb-6">
-                  <div>
-                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
-                      Total Tasks
-                      <br />
-                      Completed
-                    </p>
-                    <div className="flex items-end gap-2">
-                      <span className="text-[26px] font-black text-blue-600 dark:text-blue-400 leading-none">
-                        {cleanerStats.totalTasks || 0}
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
-                        ↑ 18%
-                      </span>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 gap-y-5 md:gap-y-4 pt-5 border-t border-slate-100/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 rounded-b-[20px] -mx-6 -mb-6 px-6 pb-5">
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
+                          Total Tasks
+                          <br />
+                          Completed
+                        </p>
+                        <div className="flex items-end gap-2">
+                          <span className="text-[24px] font-black text-blue-600 dark:text-blue-400 leading-none">
+                            {cleanerStats.totalTasks || 0}
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
+                            ↑ 18%
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
+                          Average / Day
+                          <br />
+                          &nbsp;
+                        </p>
+                        <div className="flex items-end gap-2">
+                          <span className="text-[24px] font-black text-violet-600 dark:text-violet-400 leading-none">
+                            {cleanerStats.averagePerDay || 0}
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
+                            ↑ 12%
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
+                          Best Day
+                          <br />
+                          &nbsp;
+                        </p>
+                        <div className="flex flex-col justify-end h-[24px]">
+                          <span className="text-base font-black text-violet-700 dark:text-violet-400 leading-none tracking-tight mb-1">
+                            {cleanerStats.bestDay || "-"}
+                          </span>
+                          <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400">
+                            {cleanerStats.bestDayCount || 0} Tasks
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
+                          Completion Rate
+                          <br />
+                          &nbsp;
+                        </p>
+                        <div className="flex items-end gap-2">
+                          <span className="text-[24px] font-black text-violet-600 dark:text-violet-400 leading-none">
+                            {cleanerStats.completionRate || 0}%
+                          </span>
+                          <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
+                            ↑ 12%
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  <div>
-                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
-                      Average / Day
-                      <br />
-                      &nbsp;
-                    </p>
-                    <div className="flex items-end gap-2">
-                      <span className="text-[26px] font-black text-violet-600 dark:text-violet-400 leading-none">
-                        {cleanerStats.averagePerDay || 0}
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
-                        ↑ 12%
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
-                      Best Day
-                      <br />
-                      &nbsp;
-                    </p>
-                    <div className="flex flex-col justify-end h-[26px]">
-                      <span className="text-lg font-black text-violet-700 dark:text-violet-400 leading-none tracking-tight mb-1">
-                        {cleanerStats.bestDay || "-"}
-                      </span>
-                      <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400">
-                        {cleanerStats.bestDayCount || 0} Tasks
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 mb-2">
-                      Completion Rate
-                      <br />
-                      &nbsp;
-                    </p>
-                    <div className="flex items-end gap-2">
-                      <span className="text-[26px] font-black text-violet-600 dark:text-violet-400 leading-none">
-                        {cleanerStats.completionRate || 0}%
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-500 dark:text-emerald-400 mb-0.5">
-                        ↑ 12%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                )}
+              </CardShell>
             )}
-          </CardShell>
+
+            {/* Pending Cleaning Watchlist (Actionable) */}
+            {canViewLocations && (
+              <CardShell className="flex-1 flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <AlertTriangle size={16} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-[13px] font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wide">
+                          {dateRange.startDate === todayStr && dateRange.endDate === todayStr
+                            ? "PENDING CLEANING TODAY"
+                            : "PENDING CLEANING"}
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50">
+                          {pendingWashrooms.length}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Washrooms with no completed cleaning in selected period
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setPendingSortOrder("longest")}
+                        className={`px-2 py-1 rounded-md transition-colors ${
+                          pendingSortOrder === "longest"
+                            ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                            : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                        }`}
+                      >
+                        Longest
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingSortOrder("recent")}
+                        className={`px-2 py-1 rounded-md transition-colors ${
+                          pendingSortOrder === "recent"
+                            ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                            : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                        }`}
+                      >
+                        Recent
+                      </button>
+                    </div>
+                    <button
+                      onClick={() =>
+                        router.push(
+                          `/washrooms?companyId=${companyId}&filter=not_cleaned&sortBy=${
+                            pendingSortOrder === "recent"
+                              ? "cleanedRecently"
+                              : "notCleanedLongest"
+                          }`,
+                        )
+                      }
+                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center gap-0.5"
+                    >
+                      View All <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
+
+                {isDailyWashroomLoading ? (
+                  <div className="flex-1 flex items-center justify-center py-6">
+                    <Loader />
+                  </div>
+                ) : pendingWashrooms.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center py-6 text-center">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                      <CheckCircle2 size={15} />
+                      All active washrooms cleaned for this period
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col justify-between gap-2.5">
+                    <div className="space-y-2">
+                      {pendingWashrooms.slice(0, 4).map((loc, idx) => {
+                        const days = loc.days_since_cleaned;
+                        const daysLabel =
+                          days === null
+                            ? "Never cleaned"
+                            : days === 0
+                              ? "Today"
+                              : days === 1
+                                ? "1 day ago"
+                                : `${days} days ago`;
+                        const badgeColor =
+                          days === null || days >= 7
+                            ? "bg-rose-100/80 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                            : days >= 3
+                              ? "bg-amber-100/80 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                              : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+
+                        return (
+                          <div
+                            key={loc.location_id || idx}
+                            onClick={() =>
+                              router.push(`/washrooms?companyId=${companyId}&filter=not_cleaned`)
+                            }
+                            className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 hover:border-amber-200 dark:hover:border-amber-800/50 transition-colors cursor-pointer group"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  days === null || days >= 7
+                                    ? "bg-rose-500"
+                                    : days >= 3
+                                      ? "bg-amber-500"
+                                      : "bg-slate-400"
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <p
+                                  className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors"
+                                  title={loc.location_name}
+                                >
+                                  {loc.location_name}
+                                </p>
+                                <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+                                  {loc.historical_avg > 0
+                                    ? `Historical avg: ${loc.historical_avg.toFixed(2)} / 10`
+                                    : "No prior inspection score"}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeColor}`}
+                            >
+                              {daysLabel}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {pendingWashrooms.length > 4 && (
+                      <button
+                        onClick={() =>
+                          router.push(`/washrooms?companyId=${companyId}&filter=not_cleaned`)
+                        }
+                        className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 text-center pt-1 transition-colors"
+                      >
+                        +{pendingWashrooms.length - 4} more washrooms pending cleaning
+                      </button>
+                    )}
+                  </div>
+                )}
+              </CardShell>
+            )}
+          </div>
         )}
       </div>
 

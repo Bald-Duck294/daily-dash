@@ -41,6 +41,17 @@ export default function UserForm({
     return safeArray.filter((role) => role.id !== 1);
   }, [rolesResponse]);
 
+  // --- FORM STATE ---
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    phone: "",
+    role_id: "",
+    company_id: companyId,
+    location_ids: [],
+  });
+
   // Determine if selected role is an Admin role (has full organization access)
   const selectedRole = useMemo(() => {
     return allRoles.find((r) => r.id.toString() === formData.role_id?.toString());
@@ -53,17 +64,6 @@ export default function UserForm({
     const roleName = selectedRole?.name?.trim().toLowerCase() || "";
     return roleName === "admin" || roleName === "company admin" || roleName === "super admin";
   }, [formData.role_id, selectedRole]);
-
-  // --- FORM STATE ---
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    phone: "",
-    role_id: "",
-    company_id: companyId,
-    location_ids: [],
-  });
 
   const [canAssignLocation, setCanAssignLocation] = useState(false);
 

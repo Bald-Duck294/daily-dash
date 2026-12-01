@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import ReviewManagementFilters from "@/features/reviewManagement/components/ReviewManagementFilters";
 import DeleteWarningModal from "@/features/reviewManagement/components/DeleteWarningModal";
+import PhotoModal from "@/components/ui/PhotoModal";
 import {
   useGetCleanerReviewsForManagement,
   useDeleteCleanerReviews,
@@ -43,6 +44,9 @@ export default function CleanerActivityManagementPage() {
   // Delete modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [itemsToDelete, setItemsToDelete] = useState([]);
+
+  // Photo modal state
+  const [selectedPhotos, setSelectedPhotos] = useState(null);
 
   // TanStack Query
   const {
@@ -357,10 +361,30 @@ export default function CleanerActivityManagementPage() {
                       </td>
 
                       <td className="py-3 px-3 text-center">
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
-                          <ImageIcon className="w-3 h-3 text-slate-400" />
+                        <button
+                          type="button"
+                          disabled={photosCount === 0}
+                          onClick={() =>
+                            photosCount > 0 &&
+                            setSelectedPhotos({
+                              before: r.before_photo || [],
+                              after: r.after_photo || [],
+                            })
+                          }
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                            photosCount > 0
+                              ? "text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 cursor-pointer"
+                              : "text-slate-400 dark:text-slate-600 cursor-default"
+                          }`}
+                          title={
+                            photosCount > 0
+                              ? "View Before & After Photos"
+                              : "No photos"
+                          }
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
                           {photosCount}
-                        </span>
+                        </button>
                       </td>
 
                       <td className="py-3 px-3 text-slate-500 dark:text-slate-400 text-[11px]">
@@ -451,6 +475,14 @@ export default function CleanerActivityManagementPage() {
         itemType="Cleaner Activity Review"
         isLoading={isDeleting}
       />
+
+      {/* Before / After Photo Modal */}
+      {selectedPhotos && (
+        <PhotoModal
+          photos={selectedPhotos}
+          onClose={() => setSelectedPhotos(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1621,6 +1621,72 @@ function WashroomsPage() {
   const [assignmentFilter, setAssignmentFilter] = useState(
     searchParams.get("assignment") || "",
   );
+  const [cleaningFilter, setCleaningFilter] = useState(
+    searchParams.get("filter") || "",
+  );
+
+  const getCleaningAgeInfo = (lastCleanedAt) => {
+    if (!lastCleanedAt) {
+      return {
+        days: null,
+        label: "Never cleaned",
+        bg: "rgba(244, 63, 94, 0.12)",
+        color: "#be123c",
+        dot: "#f43f5e",
+      };
+    }
+    const parsed = new Date(lastCleanedAt);
+    if (Number.isNaN(parsed.getTime())) {
+      return {
+        days: null,
+        label: "Never cleaned",
+        bg: "rgba(244, 63, 94, 0.12)",
+        color: "#be123c",
+        dot: "#f43f5e",
+      };
+    }
+    const days = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 86400000));
+    const label =
+      days === 0
+        ? "Cleaned today"
+        : days === 1
+          ? "1 day ago"
+          : `${days} days ago`;
+    if (days >= 7) {
+      return {
+        days,
+        label,
+        bg: "rgba(244, 63, 94, 0.12)",
+        color: "#be123c",
+        dot: "#f43f5e",
+      };
+    }
+    if (days >= 3) {
+      return {
+        days,
+        label,
+        bg: "rgba(245, 158, 11, 0.14)",
+        color: "#b45309",
+        dot: "#f59e0b",
+      };
+    }
+    if (days === 0) {
+      return {
+        days,
+        label,
+        bg: "rgba(16, 185, 129, 0.12)",
+        color: "#047857",
+        dot: "#10b981",
+      };
+    }
+    return {
+      days,
+      label,
+      bg: "rgba(100, 116, 139, 0.12)",
+      color: "#475569",
+      dot: "#64748b",
+    };
+  };
 
   const [nameSortOrder, setNameSortOrder] = useState(null);
   const [currentScoreSortOrder, setCurrentScoreSortOrder] = useState(null);
@@ -1711,6 +1777,11 @@ function WashroomsPage() {
           !item.cleaner_assignments || item.cleaner_assignments.length === 0,
       );
     }
+    if (cleaningFilter === "not_cleaned") {
+      filtered = filtered.filter(
+        (item) => !item.is_cleaned_today && !item.currentScore,
+      );
+    }
     if (searchQuery && searchQuery.trim()) {
       const query = searchQuery.trim().toLowerCase();
       filtered = filtered.filter(
@@ -1754,6 +1825,24 @@ function WashroomsPage() {
           const aStatusI = a.status === true || a.status === null ? 0 : 1;
           const bStatusI = b.status === true || b.status === null ? 0 : 1;
           return bStatusI - aStatusI;
+        case "notCleanedLongest": {
+          const aTime = a.last_cleaned_at
+            ? new Date(a.last_cleaned_at).getTime()
+            : -Infinity;
+          const bTime = b.last_cleaned_at
+            ? new Date(b.last_cleaned_at).getTime()
+            : -Infinity;
+          return aTime - bTime;
+        }
+        case "cleanedRecently": {
+          const aTime = a.last_cleaned_at
+            ? new Date(a.last_cleaned_at).getTime()
+            : -Infinity;
+          const bTime = b.last_cleaned_at
+            ? new Date(b.last_cleaned_at).getTime()
+            : -Infinity;
+          return bTime - aTime;
+        }
         case "asc":
           return new Date(a.created_at) - new Date(b.created_at);
         case "desc":
@@ -1768,6 +1857,7 @@ function WashroomsPage() {
     selectedLocationTypeId,
     facilityCompanyId,
     assignmentFilter,
+    cleaningFilter,
     searchQuery,
     minRating,
     sortBy,
@@ -1796,6 +1886,7 @@ function WashroomsPage() {
     setFacilityCompanyId(searchParams.get("facilityCompanyId") || "");
     setFacilityCompanyName(searchParams.get("facilityCompanyName") || "");
     setAssignmentFilter(searchParams.get("assignment") || "");
+    setCleaningFilter(searchParams.get("filter") || "");
     setViewMode(searchParams.get("view") || "table");
   }, [searchParams]);
 
@@ -1830,6 +1921,8 @@ function WashroomsPage() {
       else params.delete("facilityCompanyName");
       if (assignmentFilter) params.set("assignment", assignmentFilter);
       else params.delete("assignment");
+      if (cleaningFilter) params.set("filter", cleaningFilter);
+      else params.delete("filter");
       if (viewMode !== "table") params.set("view", viewMode);
       else params.delete("view");
 
@@ -1849,6 +1942,7 @@ function WashroomsPage() {
     facilityCompanyId,
     facilityCompanyName,
     assignmentFilter,
+    cleaningFilter,
     viewMode,
     pathname,
     router,
@@ -2003,6 +2097,7 @@ function WashroomsPage() {
     setFacilityCompanyName("");
     setSelectedLocationTypeId("");
     setAssignmentFilter("");
+    setCleaningFilter("");
     setSortBy("desc");
     setNameSortOrder(null);
     setCurrentScoreSortOrder(null);
@@ -2049,7 +2144,9 @@ function WashroomsPage() {
   };
 
   // --- REUSABLE CARD COMPONENT ---
-  const renderWashroomCard = (item, index) => (
+  const renderWashroomCard = (item, index) => {
+    const cleaningAge = getCleaningAgeInfo(item.last_cleaned_at);
+    return (
     <div
       key={item.id}
       onClick={() => handleView(item.id)}
@@ -2134,7 +2231,7 @@ function WashroomsPage() {
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-2 gap-4 mb-4">
         <div
           className="rounded-xl p-3"
           style={{
@@ -2193,6 +2290,27 @@ function WashroomsPage() {
           </div>
         </div>
       </div>
+
+      {/* Last Cleaned Age Badge */}
+      <div className="mb-4 flex items-center justify-between">
+        <span
+          className="text-[10px] font-bold uppercase tracking-wider"
+          style={{ color: "var(--washroom-subtitle)" }}
+        >
+          Last Cleaned
+        </span>
+        <span
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+          style={{ background: cleaningAge.bg, color: cleaningAge.color }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full"
+            style={{ background: cleaningAge.dot }}
+          />
+          {cleaningAge.label}
+        </span>
+      </div>
+
       <div
         className="flex items-center justify-between pt-4"
         style={{ borderTop: "1px solid var(--washroom-border)" }}
@@ -2228,7 +2346,8 @@ function WashroomsPage() {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   if (loading) {
     return (
@@ -2436,6 +2555,26 @@ function WashroomsPage() {
                 <option value="8">8+ Stars</option>
               </select>
 
+              <select
+                className="px-3 py-2 border rounded-lg text-xs font-medium outline-none cursor-pointer"
+                style={{
+                  background: "var(--washroom-surface)",
+                  color: "var(--washroom-text)",
+                  border: "1px solid var(--washroom-border)",
+                }}
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="desc">Sort: Newest</option>
+                <option value="notCleanedLongest">Not Cleaned: Longest</option>
+                <option value="cleanedRecently">Cleaned: Recently</option>
+                <option value="currentScoreDesc">Score: High to Low</option>
+                <option value="currentScoreAsc">Score: Low to High</option>
+              </select>
+
               {/* Toggle Buttons */}
               <div
                 className="p-1 rounded-lg flex items-center"
@@ -2446,16 +2585,20 @@ function WashroomsPage() {
               >
                 {/* ALL */}
                 <button
-                  onClick={() => setAssignmentFilter("")}
+                  onClick={() => {
+                    setAssignmentFilter("");
+                    setCleaningFilter("");
+                    setPage(1);
+                  }}
                   className="px-3 py-1 rounded-md text-[11px] font-semibold uppercase transition-all"
                   style={{
                     background:
-                      assignmentFilter === ""
+                      assignmentFilter === "" && cleaningFilter === ""
                         ? "var(--washroom-filter-active-bg)"
                         : "transparent",
 
                     color:
-                      assignmentFilter === ""
+                      assignmentFilter === "" && cleaningFilter === ""
                         ? "var(--washroom-filter-active-text)"
                         : "var(--washroom-filter-text)",
                   }}
@@ -2465,7 +2608,10 @@ function WashroomsPage() {
 
                 {/* ASSIGNED */}
                 <button
-                  onClick={() => setAssignmentFilter("assigned")}
+                  onClick={() => {
+                    setAssignmentFilter("assigned");
+                    setPage(1);
+                  }}
                   className="px-3 py-1 rounded-md text-[11px] font-semibold uppercase transition-all flex items-center gap-1"
                   style={{
                     background:
@@ -2483,12 +2629,38 @@ function WashroomsPage() {
                   Assigned
                 </button>
 
+                {/* NOT CLEANED */}
+                <button
+                  onClick={() => {
+                    setCleaningFilter(
+                      cleaningFilter === "not_cleaned" ? "" : "not_cleaned",
+                    );
+                    setPage(1);
+                  }}
+                  className="px-3 py-1 rounded-md text-[11px] font-semibold uppercase transition-all flex items-center gap-1"
+                  style={{
+                    background:
+                      cleaningFilter === "not_cleaned"
+                        ? "rgba(245, 158, 11, 0.18)"
+                        : "transparent",
+
+                    color:
+                      cleaningFilter === "not_cleaned"
+                        ? "#b45309"
+                        : "var(--washroom-filter-text)",
+                  }}
+                >
+                  <AlertTriangle size={11} />
+                  Not Cleaned
+                </button>
+
                 {/* CLEAR */}
                 {(searchQuery ||
                   minRating ||
                   facilityCompanyId ||
                   selectedLocationTypeId ||
-                  assignmentFilter) && (
+                  assignmentFilter ||
+                  cleaningFilter) && (
                   <button
                     onClick={clearAllFilters}
                     className="ml-1 p-1 rounded-md transition-colors"
@@ -2697,13 +2869,31 @@ function WashroomsPage() {
                             >
                               {item.name}
                             </p>
-                            <p
-                              className="text-[10px] mt-0.5 truncate"
-                              style={{ color: "var(--washroom-text-muted)" }}
-                            >
-                              ID: {item.id} •{" "}
-                              {new Date(item.created_at).toLocaleDateString()}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                              <span
+                                className="text-[10px] truncate"
+                                style={{ color: "var(--washroom-text-muted)" }}
+                              >
+                                ID: {item.id} •{" "}
+                                {new Date(item.created_at).toLocaleDateString()}
+                              </span>
+                              {(() => {
+                                const age = getCleaningAgeInfo(
+                                  item.last_cleaned_at,
+                                );
+                                return (
+                                  <span
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold"
+                                    style={{
+                                      background: age.bg,
+                                      color: age.color,
+                                    }}
+                                  >
+                                    {age.label}
+                                  </span>
+                                );
+                              })()}
+                            </div>
                           </div>
 
                           {/* Zone */}
