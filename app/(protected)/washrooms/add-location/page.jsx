@@ -33,6 +33,7 @@ import { State, City } from "country-state-city";
 // UI Components
 import AvailabilityCard from "../components/AvailabilityCard";
 import CameraCaptureModal from "../components/CameraCaptureModal";
+import ImagePreviewModal from "../components/ImagePreviewModal";
 import LocationTypeSelect from "./components/LocationTypeSelect";
 import GoogleMapPicker from "./components/GoogleMapPicker";
 import SearchableSelect from "./components/SearchableSelect";
@@ -148,6 +149,7 @@ export default function AddWashroomForm() {
   const otherInputRef = useRef(null);
   const otherCameraInputRef = useRef(null);
   const [cameraTarget, setCameraTarget] = useState(null); // null | "cover" | "other"
+  const [previewModal, setPreviewModal] = useState(null); // { url, title, isCover, originalIndex }
 
   const [selectedCleaners, setSelectedCleaners] = useState([]);
   const [cleanerSearchTerm, setCleanerSearchTerm] = useState("");
@@ -451,6 +453,32 @@ export default function AddWashroomForm() {
         { file, url: URL.createObjectURL(file), name: file.name },
       ]);
       toast.success("Additional photo captured!");
+    }
+  };
+
+  const handleSaveRotatedImage = (rotatedFile) => {
+    if (!previewModal) return;
+    if (previewModal.isCover) {
+      if (coverImage) URL.revokeObjectURL(coverImage.url);
+      setCoverImage({
+        file: rotatedFile,
+        url: URL.createObjectURL(rotatedFile),
+        name: rotatedFile.name,
+      });
+      toast.success("Cover image rotated!");
+    } else if (typeof previewModal.originalIndex === "number") {
+      setOtherImages((prev) =>
+        prev.map((item, idx) => {
+          if (idx !== previewModal.originalIndex) return item;
+          URL.revokeObjectURL(item.url);
+          return {
+            file: rotatedFile,
+            url: URL.createObjectURL(rotatedFile),
+            name: rotatedFile.name,
+          };
+        })
+      );
+      toast.success("Image rotated!");
     }
   };
   const removeOtherImage = (index) => {
@@ -1061,28 +1089,43 @@ export default function AddWashroomForm() {
                     </div>
                   </div>
                 ) : (
-                  <div className="relative group h-44 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                  <div
+                    onClick={() =>
+                      setPreviewModal({
+                        url: coverImage.url,
+                        title: "Cover Image",
+                        isCover: true,
+                      })
+                    }
+                    className="relative group h-44 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  >
                     <img
                       src={coverImage.url}
                       alt="Cover"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                    <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setCameraTarget("cover")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCameraTarget("cover");
+                        }}
                         title="Retake Photo"
-                        className="bg-cyan-600 text-white rounded-full p-2 hover:bg-cyan-700 transition-colors"
+                        className="bg-black/65 hover:bg-cyan-600 text-white rounded-full p-2 transition-colors shadow-md backdrop-blur-sm"
                       >
-                        <Camera size={16} />
+                        <Camera size={15} />
                       </button>
                       <button
                         type="button"
-                        onClick={removeCoverImage}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCoverImage();
+                        }}
                         title="Remove Photo"
-                        className="bg-rose-500 text-white rounded-full p-2 hover:bg-rose-600 transition-colors"
+                        className="bg-rose-500 hover:bg-rose-600 text-white rounded-full p-2 transition-colors shadow-md"
                       >
-                        <X size={16} />
+                        <X size={15} />
                       </button>
                     </div>
                   </div>
@@ -1174,7 +1217,17 @@ export default function AddWashroomForm() {
                   {combinedPreviews.map((preview, index) => (
                     <div
                       key={index}
-                      className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square"
+                      onClick={() =>
+                        setPreviewModal({
+                          url: preview.url,
+                          title: preview.isCover
+                            ? "Cover Image"
+                            : `Additional Photo #${preview.originalIndex + 1}`,
+                          isCover: preview.isCover,
+                          originalIndex: preview.originalIndex,
+                        })
+                      }
+                      className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square cursor-pointer"
                     >
                       <img
                         src={preview.url}
@@ -1189,12 +1242,15 @@ export default function AddWashroomForm() {
                         </div>
                       )}
                       <button
-                        onClick={() =>
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
                           preview.isCover
                             ? removeCoverImage()
-                            : removeOtherImage(preview.originalIndex)
-                        }
-                        className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 group-hover:top-1 group-hover:right-1 transition-all shadow-sm"
+                            : removeOtherImage(preview.originalIndex);
+                        }}
+                        title="Remove image"
+                        className="absolute top-1.5 right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 transition-colors shadow-md"
                       >
                         <X size={12} strokeWidth={3} />
                       </button>
@@ -1203,6 +1259,15 @@ export default function AddWashroomForm() {
                 </div>
               </div>
             )}
+
+            <ImagePreviewModal
+              isOpen={!!previewModal}
+              imageUrl={previewModal?.url}
+              title={previewModal?.title}
+              canRotate={true}
+              onClose={() => setPreviewModal(null)}
+              onSaveRotated={handleSaveRotatedImage}
+            />
           </div>
 
           {/* 6. ASSIGN CLEANERS */}

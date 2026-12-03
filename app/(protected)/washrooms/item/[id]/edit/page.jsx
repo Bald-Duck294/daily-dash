@@ -28,6 +28,7 @@ import { useLocationSchema } from "@/features/configurations/configurations.quer
 import Loader from "@/components/ui/Loader";
 import AvailabilityCard from "../../../components/AvailabilityCard";
 import CameraCaptureModal from "../../../components/CameraCaptureModal";
+import ImagePreviewModal from "../../../components/ImagePreviewModal";
 import SearchableSelect from "../../../add-location/components/SearchableSelect";
 import GoogleMapPicker from "../../../add-location/components/GoogleMapPicker";
 import LocationTypeSelect from "../../../add-location/components/LocationTypeSelect";
@@ -249,6 +250,7 @@ const EditLocationPage = () => {
   const otherInputRef = useRef(null);
   const otherCameraInputRef = useRef(null);
   const [cameraTarget, setCameraTarget] = useState(null); // null | "cover" | "other"
+  const [previewModal, setPreviewModal] = useState(null); // { url, title, isCover, isNew, originalIndex }
 
   // Unified Previews
   const combinedPreviews = useMemo(() => {
@@ -515,6 +517,32 @@ const EditLocationPage = () => {
         { file, url: URL.createObjectURL(file), name: file.name },
       ]);
       toast.success("Additional photo captured!");
+    }
+  };
+
+  const handleSaveRotatedImage = (rotatedFile) => {
+    if (!previewModal) return;
+    if (previewModal.isCover && previewModal.isNew) {
+      if (newCoverImage) URL.revokeObjectURL(newCoverImage.url);
+      setNewCoverImage({
+        file: rotatedFile,
+        url: URL.createObjectURL(rotatedFile),
+        name: rotatedFile.name,
+      });
+      toast.success("Cover image rotated!");
+    } else if (!previewModal.isCover && previewModal.isNew && typeof previewModal.originalIndex === "number") {
+      setNewOtherImages((prev) =>
+        prev.map((item, idx) => {
+          if (idx !== previewModal.originalIndex) return item;
+          URL.revokeObjectURL(item.url);
+          return {
+            file: rotatedFile,
+            url: URL.createObjectURL(rotatedFile),
+            name: rotatedFile.name,
+          };
+        })
+      );
+      toast.success("Image rotated!");
     }
   };
   // 1. Trigger the modal instead of deleting immediately
@@ -1300,32 +1328,46 @@ const EditLocationPage = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="relative group h-44 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                    <div
+                      onClick={() =>
+                        setPreviewModal({
+                          url: newCoverImage ? newCoverImage.url : existingCover,
+                          title: "Cover Image",
+                          isCover: true,
+                          isNew: !!newCoverImage,
+                        })
+                      }
+                      className="relative group h-44 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
                       <img
                         src={newCoverImage ? newCoverImage.url : existingCover}
                         alt="Cover preview"
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setCameraTarget("cover")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCameraTarget("cover");
+                          }}
                           title="Retake Cover Photo"
-                          className="bg-cyan-600 text-white rounded-full p-2 hover:bg-cyan-700 transition-colors"
+                          className="bg-black/65 hover:bg-cyan-600 text-white rounded-full p-2 transition-colors shadow-md backdrop-blur-sm"
                         >
-                          <Camera size={16} />
+                          <Camera size={15} />
                         </button>
                         <button
                           type="button"
-                          onClick={
+                          onClick={(e) => {
+                            e.stopPropagation();
                             newCoverImage
-                              ? removeNewCover
-                              : promptRemoveExistingCover
-                          }
+                              ? removeNewCover()
+                              : promptRemoveExistingCover();
+                          }}
                           title="Remove Cover Photo"
-                          className="bg-rose-500 text-white rounded-full p-2 hover:bg-rose-600 transition-colors"
+                          className="bg-rose-500 hover:bg-rose-600 text-white rounded-full p-2 transition-colors shadow-md"
                         >
-                          <X size={16} />
+                          <X size={15} />
                         </button>
                       </div>
                       <div
@@ -1422,7 +1464,18 @@ const EditLocationPage = () => {
                     {combinedPreviews.map((preview, index) => (
                       <div
                         key={index}
-                        className={`relative group rounded-xl overflow-hidden border aspect-square ${preview.isNew ? "border-green-200" : "border-slate-200 dark:border-slate-700"}`}
+                        onClick={() =>
+                          setPreviewModal({
+                            url: preview.url,
+                            title: preview.isCover
+                              ? "Cover Image"
+                              : `Photo #${index}`,
+                            isCover: preview.isCover,
+                            isNew: preview.isNew,
+                            originalIndex: preview.originalIndex,
+                          })
+                        }
+                        className={`relative group rounded-xl overflow-hidden border aspect-square cursor-pointer ${preview.isNew ? "border-green-200" : "border-slate-200 dark:border-slate-700"}`}
                       >
                         <img
                           src={preview.url}
@@ -1454,9 +1507,10 @@ const EditLocationPage = () => {
                             type="button"
                             onClick={(e) => {
                               e.preventDefault();
+                              e.stopPropagation();
                               handleMakeCover(preview);
                             }}
-                            className="absolute top-2 left-2 bg-slate-900/60 backdrop-blur-sm text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-all hover:bg-cyan-500 shadow-sm flex items-center gap-1.5"
+                            className="absolute top-1.5 left-1.5 bg-slate-900/70 backdrop-blur-sm text-white rounded-lg p-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:bg-cyan-500 shadow-sm flex items-center gap-1"
                             title="Set as Cover Image"
                           >
                             <Star size={12} strokeWidth={2.5} />
@@ -1471,6 +1525,7 @@ const EditLocationPage = () => {
                           type="button"
                           onClick={(e) => {
                             e.preventDefault();
+                            e.stopPropagation();
                             if (preview.isCover) {
                               preview.isNew
                                 ? removeNewCover()
@@ -1481,7 +1536,7 @@ const EditLocationPage = () => {
                                 : removeExistingOther(preview.originalUrl);
                             }
                           }}
-                          className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 group-hover:top-1 group-hover:right-1 transition-all shadow-sm"
+                          className="absolute top-1.5 right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 transition-colors shadow-md"
                         >
                           <X size={12} strokeWidth={3} />
                         </button>
@@ -1490,6 +1545,15 @@ const EditLocationPage = () => {
                   </div>
                 </div>
               )}
+
+              <ImagePreviewModal
+                isOpen={!!previewModal}
+                imageUrl={previewModal?.url}
+                title={previewModal?.title}
+                canRotate={!!previewModal?.isNew}
+                onClose={() => setPreviewModal(null)}
+                onSaveRotated={handleSaveRotatedImage}
+              />
 
               {imagesToDelete.length > 0 && (
                 <div className="mt-6 p-3 bg-rose-50 dark:bg-rose-900/20 border border-rose-100 dark:border-rose-800 rounded-xl flex items-center justify-between">

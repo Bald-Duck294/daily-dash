@@ -125,7 +125,7 @@ export default function CameraCaptureModal({
             autoPlay
             playsInline
             muted
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
           {initializing && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white text-xs font-medium">
