@@ -22,6 +22,7 @@ import {
   Star,
   Baby,
   ListChecks,
+  Camera,
 } from "lucide-react";
 import { FaPerson, FaPersonDress, FaWheelchair } from "react-icons/fa6";
 import { MdShower, MdFamilyRestroom } from "react-icons/md";
@@ -142,7 +143,12 @@ export default function AddWashroomForm() {
   const [coverImage, setCoverImage] = useState(null);
   const [otherImages, setOtherImages] = useState([]);
   const coverInputRef = useRef(null);
+  const coverCameraInputRef = useRef(null);
   const otherInputRef = useRef(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
 
   const [selectedCleaners, setSelectedCleaners] = useState([]);
   const [cleanerSearchTerm, setCleanerSearchTerm] = useState("");
@@ -429,6 +435,84 @@ export default function AddWashroomForm() {
   const removeCoverImage = () => {
     if (coverImage) URL.revokeObjectURL(coverImage.url);
     setCoverImage(null);
+  };
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopCameraStream();
+  }, []);
+
+  const openCoverCamera = async () => {
+    setCameraError("");
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      coverCameraInputRef.current?.click();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setIsCameraOpen(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 50);
+    } catch (err) {
+      setCameraError("Camera access denied or unavailable. Falling back to device camera.");
+      coverCameraInputRef.current?.click();
+    }
+  };
+
+  const closeCoverCamera = () => {
+    stopCameraStream();
+    setIsCameraOpen(false);
+    setCameraError("");
+  };
+
+  const captureCoverPhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      toast.error("Camera is still initializing. Please try again.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          toast.error("Failed to capture photo.");
+          return;
+        }
+        if (blob.size > 5 * 1024 * 1024) {
+          toast.error("Captured image exceeds 5MB limit.");
+          return;
+        }
+        const fileName = `cover_capture_${Date.now()}.jpg`;
+        const file = new File([blob], fileName, { type: "image/jpeg" });
+        if (coverImage) URL.revokeObjectURL(coverImage.url);
+        setCoverImage({
+          file,
+          url: URL.createObjectURL(file),
+          name: fileName,
+        });
+        closeCoverCamera();
+        toast.success("Cover photo captured!");
+      },
+      "image/jpeg",
+      0.92,
+    );
   };
   const removeOtherImage = (index) => {
     URL.revokeObjectURL(otherImages[index].url);
@@ -992,19 +1076,51 @@ export default function AddWashroomForm() {
                 <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider block ml-1">
                   Cover Image <span className="text-rose-500">*</span>
                 </label>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleCoverImageSelect}
+                />
+                <input
+                  ref={coverCameraInputRef}
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleCoverImageSelect}
+                />
                 {!coverImage ? (
-                  <div className="group relative border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-cyan-400/5 hover:border-cyan-500/30 transition-all duration-300 h-40 flex flex-col justify-center items-center">
-                    <ImageIcon size={24} className="text-cyan-600 mb-2" />
-                    <p className="text-[10px] font-bold text-slate-500 uppercase">
-                      Primary Photo
-                    </p>
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      accept="image/*"
-                      onChange={handleCoverImageSelect}
-                    />
+                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/40 h-40 flex flex-col justify-center items-center gap-3">
+                    <div
+                      onClick={() => coverInputRef.current?.click()}
+                      className="flex flex-col items-center cursor-pointer group"
+                    >
+                      <ImageIcon
+                        size={24}
+                        className="text-cyan-600 mb-1.5 group-hover:scale-105 transition-transform"
+                      />
+                      <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">
+                        Upload Primary Photo
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 w-full justify-center">
+                      <button
+                        type="button"
+                        onClick={() => coverInputRef.current?.click()}
+                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 transition-colors"
+                      >
+                        Browse File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openCoverCamera}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-cyan-600 text-white hover:bg-cyan-700 transition-colors"
+                      >
+                        <Camera size={12} /> Capture Photo
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="relative group h-40 w-full rounded-2xl overflow-hidden border border-slate-200">
@@ -1013,13 +1129,73 @@ export default function AddWashroomForm() {
                       alt="Cover"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                       <button
+                        type="button"
+                        onClick={openCoverCamera}
+                        title="Retake Photo"
+                        className="bg-cyan-600 text-white rounded-full p-2 hover:bg-cyan-700 transition-colors"
+                      >
+                        <Camera size={16} />
+                      </button>
+                      <button
+                        type="button"
                         onClick={removeCoverImage}
+                        title="Remove Photo"
                         className="bg-rose-500 text-white rounded-full p-2 hover:bg-rose-600 transition-colors"
                       >
                         <X size={16} />
                       </button>
+                    </div>
+                  </div>
+                )}
+
+                {isCameraOpen && (
+                  <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full overflow-hidden shadow-xl border border-slate-200 dark:border-slate-700">
+                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+                        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                          <Camera size={16} className="text-cyan-600" />
+                          Capture Cover Photo
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={closeCoverCamera}
+                          className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                      <div className="p-4 space-y-3">
+                        {cameraError && (
+                          <p className="text-xs text-rose-600">{cameraError}</p>
+                        )}
+                        <div className="relative bg-black rounded-xl overflow-hidden aspect-video">
+                          <video
+                            ref={videoRef}
+                            autoPlay
+                            playsInline
+                            muted
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={closeCoverCamera}
+                            className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={captureCoverPhoto}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700"
+                          >
+                            <Camera size={14} /> Take Photo
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}

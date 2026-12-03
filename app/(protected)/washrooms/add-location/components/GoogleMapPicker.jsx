@@ -2,6 +2,7 @@
 
 import { GoogleMap, Marker, useLoadScript } from '@react-google-maps/api';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { LocateFixed, Loader2 } from 'lucide-react';
 
 const containerStyle = {
   width: '100%',
@@ -21,15 +22,18 @@ export default function GoogleMapPicker({ lat, lng, onSelect }) {
 
   const [position, setPosition] = useState(lat && lng ? { lat, lng } : null);
   const [mapCenter, setMapCenter] = useState(lat && lng ? { lat, lng } : defaultCenter);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState('');
   const inputRef = useRef(null);
   const autocompleteRef = useRef(null);
   const mapRef = useRef(null);
 
+  const markerPosition = lat && lng ? { lat, lng } : position;
+  const activeCenter = lat && lng ? { lat, lng } : mapCenter;
+
   useEffect(() => {
-    if (lat && lng) {
-      const newPosition = { lat, lng };
-      setPosition(newPosition);
-      setMapCenter(newPosition);
+    if (lat && lng && mapRef.current) {
+      mapRef.current.panTo({ lat, lng });
     }
   }, [lat, lng]);
 
@@ -64,12 +68,66 @@ export default function GoogleMapPicker({ lat, lng, onSelect }) {
     }
   }, [isLoaded, onSelect]);
 
+  const handleGetCurrentLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGeoError('Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocating(true);
+    setGeoError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const newPos = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setPosition(newPos);
+        setMapCenter(newPos);
+        if (mapRef.current) {
+          mapRef.current.panTo(newPos);
+          mapRef.current.setZoom(16);
+        }
+        onSelect(newPos.lat, newPos.lng);
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        if (err.code === 1) {
+          setGeoError('Location permission denied. Please allow location access.');
+        } else if (err.code === 2) {
+          setGeoError('Location unavailable. Check GPS or network connection.');
+        } else {
+          setGeoError('Timed out while fetching current location.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }, [onSelect]);
+
   if (loadError) return <div>Error loading maps</div>;
   if (!isLoaded) return <div>Loading map...</div>;
 
   return (
     <div className="mb-4">
-      <label className="block mb-2 font-semibold">Search Location</label>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <label className="block font-semibold">Search Location</label>
+        <button
+          type="button"
+          onClick={handleGetCurrentLocation}
+          disabled={locating}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 hover:bg-cyan-100 transition-colors disabled:opacity-60 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800"
+        >
+          {locating ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <LocateFixed size={14} />
+          )}
+          {locating ? 'Getting Location...' : 'Get Current Location'}
+        </button>
+      </div>
+      {geoError && (
+        <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">{geoError}</p>
+      )}
       <input
         ref={inputRef}
         type="text"
@@ -78,12 +136,12 @@ export default function GoogleMapPicker({ lat, lng, onSelect }) {
       />
       <GoogleMap
         mapContainerStyle={containerStyle}
-        center={mapCenter}
+        center={activeCenter}
         zoom={13}
         onClick={handleMapClick}
         onLoad={(map) => (mapRef.current = map)}
       >
-        {position && <Marker position={position} />}
+        {markerPosition && <Marker position={markerPosition} />}
       </GoogleMap>
     </div>
   );

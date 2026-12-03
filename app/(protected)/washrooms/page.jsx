@@ -2189,8 +2189,8 @@ function WashroomsPage() {
               className="text-xs mt-1 font-medium tracking-wide"
               style={{ color: "var(--washroom-subtitle)" }}
             >
-              ID: #{String(index + 1).padStart(2, "0")} •{" "}
-              {item.location_types?.name}
+              #{String(index + 1).padStart(2, "0")} • ID: {item.id}
+              {item.location_types?.name ? ` • ${item.location_types.name}` : ""}
             </p>
           </div>
         </div>
