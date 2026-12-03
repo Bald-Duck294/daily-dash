@@ -1092,38 +1092,37 @@ export default function AddWashroomForm() {
                   onChange={handleCoverImageSelect}
                 />
                 {!coverImage ? (
-                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/40 h-40 flex flex-col justify-center items-center gap-3">
+                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:border-cyan-500/40 transition-colors h-44 flex flex-col justify-between items-center">
                     <div
                       onClick={() => coverInputRef.current?.click()}
-                      className="flex flex-col items-center cursor-pointer group"
+                      className="flex-1 w-full flex flex-col items-center justify-center cursor-pointer group"
                     >
-                      <ImageIcon
-                        size={24}
-                        className="text-cyan-600 mb-1.5 group-hover:scale-105 transition-transform"
-                      />
-                      <p className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase">
-                        Upload Primary Photo
+                      <div className="h-10 w-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                        <ImageIcon size={20} className="text-cyan-600 dark:text-cyan-400" />
+                      </div>
+                      <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+                        Primary Photo
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 w-full justify-center">
+                    <div className="grid grid-cols-2 gap-2 w-full pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
                       <button
                         type="button"
                         onClick={() => coverInputRef.current?.click()}
-                        className="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 hover:text-cyan-700 transition-colors shadow-xs"
                       >
-                        Browse File
+                        <HiOutlineCloudUpload size={14} /> Browse
                       </button>
                       <button
                         type="button"
                         onClick={openCoverCamera}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-cyan-600 text-white hover:bg-cyan-700 transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-cyan-600 text-white hover:bg-cyan-700 transition-colors shadow-xs"
                       >
-                        <Camera size={12} /> Capture Photo
+                        <Camera size={14} /> Capture
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="relative group h-40 w-full rounded-2xl overflow-hidden border border-slate-200">
+                  <div className="relative group h-44 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
                       src={coverImage.url}
                       alt="Cover"
@@ -1205,7 +1204,7 @@ export default function AddWashroomForm() {
                 <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider block ml-1">
                   Additional Photos
                 </label>
-                <div className="group relative border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-cyan-400/5 hover:border-cyan-500/30 transition-all duration-300 h-40 flex flex-col justify-center items-center">
+                <div className="group relative border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-cyan-400/5 hover:border-cyan-500/30 transition-all duration-300 h-44 flex flex-col justify-center items-center">
                   <HiOutlineCloudUpload
                     size={24}
                     className="text-cyan-600 mb-2"
