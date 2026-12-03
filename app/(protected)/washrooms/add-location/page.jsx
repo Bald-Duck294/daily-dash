@@ -32,6 +32,7 @@ import { State, City } from "country-state-city";
 
 // UI Components
 import AvailabilityCard from "../components/AvailabilityCard";
+import CameraCaptureModal from "../components/CameraCaptureModal";
 import LocationTypeSelect from "./components/LocationTypeSelect";
 import GoogleMapPicker from "./components/GoogleMapPicker";
 import SearchableSelect from "./components/SearchableSelect";
@@ -145,10 +146,8 @@ export default function AddWashroomForm() {
   const coverInputRef = useRef(null);
   const coverCameraInputRef = useRef(null);
   const otherInputRef = useRef(null);
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
-  const [cameraError, setCameraError] = useState("");
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
+  const otherCameraInputRef = useRef(null);
+  const [cameraTarget, setCameraTarget] = useState(null); // null | "cover" | "other"
 
   const [selectedCleaners, setSelectedCleaners] = useState([]);
   const [cleanerSearchTerm, setCleanerSearchTerm] = useState("");
@@ -437,82 +436,22 @@ export default function AddWashroomForm() {
     setCoverImage(null);
   };
 
-  const stopCameraStream = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => stopCameraStream();
-  }, []);
-
-  const openCoverCamera = async () => {
-    setCameraError("");
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      coverCameraInputRef.current?.click();
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
+  const handleCapturedPhoto = (file) => {
+    if (cameraTarget === "cover") {
+      if (coverImage) URL.revokeObjectURL(coverImage.url);
+      setCoverImage({
+        file,
+        url: URL.createObjectURL(file),
+        name: file.name,
       });
-      streamRef.current = stream;
-      setIsCameraOpen(true);
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      }, 50);
-    } catch (err) {
-      setCameraError("Camera access denied or unavailable. Falling back to device camera.");
-      coverCameraInputRef.current?.click();
+      toast.success("Cover photo captured!");
+    } else if (cameraTarget === "other") {
+      setOtherImages((prev) => [
+        ...prev,
+        { file, url: URL.createObjectURL(file), name: file.name },
+      ]);
+      toast.success("Additional photo captured!");
     }
-  };
-
-  const closeCoverCamera = () => {
-    stopCameraStream();
-    setIsCameraOpen(false);
-    setCameraError("");
-  };
-
-  const captureCoverPhoto = () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth || !video.videoHeight) {
-      toast.error("Camera is still initializing. Please try again.");
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          toast.error("Failed to capture photo.");
-          return;
-        }
-        if (blob.size > 5 * 1024 * 1024) {
-          toast.error("Captured image exceeds 5MB limit.");
-          return;
-        }
-        const fileName = `cover_capture_${Date.now()}.jpg`;
-        const file = new File([blob], fileName, { type: "image/jpeg" });
-        if (coverImage) URL.revokeObjectURL(coverImage.url);
-        setCoverImage({
-          file,
-          url: URL.createObjectURL(file),
-          name: fileName,
-        });
-        closeCoverCamera();
-        toast.success("Cover photo captured!");
-      },
-      "image/jpeg",
-      0.92,
-    );
   };
   const removeOtherImage = (index) => {
     URL.revokeObjectURL(otherImages[index].url);
@@ -1114,7 +1053,7 @@ export default function AddWashroomForm() {
                       </button>
                       <button
                         type="button"
-                        onClick={openCoverCamera}
+                        onClick={() => setCameraTarget("cover")}
                         className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-cyan-600 text-white hover:bg-cyan-700 transition-colors shadow-xs"
                       >
                         <Camera size={14} /> Capture
@@ -1131,7 +1070,7 @@ export default function AddWashroomForm() {
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                       <button
                         type="button"
-                        onClick={openCoverCamera}
+                        onClick={() => setCameraTarget("cover")}
                         title="Retake Photo"
                         className="bg-cyan-600 text-white rounded-full p-2 hover:bg-cyan-700 transition-colors"
                       >
@@ -1148,81 +1087,83 @@ export default function AddWashroomForm() {
                     </div>
                   </div>
                 )}
-
-                {isCameraOpen && (
-                  <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full overflow-hidden shadow-xl border border-slate-200 dark:border-slate-700">
-                      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                          <Camera size={16} className="text-cyan-600" />
-                          Capture Cover Photo
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={closeCoverCamera}
-                          className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          <X size={18} />
-                        </button>
-                      </div>
-                      <div className="p-4 space-y-3">
-                        {cameraError && (
-                          <p className="text-xs text-rose-600">{cameraError}</p>
-                        )}
-                        <div className="relative bg-black rounded-xl overflow-hidden aspect-video">
-                          <video
-                            ref={videoRef}
-                            autoPlay
-                            playsInline
-                            muted
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={closeCoverCamera}
-                            className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={captureCoverPhoto}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 text-white hover:bg-cyan-700"
-                          >
-                            <Camera size={14} /> Take Photo
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="col-span-1 md:col-span-2 space-y-3">
                 <label className="text-[11px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider block ml-1">
                   Additional Photos
                 </label>
-                <div className="group relative border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-cyan-400/5 hover:border-cyan-500/30 transition-all duration-300 h-44 flex flex-col justify-center items-center">
-                  <HiOutlineCloudUpload
-                    size={24}
-                    className="text-cyan-600 mb-2"
-                  />
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">
-                    Upload Gallery Photos
-                  </p>
-                  <input
-                    ref={otherInputRef}
-                    type="file"
-                    multiple
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    accept="image/*"
-                    onChange={handleOtherImagesSelect}
-                  />
+                <input
+                  ref={otherInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleOtherImagesSelect}
+                />
+                <input
+                  ref={otherCameraInputRef}
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleOtherImagesSelect}
+                />
+                <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:border-cyan-500/40 transition-colors h-44 flex flex-col justify-between items-center">
+                  <div
+                    onClick={() => otherInputRef.current?.click()}
+                    className="flex-1 w-full flex flex-col items-center justify-center cursor-pointer group"
+                  >
+                    <div className="h-10 w-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                      <HiOutlineCloudUpload
+                        size={20}
+                        className="text-cyan-600 dark:text-cyan-400"
+                      />
+                    </div>
+                    <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+                      Upload Gallery Photos
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 w-full max-w-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                    <button
+                      type="button"
+                      onClick={() => otherInputRef.current?.click()}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 hover:text-cyan-700 transition-colors shadow-xs"
+                    >
+                      <HiOutlineCloudUpload size={14} /> Browse
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCameraTarget("other")}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap bg-cyan-600 text-white hover:bg-cyan-700 transition-colors shadow-xs"
+                    >
+                      <Camera size={14} /> Capture
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <CameraCaptureModal
+              isOpen={!!cameraTarget}
+              title={
+                cameraTarget === "cover"
+                  ? "Capture Cover Photo"
+                  : "Capture Additional Photo"
+              }
+              filePrefix={
+                cameraTarget === "cover" ? "cover_capture" : "additional_capture"
+              }
+              onClose={() => setCameraTarget(null)}
+              onCapture={handleCapturedPhoto}
+              onFallback={() => {
+                if (cameraTarget === "cover") {
+                  coverCameraInputRef.current?.click();
+                } else {
+                  otherCameraInputRef.current?.click();
+                }
+              }}
+            />
 
             {combinedPreviews.length > 0 && (
               <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
