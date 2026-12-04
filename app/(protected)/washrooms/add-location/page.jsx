@@ -27,7 +27,7 @@ import {
 import { FaPerson, FaPersonDress, FaWheelchair } from "react-icons/fa6";
 import { MdShower, MdFamilyRestroom } from "react-icons/md";
 import { HiOutlineCloudUpload } from "react-icons/hi";
-import toast from "react-hot-toast";
+import toast, { Toaster } from "react-hot-toast";
 import { State, City } from "country-state-city";
 
 // UI Components
@@ -401,25 +401,106 @@ export default function AddWashroomForm() {
     return targetValue === field.visibleWhen.equals;
   };
 
+  const MAX_TOTAL_IMAGES = 10;
+
+  const compressImageFile = async (file, maxDimension = 1600, quality = 0.8) => {
+    try {
+      if (!file || !file.type?.startsWith("image/")) return file;
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        image.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve(image);
+        };
+        image.onerror = (err) => {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        };
+        image.src = objectUrl;
+      });
+
+      let { width, height } = img;
+      if (width > maxDimension || height > maxDimension) {
+        const ratio = Math.min(maxDimension / width, maxDimension / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality),
+      );
+      if (!blob || blob.size >= file.size) return file;
+
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+      return new File([blob], `${baseName}.jpg`, {
+        type: "image/jpeg",
+        lastModified: Date.now(),
+      });
+    } catch {
+      return file;
+    }
+  };
+
   // Image Handlers
-  const handleCoverImageSelect = (e) => {
+  const handleCoverImageSelect = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.type.startsWith("image/") && file.size <= 5 * 1024 * 1024) {
-      if (coverImage) URL.revokeObjectURL(coverImage.url);
-      setCoverImage({ file, url: URL.createObjectURL(file), name: file.name });
+    if (!file.type.startsWith("image/")) {
+      toast.error("Invalid file. Must be an image.");
+    } else if (!coverImage && otherImages.length >= MAX_TOTAL_IMAGES) {
+      toast.error("Maximum 10 images allowed. Remove a gallery photo first.");
     } else {
-      toast.error("Invalid file. Must be an image under 5MB.");
+      const compressed = await compressImageFile(file);
+      if (compressed.size > 5 * 1024 * 1024) {
+        toast.error("Image is still over 5MB after compression.");
+      } else {
+        if (coverImage) URL.revokeObjectURL(coverImage.url);
+        setCoverImage({
+          file: compressed,
+          url: URL.createObjectURL(compressed),
+          name: compressed.name,
+        });
+      }
     }
     if (coverInputRef.current) coverInputRef.current.value = "";
   };
 
-  const handleOtherImagesSelect = (e) => {
+  const handleOtherImagesSelect = async (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
-    const validFiles = files.filter(
-      (file) => file.type.startsWith("image/") && file.size <= 5 * 1024 * 1024,
+
+    const remainingSlots =
+      MAX_TOTAL_IMAGES - (coverImage ? 1 : 0) - otherImages.length;
+    if (remainingSlots <= 0) {
+      toast.error("Maximum 10 images allowed (1 Cover + 9 Gallery).");
+      if (otherInputRef.current) otherInputRef.current.value = "";
+      return;
+    }
+
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    if (imageFiles.length < files.length) {
+      toast.error("Some files were skipped (Images only).");
+    }
+
+    const filesToProcess = imageFiles.slice(0, remainingSlots);
+    if (imageFiles.length > remainingSlots) {
+      toast.error(
+        `Maximum 10 images allowed. Only ${remainingSlots} image(s) added.`,
+      );
+    }
+
+    const compressedFiles = await Promise.all(
+      filesToProcess.map((f) => compressImageFile(f)),
     );
+    const validFiles = compressedFiles.filter((f) => f.size <= 5 * 1024 * 1024);
+
     if (validFiles.length > 0) {
       const newPreviews = validFiles.map((file) => ({
         file,
@@ -427,8 +508,8 @@ export default function AddWashroomForm() {
         name: file.name,
       }));
       setOtherImages((prev) => [...prev, ...newPreviews]);
-    } else {
-      toast.error("Some files were invalid (Max 5MB, Images only)");
+    } else if (filesToProcess.length > 0) {
+      toast.error("Selected images exceed 5MB even after compression.");
     }
     if (otherInputRef.current) otherInputRef.current.value = "";
   };
@@ -438,19 +519,34 @@ export default function AddWashroomForm() {
     setCoverImage(null);
   };
 
-  const handleCapturedPhoto = (file) => {
+  const handleCapturedPhoto = async (file) => {
+    const compressed = await compressImageFile(file);
     if (cameraTarget === "cover") {
+      if (!coverImage && otherImages.length >= MAX_TOTAL_IMAGES) {
+        toast.error("Maximum 10 images allowed. Remove a gallery photo first.");
+        return;
+      }
       if (coverImage) URL.revokeObjectURL(coverImage.url);
       setCoverImage({
-        file,
-        url: URL.createObjectURL(file),
-        name: file.name,
+        file: compressed,
+        url: URL.createObjectURL(compressed),
+        name: compressed.name,
       });
       toast.success("Cover photo captured!");
     } else if (cameraTarget === "other") {
+      const remainingSlots =
+        MAX_TOTAL_IMAGES - (coverImage ? 1 : 0) - otherImages.length;
+      if (remainingSlots <= 0) {
+        toast.error("Maximum 10 images allowed (1 Cover + 9 Gallery).");
+        return;
+      }
       setOtherImages((prev) => [
         ...prev,
-        { file, url: URL.createObjectURL(file), name: file.name },
+        {
+          file: compressed,
+          url: URL.createObjectURL(compressed),
+          name: compressed.name,
+        },
       ]);
       toast.success("Additional photo captured!");
     }
@@ -487,6 +583,9 @@ export default function AddWashroomForm() {
   };
 
   const handleSubmit = async () => {
+    if (!companyId || companyId === "null")
+      return toast.error("Company is not selected. Please select an organization.");
+
     if (!form.name || !form.type_id)
       return toast.error("Please fill in required fields (Name, Type)");
 
@@ -575,15 +674,9 @@ export default function AddWashroomForm() {
     c.name?.toLowerCase().includes(cleanerSearchTerm.toLowerCase()),
   );
 
-  const combinedPreviews = [];
-  if (coverImage)
-    combinedPreviews.push({ ...coverImage, isCover: true, originalIndex: 0 });
-  otherImages.forEach((img, index) =>
-    combinedPreviews.push({ ...img, isCover: false, originalIndex: index }),
-  );
-
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-10 p-6 bg-slate-50 dark:bg-slate-950 min-h-screen transition-colors">
+      <Toaster position="top-right" />
       {/* HEADER */}
       <div className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-6 rounded-b-xl shadow-sm">
         <div className="flex items-center gap-4">
@@ -1208,51 +1301,76 @@ export default function AddWashroomForm() {
               }}
             />
 
-            {combinedPreviews.length > 0 && (
+            {(coverImage || otherImages.length > 0) && (
               <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
                 <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
-                  Image Previews ({combinedPreviews.length})
+                  Image Previews ({(coverImage ? 1 : 0) + otherImages.length})
                 </h3>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
-                  {combinedPreviews.map((preview, index) => (
+                <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-3">
+                  {coverImage && (
+                    <div
+                      onClick={() =>
+                        setPreviewModal({
+                          url: coverImage.url,
+                          title: "Cover Image",
+                          isCover: true,
+                          originalIndex: 0,
+                        })
+                      }
+                      className="relative group rounded-xl overflow-hidden border-2 border-cyan-500 ring-2 ring-cyan-500/20 aspect-square cursor-pointer"
+                    >
+                      <img
+                        src={coverImage.url}
+                        alt="Cover preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute bottom-0 left-0 right-0 bg-cyan-600/90 py-0.5 px-1 text-center">
+                        <span className="block text-[8px] sm:text-[9px] font-bold text-white uppercase tracking-wider leading-tight">
+                          Cover
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCoverImage();
+                        }}
+                        title="Remove cover image"
+                        className="absolute top-1 right-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-0.5 sm:p-1 transition-colors shadow-md"
+                      >
+                        <X size={11} strokeWidth={3} />
+                      </button>
+                    </div>
+                  )}
+
+                  {otherImages.map((preview, index) => (
                     <div
                       key={index}
                       onClick={() =>
                         setPreviewModal({
                           url: preview.url,
-                          title: preview.isCover
-                            ? "Cover Image"
-                            : `Additional Photo #${preview.originalIndex + 1}`,
-                          isCover: preview.isCover,
-                          originalIndex: preview.originalIndex,
+                          title: `Additional Photo #${index + 1}`,
+                          isCover: false,
+                          originalIndex: index,
                         })
                       }
-                      className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square cursor-pointer"
+                      className="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 aspect-square cursor-pointer"
                     >
                       <img
                         src={preview.url}
-                        alt={`Preview ${index}`}
+                        alt={`Gallery preview ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
-                      {preview.isCover && (
-                        <div className="absolute bottom-0 left-0 right-0 bg-black/60 backdrop-blur-sm p-1 text-center">
-                          <span className="text-[9px] font-bold text-white uppercase tracking-widest">
-                            Cover
-                          </span>
-                        </div>
-                      )}
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          preview.isCover
-                            ? removeCoverImage()
-                            : removeOtherImage(preview.originalIndex);
+                          removeOtherImage(index);
                         }}
                         title="Remove image"
-                        className="absolute top-1.5 right-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-1 transition-colors shadow-md"
+                        className="absolute top-1 right-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full p-0.5 sm:p-1 transition-colors shadow-md"
                       >
-                        <X size={12} strokeWidth={3} />
+                        <X size={11} strokeWidth={3} />
                       </button>
                     </div>
                   ))}

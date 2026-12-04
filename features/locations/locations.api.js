@@ -323,7 +323,11 @@ export const LocationsApi = {
       console.error("Error posting location:", error);
       return {
         success: false,
-        error: error.response?.data?.error || error.message,
+        error:
+          error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          "Failed to add washroom",
       };
     }
   },
