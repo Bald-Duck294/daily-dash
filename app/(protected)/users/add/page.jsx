@@ -62,25 +62,11 @@ export default function AddUserPage() {
     <>
       <Toaster position="top-center" />
       <div
-        className="p-4 sm:p-6 md:p-8 min-h-screen"
+        className="p-3 sm:p-4 md:p-5 min-h-screen"
         style={{ background: "var(--user-add-bg)" }}
       >
         <div className="max-w-3xl mx-auto">
-          <button
-            onClick={() => router.back()}
-            className="cursor-pointer flex items-center gap-2 mb-6 text-sm font-semibold transition-colors"
-            style={{ color: "var(--user-add-back-text)" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.color = "var(--user-add-back-hover)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.color = "var(--user-add-back-text)")
-            }
-          >
-            <ArrowLeft size={20} />
-          </button>
-
-          {/* Card with header */}
+          {/* Card with compact header */}
           <div
             className="rounded-2xl overflow-hidden"
             style={{
@@ -91,17 +77,32 @@ export default function AddUserPage() {
           >
             {/* Header */}
             <div
-              className="px-6 sm:px-8 py-5 flex justify-between items-center"
+              className="px-5 py-3.5 flex justify-between items-center"
               style={{
                 background: "var(--user-add-header-bg)",
                 borderBottom: "1px solid var(--user-add-header-border)",
               }}
             >
               <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="cursor-pointer p-1 -ml-1 rounded-lg transition-colors"
+                  style={{ color: "var(--user-add-back-text)" }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.color = "var(--user-add-back-hover)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.color = "var(--user-add-back-text)")
+                  }
+                  title="Go back"
+                >
+                  <ArrowLeft size={18} />
+                </button>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  width="20"
-                  height="20"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -117,7 +118,7 @@ export default function AddUserPage() {
                 </svg>
 
                 <h1
-                  className="text-lg sm:text-xl font-extrabold tracking-tight"
+                  className="text-base sm:text-lg font-extrabold tracking-tight"
                   style={{ color: "var(--user-add-title)" }}
                 >
                   Add New User
@@ -131,7 +132,7 @@ export default function AddUserPage() {
             </div>
 
             {/* Form */}
-            <div className="p-6 sm:p-8">
+            <div className="p-5 sm:p-6">
               {/* ✅ PASS LOCATIONS AND LOADING STATE DOWN AS PROPS */}
               <UserForm 
                 onSubmit={handleAddUser} 

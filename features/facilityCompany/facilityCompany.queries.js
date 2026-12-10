@@ -115,3 +115,21 @@ export const useToggleFacilityCompanyStatus = () => {
     },
   });
 };
+
+// 7. Assign / Unassign Washrooms for Facility Company
+export const useAssignFacilityWashrooms = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, location_ids, mode = "replace" }) => {
+      const response = await FacilityCompanyApi.assignWashrooms(id, location_ids, mode);
+      if (!response.success) throw new Error(response.error || "Failed to assign washrooms");
+      return response;
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: facilityCompanyKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: facilityCompanyKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: ["locations"] });
+    },
+  });
+};

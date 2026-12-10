@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 // TanStack Query Hooks
 import { useDropdownRoles } from "@/features/dropdownList/dropdownlist.query";
 import { useCompany } from "@/features/companies/queries/companies.queries";
+import { useFacilityCompanies } from "@/features/facilityCompany/facilityCompany.queries";
 
 export default function UserForm({
   initialData,
@@ -19,8 +20,15 @@ export default function UserForm({
   const { companyId } = useCompanyId();
 
   // --- TANSTACK QUERIES ---
-  const { data: companyData, isLoading: isLoadingCompany } = useCompany(companyId);
+  const { isLoading: isLoadingCompany } = useCompany(companyId);
   const { data: rolesResponse, isLoading: isLoadingRoles } = useDropdownRoles();
+  const { data: facilityResponse, isLoading: isLoadingFacilities } =
+    useFacilityCompanies(companyId);
+
+  const facilityCompanies = useMemo(
+    () => facilityResponse?.data || [],
+    [facilityResponse],
+  );
 
   // --- DERIVED STATE ---
   const isLoadingData = isLoadingCompany || isLoadingRoles || isLoadingLocations;
@@ -49,6 +57,7 @@ export default function UserForm({
     phone: "",
     role_id: "",
     company_id: companyId,
+    facility_company_id: "",
     location_ids: [],
   });
 
@@ -63,6 +72,14 @@ export default function UserForm({
     if (roleIdNum === 1 || roleIdNum === 2) return true;
     const roleName = selectedRole?.name?.trim().toLowerCase() || "";
     return roleName === "admin" || roleName === "company admin" || roleName === "super admin";
+  }, [formData.role_id, selectedRole]);
+
+  const isFacilityRole = useMemo(() => {
+    if (!formData.role_id) return false;
+    const roleIdNum = Number(formData.role_id);
+    if (roleIdNum === 7 || roleIdNum === 8) return true;
+    const roleName = selectedRole?.name?.trim().toLowerCase() || "";
+    return roleName.includes("facility");
   }, [formData.role_id, selectedRole]);
 
   const [canAssignLocation, setCanAssignLocation] = useState(false);
@@ -88,6 +105,9 @@ export default function UserForm({
         phone: initialData.phone || "",
         role_id: initialData.role_id ? initialData.role_id.toString() : "",
         company_id: companyId || initialData.company_id,
+        facility_company_id: initialData.facility_company_id
+          ? initialData.facility_company_id.toString()
+          : "",
         location_ids: existingLocIds,
       });
     }
@@ -115,14 +135,33 @@ export default function UserForm({
         roleName === "admin" ||
         roleName === "company admin" ||
         roleName === "super admin";
+      const isFacility =
+        roleIdNum === 7 ||
+        roleIdNum === 8 ||
+        roleName.includes("facility");
       setFormData((prev) => ({
         ...prev,
         role_id: value,
+        facility_company_id: isFacility ? prev.facility_company_id : "",
         location_ids: isAdmin ? [] : prev.location_ids,
       }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
+  };
+
+  const allLocationIds = locations.map((loc) => loc.id.toString());
+  const selectedLocationIds = (formData.location_ids || []).map(String);
+  const isAllLocationsSelected =
+    allLocationIds.length > 0 &&
+    allLocationIds.every((id) => selectedLocationIds.includes(id));
+
+  const handleSelectAllLocations = (e) => {
+    const { checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      location_ids: checked ? allLocationIds : [],
+    }));
   };
 
   const handleLocationChange = (e) => {
@@ -167,6 +206,10 @@ export default function UserForm({
       email: cleanedEmail,
       company_id: companyId || formData.company_id,
       role_id: formData.role_id ? parseInt(formData.role_id, 10) : null,
+      facility_company_id:
+        isFacilityRole && formData.facility_company_id
+          ? formData.facility_company_id
+          : null,
       location_ids: isAdminRole ? [] : (formData.location_ids || []).map(String),
     };
 
@@ -181,53 +224,10 @@ export default function UserForm({
   const labelClass = "block text-xs font-semibold mb-2 uppercase tracking-wide";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Operation Node Section */}
-      <div className="flex items-center gap-3">
-        <div
-          className="h-10 w-10 rounded-xl flex items-center justify-center"
-          style={{ background: "var(--user-add-header-bg)" }}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ color: "var(--user-add-accent)" }}
-            aria-hidden="true"
-          >
-            <path d="M10 12h4" />
-            <path d="M10 8h4" />
-            <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
-            <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" />
-            <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
-          </svg>
-        </div>
-
-        <div>
-          <h3
-            className="text-sm font-black uppercase tracking-tight"
-            style={{ color: "var(--user-add-title)" }}
-          >
-            Assigned Operation Node
-          </h3>
-          <p
-            className="text-xs font-medium"
-            style={{ color: "var(--user-add-subtitle)" }}
-          >
-            Select the operation node for this user
-          </p>
-        </div>
-      </div>
-
+    <form onSubmit={handleSubmit} className="space-y-4">
       {/* User Information Section */}
-      <div className="space-y-5">
-        <div className="flex items-center gap-2 mb-4">
+      <div className="space-y-3.5">
+        <div className="flex items-center gap-2 mb-1">
           <svg
             className="w-5 h-5"
             fill="none"
@@ -416,15 +416,53 @@ export default function UserForm({
               ))}
             </select>
           </div>
+
+          {isFacilityRole && (
+            <div className="sm:col-span-2">
+              <label className={labelClass} style={{ color: "var(--user-form-label)" }}>
+                Assign Facility Company
+              </label>
+              <select
+                name="facility_company_id"
+                value={formData.facility_company_id}
+                onChange={handleChange}
+                disabled={isLoadingFacilities}
+                className={inputClass}
+                style={{
+                  background: "var(--user-form-input-bg)",
+                  border: "1px solid var(--user-form-input-border)",
+                  color: "var(--user-form-text)",
+                }}
+              >
+                <option value="">
+                  {isLoadingFacilities
+                    ? "Loading facility companies..."
+                    : "Select facility company"}
+                </option>
+                {facilityCompanies.map((fc) => (
+                  <option key={fc.id} value={String(fc.id)}>
+                    {fc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Location Assignment */}
       {canAssignLocation && (
         <div className="pt-4 transition-all duration-200">
-          <label className={labelClass} style={{ color: "var(--user-form-label)" }}>
-            Assign Locations (Optional)
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className={labelClass} style={{ color: "var(--user-form-label)" }}>
+              Assign Locations (Optional)
+            </label>
+            {!isAdminRole && locations.length > 0 && (
+              <span className="text-xs font-medium" style={{ color: "var(--user-form-subtext)" }}>
+                {selectedLocationIds.filter((id) => allLocationIds.includes(id)).length} / {allLocationIds.length} selected
+              </span>
+            )}
+          </div>
 
           {isAdminRole ? (
             /* Informational banner when role is Admin: unrestricted access */
@@ -472,7 +510,26 @@ export default function UserForm({
                   Loading locations...
                 </p>
               ) : locations.length > 0 ? (
-                locations.map((loc) => (
+                <>
+                  <label
+                    className="flex items-center gap-3 cursor-pointer p-2 rounded font-semibold border-b pb-2.5"
+                    style={{
+                      color: "var(--user-form-text)",
+                      borderColor: "var(--user-form-border)",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isAllLocationsSelected}
+                      onChange={handleSelectAllLocations}
+                      className="h-4 w-4 rounded cursor-pointer"
+                      style={{ accentColor: "var(--user-form-success)" }}
+                    />
+                    <span className="text-sm font-semibold">
+                      Assign All ({locations.length} Washrooms)
+                    </span>
+                  </label>
+                  {locations.map((loc) => (
                   <label
                     key={loc.id}
                     className="flex items-center gap-3 cursor-pointer p-2 rounded transition-colors"
@@ -489,7 +546,8 @@ export default function UserForm({
                     />
                     <span className="text-sm font-medium">{loc.name}</span>
                   </label>
-                ))
+                ))}
+                </>
               ) : (
                 <p className="text-sm" style={{ color: "var(--user-form-subtext)" }}>
                   No locations available.

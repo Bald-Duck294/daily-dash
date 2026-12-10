@@ -164,6 +164,21 @@ const Sidebar = () => {
         menuTemplate,
         user.role.permissions,
       );
+      if (
+        Number(user.role_id) === 8 &&
+        isSlaRulesActive &&
+        !filteredMenu.some(
+          (item) =>
+            item.key === "sla-rules" ||
+            item.href?.startsWith("/sla-billing"),
+        )
+      ) {
+        filteredMenu.push({
+          label: "SLA Penalty",
+          href: `/sla-billing?companyId=${companyId}`,
+          hasDropdown: false,
+        });
+      }
       const dashboardItem = {
         icon: Building,
         label: "Dashboard",

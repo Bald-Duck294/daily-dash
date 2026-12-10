@@ -128,7 +128,7 @@ export const useCreateUser = () => {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: usersKeys.all });
     },
   });
 };
@@ -147,7 +147,7 @@ export const useUpdateUser = () => {
       return res.data;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: usersKeys.all });
       queryClient.invalidateQueries({
         queryKey: usersKeys.detail(variables.id),
       });
@@ -169,7 +169,7 @@ export const useDeleteUser = () => {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: usersKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: usersKeys.all });
     },
   });
 };

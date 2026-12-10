@@ -19,6 +19,8 @@ import {
   CheckCircle,
   XCircle,
   Loader2,
+  MapPin,
+  Receipt,
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import "../../../app/globals.css";
@@ -212,17 +214,39 @@ export default function FacilityCompaniesPage() {
                 </div>
               </div>
 
-              {canAddFacility && (
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   onClick={() =>
-                    router.push(`/facility-company/add?companyId=${companyId}`)
+                    router.push(`/userMapping?companyId=${companyId}`)
                   }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase rounded-lg cursor-pointer text-[var(--washroom-primary-text)] bg-[var(--washroom-primary)] hover:bg-[var(--washroom-primary-hover)] shadow-md hover:shadow-lg transition-all duration-200"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold uppercase rounded-lg cursor-pointer border border-[var(--washroom-border)] text-[var(--washroom-title)] bg-[var(--washroom-input-bg)] hover:opacity-90 transition-all duration-200"
                 >
-                  <Plus className="w-4 h-4" />
-                  Add Facility Company
+                  <MapPin className="w-4 h-4" />
+                  Map Washrooms
                 </button>
-              )}
+
+                <button
+                  onClick={() =>
+                    router.push(`/sla-billing?companyId=${companyId}`)
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold uppercase rounded-lg cursor-pointer border border-[var(--washroom-border)] text-[var(--washroom-title)] bg-[var(--washroom-input-bg)] hover:opacity-90 transition-all duration-200"
+                >
+                  <Receipt className="w-4 h-4" />
+                  SLA Billing &amp; Rules
+                </button>
+
+                {canAddFacility && (
+                  <button
+                    onClick={() =>
+                      router.push(`/facility-company/add?companyId=${companyId}`)
+                    }
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold uppercase rounded-lg cursor-pointer text-[var(--washroom-primary-text)] bg-[var(--washroom-primary)] hover:bg-[var(--washroom-primary-hover)] shadow-md hover:shadow-lg transition-all duration-200"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Facility Company
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

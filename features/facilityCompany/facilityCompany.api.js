@@ -124,6 +124,33 @@ export const FacilityCompanyApi = {
       };
     }
   },
+
+  /**
+   * Assign or unassign washrooms (locations) for a facility company
+   * @param {string|number} id - Facility company ID
+   * @param {Array<string|number>} location_ids - Location IDs
+   * @param {"replace"|"add"|"remove"} mode
+   */
+  assignWashrooms: async (id, location_ids = [], mode = "replace") => {
+    try {
+      const response = await axiosInstance.put(
+        `/facility-companies/${id}/washrooms`,
+        { location_ids, mode },
+      );
+
+      return {
+        success: true,
+        data: response.data.data,
+        message: response.data.message,
+      };
+    } catch (error) {
+      console.error("Error assigning washrooms to facility company:", error);
+      return {
+        success: false,
+        error: error.response?.data?.message || error.message,
+      };
+    }
+  },
 };
 
 export default FacilityCompanyApi;

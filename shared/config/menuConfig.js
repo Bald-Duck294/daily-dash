@@ -26,6 +26,7 @@ import {
   AlertTriangle,
   Sliders,
   ClipboardList,
+  Receipt,
 } from "lucide-react";
 
 /* ---------------- SUPERADMIN (NO COMPANY) ---------------- */
@@ -332,21 +333,10 @@ export function getSuperadminCompanyMenu(
     },
     {
       icon: Scale,
-      label: "SLA Management",
+      label: "SLA Penalty",
       key: "sla-rules",
-      hasDropdown: true,
-      children: [
-        {
-          icon: BookOpen,
-          label: "Rule Books & Ledger",
-          href: `/sla-penalty?companyId=${companyId}`,
-        },
-        {
-          icon: AlertTriangle,
-          label: "Disputes",
-          href: `/sla-penalty/disputes?companyId=${companyId}`,
-        },
-      ],
+      href: `/sla-billing?companyId=${companyId}`,
+      hasDropdown: false,
     },
     {
       icon: UserCheck,
@@ -521,21 +511,10 @@ export function getAdminMenu(companyId, isCompanySlaActive = false) {
     },
     {
       icon: Scale,
-      label: "SLA Management",
+      label: "SLA Penalty",
       key: "sla-rules",
-      hasDropdown: true,
-      children: [
-        {
-          icon: BookOpen,
-          label: "Rule Books & Ledger",
-          href: `/sla-penalty?companyId=${companyId}`,
-        },
-        {
-          icon: AlertTriangle,
-          label: "Disputes",
-          href: `/sla-penalty/disputes?companyId=${companyId}`,
-        },
-      ],
+      href: `/sla-billing?companyId=${companyId}`,
+      hasDropdown: false,
     },
     {
       icon: UserCheck,
@@ -659,25 +638,12 @@ export const getFullCompanyMenuTemplate = (
   },
   {
     icon: Scale,
-    label: "SLA Management",
-    simpleLabel: "SLA Management",
+    label: "SLA Penalty",
+    simpleLabel: "SLA Penalty",
     requiredPermission: ["sla_management.view", "cleaner_reviews.view", "cleaner_reviews.manage"],
     key: "sla-rules",
-    hasDropdown: true,
-    children: [
-      {
-        icon: BookOpen,
-        label: "Rule Books & Ledger",
-        simpleLabel: "Rule Books & Ledger",
-        href: `/sla-penalty?companyId=${companyId}`,
-      },
-      {
-        icon: AlertTriangle,
-        label: "Disputes",
-        simpleLabel: "Disputes",
-        href: `/sla-penalty/disputes?companyId=${companyId}`,
-      },
-    ],
+    href: `/sla-billing?companyId=${companyId}`,
+    hasDropdown: false,
   },
   {
     icon: UserCheck,

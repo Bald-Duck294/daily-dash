@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import Loader from "@/components/ui/Loader";
 import ScrollToTop from "@/components/ui/ScrollToTop";
+import FacilityWashroomMappingSection from "./FacilityWashroomMappingSection";
 // Providers & Hooks
 import { useCompanyId } from "@/providers/CompanyProvider";
 import { usePermissions } from "@/shared/hooks/usePermission";
@@ -41,7 +42,7 @@ import { useLocationSchema } from "@/features/configurations/configurations.quer
 
 export default function AssignmentListPage() {
   useRequirePermission(MODULES.ASSIGNMENTS);
-  const { canAdd, canUpdate, canDelete } = usePermissions();
+  const { canAdd, canUpdate, canDelete, user } = usePermissions();
   const canAddAssignment = canAdd(MODULES.ASSIGNMENTS);
   const canEditAssignment = canUpdate(MODULES.ASSIGNMENTS);
   const canDeleteAssignment = canDelete(MODULES.ASSIGNMENTS);
@@ -1069,6 +1070,21 @@ export default function AssignmentListPage() {
           </div>
         </div>
       </div>
+
+      {/* ============================================================== */}
+      {/* SEPARATE SECTION: FACILITY COMPANY WASHROOM MAPPING            */}
+      {/* ============================================================== */}
+      <FacilityWashroomMappingSection
+        companyId={companyId}
+        canEdit={
+          Number(user?.role_id) === 1 ||
+          Number(user?.role_id) === 2 ||
+          canEditAssignment ||
+          canAddAssignment ||
+          canUpdate(MODULES.FACILITY_COMPANIES) ||
+          canAdd(MODULES.FACILITY_COMPANIES)
+        }
+      />
 
       {/* ============================================================== */}
       {/* EDIT ASSIGNMENT & SECTIONS MODAL                               */}
