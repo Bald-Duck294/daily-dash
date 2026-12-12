@@ -258,7 +258,7 @@ export function getSuperadminCompanyMenu(
     },
     {
       icon: ClipboardList,
-      label: "Cleaning Tasks",
+      label: "Cleaning Requests",
       key: "cleaning-tasks",
       href: `/cleaning-tasks?companyId=${companyId}`,
     },
@@ -436,7 +436,7 @@ export function getAdminMenu(companyId, isCompanySlaActive = false) {
     },
     {
       icon: ClipboardList,
-      label: "Cleaning Tasks",
+      label: "Cleaning Requests",
       key: "cleaning-tasks",
       href: `/cleaning-tasks?companyId=${companyId}`,
     },
@@ -556,8 +556,8 @@ export const getFullCompanyMenuTemplate = (
   },
   {
     icon: ClipboardList,
-    label: "Cleaning Tasks",
-    simpleLabel: "Cleaning Tasks",
+    label: "Cleaning Requests",
+    simpleLabel: "Cleaning Requests",
     key: "cleaning-tasks",
     href: `/cleaning-tasks?companyId=${companyId}`,
   },
