@@ -67,10 +67,8 @@ const Sidebar = () => {
   );
 
   // Query company feature flags (cleaner_assignment, cleaning_request, sla_rules)
-  const { data: companyFeaturesData } = useCompanyFeatures(
-    companyId,
-    Boolean(companyId)
-  );
+  const { data: companyFeaturesData, isLoading: isLoadingFeatures } =
+    useCompanyFeatures(companyId, Boolean(companyId));
   const isSlaRulesActive = Boolean(
     companyFeaturesData?.modules?.sla_penalty ??
       companyFeaturesData?.features?.sla_rules ??
@@ -86,6 +84,11 @@ const Sidebar = () => {
 
   // Map sidebar item keys to catalog module keys in `modules` table
   const getModuleDisabledFlag = (itemKey) => {
+    // Fail-closed while company features are still loading for non-SuperAdmin users
+    // so disallowed modules never flash in the sidebar on page refresh.
+    if (Boolean(companyId) && !companyFeaturesData && user?.role_id !== 1) {
+      return true;
+    }
     const mods = companyFeaturesData?.modules || {};
     const keyMap = {
       dashboard: "dashboard",
@@ -496,7 +499,20 @@ const Sidebar = () => {
 
         {/* NAV SECTION */}
         <div className="flex-1 px-3 py-4 space-y-4 overflow-y-auto scrollbar-hide dark:scrollbar-hide">
-          {menuItems.map((item, index) => {
+          {hasCompanyContext &&
+          isLoadingFeatures &&
+          !companyFeaturesData &&
+          user?.role_id !== 1 ? (
+            <div className="space-y-2.5 px-1 py-1">
+              {[...Array(7)].map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-9 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : (
+            menuItems.map((item, index) => {
             const Icon = item.icon;
             const hasActiveChild = item.children?.some((child) =>
               isRouteActive(child.href),
@@ -571,7 +587,8 @@ const Sidebar = () => {
                 )}
               </Link>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* FOOTER */}
