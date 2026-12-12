@@ -1755,6 +1755,8 @@ export default function UsersPage() {
   const canAddUser = canAdd(MODULES.USERS);
   const canEditUser = canUpdate(MODULES.USERS);
   const canDeleteUser = canDelete(MODULES.USERS);
+  const canAssignLocation =
+    canAdd(MODULES.ASSIGNMENTS) || canUpdate(MODULES.ASSIGNMENTS);
 
   const { companyId } = useCompanyId();
   const router = useRouter();
@@ -2075,12 +2077,16 @@ export default function UsersPage() {
 
           {/* Footer */}
           <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between gap-3">
-            <a
-              href={`/userMapping?companyId=${companyId}`}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 rounded-lg border border-orange-200 dark:border-orange-800/50 transition-colors"
-            >
-              <Plus size={14} strokeWidth={2.5} /> Manage Assignments
-            </a>
+            {canAssignLocation ? (
+              <a
+                href={`/userMapping?companyId=${companyId}`}
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 rounded-lg border border-orange-200 dark:border-orange-800/50 transition-colors"
+              >
+                <Plus size={14} strokeWidth={2.5} /> Manage Assignments
+              </a>
+            ) : (
+              <div />
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -2253,12 +2259,14 @@ export default function UsersPage() {
                     <Plus size={16} strokeWidth={3} /> ADD NEW USER
                   </a>
                 )}
-                <a
-                  href={`/userMapping?companyId=${companyId}`}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white rounded-lg font-bold text-xs shadow-md transition-all active:scale-95"
-                >
-                  <Plus size={16} strokeWidth={3} /> Assign
-                </a>
+                {canAssignLocation && (
+                  <a
+                    href={`/userMapping?companyId=${companyId}`}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white rounded-lg font-bold text-xs shadow-md transition-all active:scale-95"
+                  >
+                    <Plus size={16} strokeWidth={3} /> Assign
+                  </a>
+                )}
               </div>
             </div>
           </div>

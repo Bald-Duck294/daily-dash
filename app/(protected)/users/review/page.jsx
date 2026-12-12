@@ -31,7 +31,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import Loader from "@/components/ui/Loader";
+import UserReviewsSkeleton from "./UserReviewsSkeleton";
 import toast, { Toaster } from "react-hot-toast";
 
 // Helper function to clean malformed strings
@@ -289,13 +289,9 @@ export default function UserReviewsPage() {
     router.push(`/users/review/${reviewId}${companyId ? `?companyId=${companyId}` : ""}`);
   };
 
-  // Show loader while initial loading
+  // Show skeleton while initial loading
   if (isLoading) {
-    return (
-      <div className="flex flex-col justify-center items-center h-[75vh] gap-4">
-        <Loader size="large" color="#4f46e5" message="Loading user reviews..." />
-      </div>
-    );
+    return <UserReviewsSkeleton viewMode={viewMode} />;
   }
 
   // Error state

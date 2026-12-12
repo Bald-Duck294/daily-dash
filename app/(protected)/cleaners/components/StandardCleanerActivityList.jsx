@@ -15,6 +15,7 @@ import { usePermissions } from "@/shared/hooks/usePermission";
 import { useCompanySlaConfig } from "@/features/companies/queries/sla.queries.js";
 import { useUpdateSupervisorScore, useUpdateManagementScore } from "@/features/cleanerReview/cleanerReview.queries.js";
 import SignatureCanvas from "react-signature-canvas";
+import CleanersActivitySkeleton from "./CleanersActivitySkeleton";
 
 
 import {
@@ -594,18 +595,7 @@ export default function StandardCleanerActivityList() {
           {/* CHANGED: Replaced the double-nested grid with a single responsive layout for Tablet (sm:grid-cols-2) and Desktop (lg:grid-cols-3, 2xl:grid-cols-4) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 mt-4">
             {isLoading ? (
-              <div className="col-span-full flex flex-col items-center justify-center py-12">
-                <div
-                  className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin mb-3"
-                  style={{
-                    borderColor: "var(--cleaner-kpi-value)",
-                    borderTopColor: "transparent",
-                  }}
-                />
-                <p className="text-sm font-medium" style={{ color: "var(--cleaner-title)" }}>
-                  Loading cleaner activity
-                </p>
-              </div>
+              <CleanersActivitySkeleton gridOnly />
             ) : reviews.length ? (
               <>
                 {reviews.map((r) => {

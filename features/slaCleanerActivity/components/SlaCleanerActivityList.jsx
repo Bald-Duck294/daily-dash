@@ -23,6 +23,7 @@ import { useCompanySlaConfig } from "@/features/companies/queries/sla.queries";
 import { useCleanersDropdown } from "@/features/dropdownList/dropdownlist.query";
 
 import { useSlaCleanerActivities } from "../slaCleanerActivity.queries";
+import CleanersActivitySkeleton from "@/app/(protected)/cleaners/components/CleanersActivitySkeleton";
 import SlaCleanerActivityCard from "./SlaCleanerActivityCard";
 import { getLocalDateString } from "../utils/slaActivityUtils";
 
@@ -814,21 +815,7 @@ export default function SlaCleanerActivityList() {
           {/* ================= MAIN ACTIVITIES GRID ================= */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 mt-4">
             {isLoading ? (
-              <div className="col-span-full flex flex-col items-center justify-center py-16">
-                <div
-                  className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin mb-3"
-                  style={{
-                    borderColor: "var(--cleaner-kpi-value, #EA580C)",
-                    borderTopColor: "transparent",
-                  }}
-                />
-                <p
-                  className="text-sm font-medium"
-                  style={{ color: "var(--cleaner-title, #111827)" }}
-                >
-                  Loading SLA cleaner activities...
-                </p>
-              </div>
+              <CleanersActivitySkeleton gridOnly />
             ) : activities.length ? (
               <>
                 {activities.map((activity) => (

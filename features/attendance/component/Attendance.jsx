@@ -1,5 +1,6 @@
 // features/attendance/component/Attendance.jsx
 import React, { useMemo, useState } from 'react';
+import AttendanceSkeleton from './AttendanceSkeleton';
 
 const getDatesInRange = (startDateStr, endDateStr) => {
   const dates = [];
@@ -127,12 +128,7 @@ export default function Attendance({
   }, [records, allCleaners, startDate, endDate, selectedCleaner, selectedLocationName,attendanceStatusFilter]);
 
   if (isLoading) {
-    return (
-      <div className="w-full bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-lg p-16 flex flex-col items-center justify-center transition-colors duration-200">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 dark:border-[#3B82F6] mb-4"></div>
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Constructing Attendance Matrix...</p>
-      </div>
-    );
+    return <AttendanceSkeleton mode="matrix" />;
   }
 
   if (isError) {

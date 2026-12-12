@@ -24,6 +24,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Loader from "@/components/ui/Loader";
+import UserMappingSkeleton from "./components/UserMappingSkeleton";
 import ScrollToTop from "@/components/ui/ScrollToTop";
 import FacilityWashroomMappingSection from "./FacilityWashroomMappingSection";
 // Providers & Hooks
@@ -39,6 +40,7 @@ import {
   useUpdateAssignment,
 } from "@/features/assignments/assignments.queries";
 import { useLocationSchema } from "@/features/configurations/configurations.queries";
+import { useDropdownRoles } from "@/features/dropdownList/dropdownlist.query";
 
 export default function AssignmentListPage() {
   useRequirePermission(MODULES.ASSIGNMENTS);
@@ -67,11 +69,27 @@ export default function AssignmentListPage() {
   const handleOpenEdit = (assignment) => {
     setEditingAssignment(assignment);
     setEditStatus(assignment.status || "assigned");
-    setEditSections(
-      Array.isArray(assignment.assigned_sections)
-        ? [...assignment.assigned_sections]
-        : [],
-    );
+    if (Array.isArray(assignment.assigned_sections) && assignment.assigned_sections.length > 0) {
+      setEditSections([...assignment.assigned_sections]);
+    } else if (
+      Array.isArray(assignment.assigned_section_names) &&
+      assignment.assigned_section_names.some((n) => n && n !== "ALL")
+    ) {
+      const mappedIds = assignment.assigned_section_names
+        .filter((n) => n && n !== "ALL")
+        .map((secName) => {
+          const cat = usageCategories.find(
+            (c) =>
+              String(c.id).toLowerCase() === String(secName).toLowerCase() ||
+              String(c.label).toLowerCase() === String(secName).toLowerCase(),
+          );
+          return cat?.usageCategoryId ?? null;
+        })
+        .filter((v) => v !== null);
+      setEditSections(mappedIds);
+    } else {
+      setEditSections([]);
+    }
   };
 
   const handleCloseEdit = () => {
@@ -97,11 +115,22 @@ export default function AssignmentListPage() {
     if (!editingAssignment) return;
     setIsSavingEdit(true);
     try {
+      const sectionNames =
+        editSections.length === 0
+          ? ["ALL"]
+          : editSections.map((secId) => {
+              const cat = usageCategories.find(
+                (c) => c.usageCategoryId === Number(secId) || c.id === secId,
+              );
+              return String(cat?.id || secId).toLowerCase();
+            });
+
       await updateMutation.mutateAsync({
         id: editingAssignment.id,
         data: {
           status: editStatus,
           assigned_sections: editSections,
+          sections: sectionNames,
         },
       });
       toast.success("Assignment updated successfully!");
@@ -158,10 +187,22 @@ export default function AssignmentListPage() {
     return filtered;
   }, [assignments, searchQuery, statusFilter, roleFilter]);
 
-  const uniqueRoles = useMemo(
-    () => [...new Set(assignments.map((a) => a.role?.name).filter(Boolean))],
-    [assignments],
-  );
+  const { data: rolesResponse } = useDropdownRoles();
+
+  const uniqueRoles = useMemo(() => {
+    const rawRoles = Array.isArray(rolesResponse)
+      ? rolesResponse
+      : rolesResponse?.data || [];
+    const fromApi = rawRoles
+      .filter((r) => Number(r.id) !== 1 && r.name)
+      .map((r) => r.name);
+    const fromAssignments = assignments
+      .map((a) => a.role?.name)
+      .filter(Boolean);
+    return Array.from(new Set([...fromApi, ...fromAssignments])).sort((a, b) =>
+      a.localeCompare(b),
+    );
+  }, [rolesResponse, assignments]);
 
   const statusCounts = useMemo(
     () => ({
@@ -233,18 +274,7 @@ export default function AssignmentListPage() {
   };
 
   if (isLoading) {
-    return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: "var(--assignment-bg)" }}
-      >
-        <Loader
-          size="large"
-          color="var(--assignment-accent-text)"
-          message="Loading assignments..."
-        />
-      </div>
-    );
+    return <UserMappingSkeleton />;
   }
 
   return (
@@ -389,14 +419,14 @@ export default function AssignmentListPage() {
             boxShadow: "var(--assignment-shadow)",
           }}
         >
-          {/* Search Bar Row */}
+          {/* Search & Responsive Filters Bar */}
           <div
-            className="p-5"
+            className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
             style={{
               borderBottom: "1px solid var(--assignment-divider)",
             }}
           >
-            <div className="relative max-w-md">
+            <div className="relative flex-1 max-w-md">
               <Search
                 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4"
                 style={{ color: "var(--assignment-subtitle)" }}
@@ -422,6 +452,49 @@ export default function AssignmentListPage() {
                     "1px solid var(--assignment-input-border)";
                 }}
               />
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
+              <select
+                aria-label="Filter by Role"
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide outline-none cursor-pointer"
+                style={{
+                  background: "var(--assignment-input-bg)",
+                  border: "1px solid var(--assignment-input-border)",
+                  color: "var(--assignment-input-text)",
+                }}
+              >
+                <option value="all">All Roles</option>
+                {uniqueRoles.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by Status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide outline-none cursor-pointer"
+                style={{
+                  background: "var(--assignment-input-bg)",
+                  border: "1px solid var(--assignment-input-border)",
+                  color: "var(--assignment-input-text)",
+                }}
+              >
+                <option value="all">All Status</option>
+                <option value="assigned">Assigned</option>
+                <option value="unassigned">Unassigned</option>
+              </select>
             </div>
           </div>
 
@@ -670,8 +743,32 @@ export default function AssignmentListPage() {
                         </p>
                         {assignment.role?.name?.toLowerCase() === "cleaner" && (
                           <div className="mt-1 flex flex-wrap gap-1">
-                            {!assignment.assigned_sections ||
-                            assignment.assigned_sections.length === 0 ? (
+                            {Array.isArray(assignment.assigned_section_names) &&
+                            assignment.assigned_section_names.length > 0 ? (
+                              assignment.assigned_section_names[0] === "ALL" &&
+                              assignment.assigned_section_names.length === 1 ? (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                  All Sections
+                                </span>
+                              ) : (
+                                assignment.assigned_section_names.map((secName) => {
+                                  const cat = usageCategories.find(
+                                    (c) =>
+                                      String(c.id).toLowerCase() ===
+                                      String(secName).toLowerCase(),
+                                  );
+                                  return (
+                                    <span
+                                      key={secName}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                                    >
+                                      {cat?.label || secName.replace(/_/g, " ")}
+                                    </span>
+                                  );
+                                })
+                              )
+                            ) : !assignment.assigned_sections ||
+                              assignment.assigned_sections.length === 0 ? (
                               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                 All Sections
                               </span>

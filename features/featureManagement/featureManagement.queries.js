@@ -39,8 +39,8 @@ export const useToggleCompanyFeature = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ companyId, featureKey, isActive, threshold }) =>
-      FeatureManagementApi.toggleCompanyFeature(companyId, featureKey, isActive, threshold),
+    mutationFn: ({ companyId, featureKey, isActive, threshold, config }) =>
+      FeatureManagementApi.toggleCompanyFeature(companyId, featureKey, isActive, threshold, config),
     onSuccess: (data, variables) => {
       // Invalidate list & specific company queries
       queryClient.invalidateQueries({ queryKey: FEATURE_MANAGEMENT_KEYS.companies() });
@@ -48,24 +48,19 @@ export const useToggleCompanyFeature = () => {
         queryKey: FEATURE_MANAGEMENT_KEYS.company(variables.companyId),
       });
 
-      // Also invalidate SLA company status query if sla_rules was toggled
-      if (variables.featureKey === "sla_rules") {
+      // Also invalidate SLA company status query if sla_rules / sla_penalty was toggled
+      if (variables.featureKey === "sla_rules" || variables.featureKey === "sla_penalty") {
         queryClient.invalidateQueries({ queryKey: ["slaPenalty", "companyStatus"] });
       }
 
       const label =
-        variables.featureKey === "cleaner_assignment"
-          ? "Cleaner Assignment"
-          : variables.featureKey === "cleaning_request"
-          ? "Cleaning Request"
-          : variables.featureKey === "service_req_threshold" || variables.featureKey === "service_req_thredshold"
-          ? "Auto-Dispatch Threshold"
-          : "SLA Rules";
+        variables.label ||
+        variables.featureKey.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
       toast.success(
         variables.threshold !== undefined && variables.isActive
-          ? `${label} set to threshold ${variables.threshold} and enabled!`
-          : `${label} successfully ${variables.isActive ? "enabled" : "disabled"}`
+          ? `${label} set to ${variables.threshold} and enabled!`
+          : `${label} ${variables.isActive ? "enabled" : "disabled"}`
       );
     },
     onError: (error) => {

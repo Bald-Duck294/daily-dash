@@ -72,13 +72,53 @@ const Sidebar = () => {
     Boolean(companyId)
   );
   const isSlaRulesActive = Boolean(
-    companyFeaturesData?.features?.sla_rules ?? slaRulesData?.is_active
+    companyFeaturesData?.modules?.sla_penalty ??
+      companyFeaturesData?.features?.sla_rules ??
+      slaRulesData?.is_active
   );
   const isCleanerAssignmentActive =
-    companyFeaturesData?.features?.cleaner_assignment !== false;
+    (companyFeaturesData?.modules?.cleaner_assignment ??
+      companyFeaturesData?.features?.cleaner_assignment) !== false;
   const isCleaningRequestActive = Boolean(
-    companyFeaturesData?.features?.cleaning_request
+    companyFeaturesData?.modules?.cleaning_requests ??
+      companyFeaturesData?.features?.cleaning_request
   );
+
+  // Map sidebar item keys to catalog module keys in `modules` table
+  const getModuleDisabledFlag = (itemKey) => {
+    const mods = companyFeaturesData?.modules || {};
+    const keyMap = {
+      dashboard: "dashboard",
+      washrooms: "locations",
+      locations: "locations",
+      locationTypes: "location_types",
+      "location-types": "location_types",
+      users: "users",
+      userManagement: "users",
+      userMapping: "cleaner_assignment",
+      "user-mapping": "cleaner_assignment",
+      facilityCompanies: "facility_companies",
+      "facility-companies": "facility_companies",
+      "cleaning-tasks": "cleaning_requests",
+      attendance: "attendance",
+      cleaners: "cleaner_reviews",
+      "cleaner-activity": "cleaner_reviews",
+      userReviews: "user_reviews",
+      "sla-management": "sla_threshold",
+      "sla-logs": "sla_escalation",
+      "sla-rules": "sla_penalty",
+      reports: "reports",
+      scoreManagement: "score_management",
+      roleManagement: "role_management",
+    };
+    const modKey = keyMap[itemKey];
+    if (!modKey) return false;
+    if (modKey === "sla_penalty") return !isSlaRulesActive;
+    if (modKey === "cleaner_assignment") return !isCleanerAssignmentActive;
+    if (modKey === "cleaning_requests") return !isCleaningRequestActive;
+    if (modKey in mods) return mods[modKey] === false;
+    return false;
+  };
 
   // Memoize menu items to prevent infinite loop
   const menuItems = useMemo(() => {
@@ -90,20 +130,14 @@ const Sidebar = () => {
       if (!isCompanySlaActive) {
         items = items.filter((item) => item.key !== "sla-management");
       }
-      if (!isSlaRulesActive) {
-        items = items.filter((item) => item.key !== "sla-rules");
-      }
-      if (!isCleanerAssignmentActive) {
-        items = items.filter(
-          (item) => item.key !== "userMapping" && item.key !== "user-mapping"
-        );
-      }
-      if (!isCleaningRequestActive) {
-        items = items.filter((item) => item.key !== "cleaning-tasks");
-      }
-      items = items.filter(
-        (item) => item.key !== "review-management" && item.key !== "review-management-company"
-      );
+      items = items
+        .filter(
+          (item) => item.key !== "review-management" && item.key !== "review-management-company"
+        )
+        .map((item) => ({
+          ...item,
+          disabledForClient: getModuleDisabledFlag(item.key),
+        }));
       return items;
     }
     if (user?.role_id === 2 && hasCompanyContext) {
@@ -111,20 +145,11 @@ const Sidebar = () => {
       if (!isCompanySlaActive) {
         items = items.filter((item) => item.key !== "sla-management");
       }
-      // If Super Admin has not enabled sla_rules for this company, hide SLA Management
-      if (!isSlaRulesActive) {
-        items = items.filter((item) => item.key !== "sla-rules");
-      }
-      if (!isCleanerAssignmentActive) {
-        items = items.filter(
-          (item) => item.key !== "userMapping" && item.key !== "user-mapping"
-        );
-      }
-      if (!isCleaningRequestActive) {
-        items = items.filter((item) => item.key !== "cleaning-tasks");
-      }
       items = items.filter(
-        (item) => item.key !== "review-management" && item.key !== "review-management-company"
+        (item) =>
+          !getModuleDisabledFlag(item.key) &&
+          item.key !== "review-management" &&
+          item.key !== "review-management-company"
       );
       return items;
     }
@@ -141,24 +166,11 @@ const Sidebar = () => {
           (item) => item.key !== "sla-management"
         );
       }
-      // If contractual SLA Rules is not active, strip SLA Management from menuTemplate
-      if (!isSlaRulesActive) {
-        menuTemplate = menuTemplate.filter(
-          (item) => item.key !== "sla-rules"
-        );
-      }
-      if (!isCleanerAssignmentActive) {
-        menuTemplate = menuTemplate.filter(
-          (item) => item.key !== "userMapping" && item.key !== "user-mapping"
-        );
-      }
-      if (!isCleaningRequestActive) {
-        menuTemplate = menuTemplate.filter(
-          (item) => item.key !== "cleaning-tasks"
-        );
-      }
       menuTemplate = menuTemplate.filter(
-        (item) => item.key !== "review-management" && item.key !== "review-management-company"
+        (item) =>
+          !getModuleDisabledFlag(item.key) &&
+          item.key !== "review-management" &&
+          item.key !== "review-management-company"
       );
       const filteredMenu = filterMenuByPermissions(
         menuTemplate,
@@ -544,7 +556,19 @@ const Sidebar = () => {
                 className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold transition-all nav-item ${isRouteActive(item.href) ? "nav-item-active" : ""} ${!sidebarOpen ? "justify-center" : ""}`}
               >
                 <Icon className="h-5 w-5 flex-shrink-0" />
-                {sidebarOpen && <span className="truncate">{item.label}</span>}
+                {sidebarOpen && (
+                  <>
+                    <span className="truncate flex-1">{item.label}</span>
+                    {item.disabledForClient && (
+                      <span
+                        className="ml-auto shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                        title="Disabled for client organization (Super Admin bypass)"
+                      >
+                        Off
+                      </span>
+                    )}
+                  </>
+                )}
               </Link>
             );
           })}

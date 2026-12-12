@@ -1,12 +1,14 @@
-﻿import React, { useState, useRef } from "react";
-import { X, Download, Loader2, Image as ImageIcon, FileText, Archive } from "lucide-react";
+import React, { useState, useRef } from "react";
+import { X, Download, Loader2, Image as ImageIcon, FileText, Archive, QrCode } from "lucide-react";
 import { useDownloadLocationQRs } from "@/features/locations/locations.queries";
 import toast from "react-hot-toast";
 import WashroomStandeePoster from "./WashroomStandeePoster";
+import FixtureQrManager from "./FixtureQrManager";
 import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
 
-const QRDownloadOptionsModal = ({ isOpen, onClose, location }) => {
+const QRDownloadOptionsModal = ({ isOpen, onClose, location, canEdit = false }) => {
+  const [activeTab, setActiveTab] = useState("standee");
   const [downloadType, setDownloadType] = useState("png");
   const [isExporting, setIsExporting] = useState(false);
   const posterRef = useRef(null);
@@ -93,13 +95,58 @@ const QRDownloadOptionsModal = ({ isOpen, onClose, location }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div 
-        className="w-full max-w-5xl rounded-2xl p-6 shadow-xl flex flex-col md:flex-row gap-8 items-start my-8 mt-12 md:mt-auto md:mb-auto"
+      <div
+        className="w-full max-w-5xl rounded-2xl p-6 shadow-xl flex flex-col gap-6 my-8 mt-12 md:mt-auto md:mb-auto"
         style={{
           background: "var(--washroom-surface)",
           border: "1px solid var(--washroom-border)",
         }}
       >
+        {/* Top Header + Tabs */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: "var(--washroom-border)" }}>
+          <div className="flex items-center gap-2 p-1 rounded-xl w-fit" style={{ background: "var(--washroom-input-bg)" }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab("standee")}
+              className="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              style={
+                activeTab === "standee"
+                  ? { background: "var(--washroom-primary)", color: "var(--washroom-primary-text)" }
+                  : { color: "var(--washroom-subtitle)" }
+              }
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              Feedback Standee
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("fixtures")}
+              className="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5"
+              style={
+                activeTab === "fixtures"
+                  ? { background: "var(--washroom-primary)", color: "var(--washroom-primary-text)" }
+                  : { color: "var(--washroom-subtitle)" }
+              }
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              Fixture QRs & Verification
+            </button>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors self-end sm:self-auto cursor-pointer"
+          >
+            <X size={20} style={{ color: "var(--washroom-subtitle)" }} />
+          </button>
+        </div>
+
+        {activeTab === "fixtures" ? (
+          <div className="max-h-[70vh] overflow-y-auto pr-1">
+            <FixtureQrManager location={location} canEdit={canEdit} embedded />
+          </div>
+        ) : (
+          <div className="flex flex-col md:flex-row gap-8 items-start">
         {/* Hidden High-Res Template for Export */}
         <div className="fixed opacity-0 pointer-events-none -z-50" style={{ left: '-9999px', top: '-9999px' }}>
           <div style={{ width: '1086px', height: '1448px' }}>
@@ -119,16 +166,10 @@ const QRDownloadOptionsModal = ({ isOpen, onClose, location }) => {
 
         {/* Right Side: Options */}
         <div className="flex-1 w-full flex flex-col h-full">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold" style={{ color: "var(--washroom-title)" }}>
               Download Standee
             </h2>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-            >
-              <X size={20} style={{ color: "var(--washroom-subtitle)" }} />
-            </button>
           </div>
 
           <p className="mb-8 text-base" style={{ color: "var(--washroom-subtitle)" }}>
@@ -221,6 +262,8 @@ const QRDownloadOptionsModal = ({ isOpen, onClose, location }) => {
             </button>
           </div>
         </div>
+          </div>
+        )}
       </div>
     </div>
   );

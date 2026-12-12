@@ -15,7 +15,7 @@ import WashroomPenaltySummaryTable from "./tables/WashroomPenaltySummaryTable";
 import AttendanceReportTable from "./tables/AttendanceReportTable";
 import NotCleanedWashroomsTable from "./tables/NotCleanedWashroomsTable";
 import SlaThresholdBreachTable from "./tables/SlaThresholdBreachTable";
-import { exportToPDF, exportToExcel, printReportPDF } from "./ExportUtils";
+import { exportToPDF, exportToExcel, printReportPDF, preloadPdfLogo } from "./ExportUtils";
 import DetailedCleaningReportTableVirtualized from "./tables/DetailedCleaningReportTableVirtualized";
 
 export default function ReportModal({ reportType, data, metadata, onClose }) {
@@ -28,13 +28,14 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
   };
   console.log(reportType, "report type in modal");
 
-  // Prevent background scroll when modal is open
+  // Prevent background scroll & preload company logo so Print opens synchronously without popup block
   useEffect(() => {
+    preloadPdfLogo(metadata?.organization_logo);
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = 'unset';
     };
-  }, []);
+  }, [metadata?.organization_logo]);
 
 
   const handlePrint = () => printReportPDF(data, metadata, reportType);

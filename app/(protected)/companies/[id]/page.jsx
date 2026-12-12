@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import { Building, Mail, FileText, ArrowLeft } from "lucide-react";
 import { CompanyApi } from "@/features/companies/api/companies.api.js";
+import CompanyLocationAndLogoFields from "../components/CompanyLocationAndLogoFields";
 
 /* ---------------- Skeleton ---------------- */
 const FormSkeleton = () => (
@@ -25,6 +26,11 @@ export default function EditCompanyPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [existingLogoUrl, setExistingLogoUrl] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
 
@@ -40,10 +46,26 @@ export default function EditCompanyPage() {
       const response = await CompanyApi.getCompanyById(id);
 
       if (response.success) {
-        const { name, description, contact_email } = response.data;
+        const {
+          name,
+          description,
+          contact_email,
+          address,
+          latitude,
+          longitude,
+          logo_url,
+        } = response.data;
         setName(name);
         setDescription(description || "");
         setContactEmail(contact_email || "");
+        setAddress(address || "");
+        setLatitude(
+          latitude !== null && latitude !== undefined ? String(latitude) : "",
+        );
+        setLongitude(
+          longitude !== null && longitude !== undefined ? String(longitude) : "",
+        );
+        setExistingLogoUrl(logo_url || "");
       } else {
         toast.error(response.error || "Failed to fetch company.");
         router.replace("/companies");
@@ -62,13 +84,21 @@ export default function EditCompanyPage() {
 
     setIsLoading(true);
 
+    const payload = new FormData();
+    payload.append("name", name);
+    payload.append("description", description);
+    payload.append("contact_email", contactEmail);
+    payload.append("address", address);
+    payload.append("latitude", latitude);
+    payload.append("longitude", longitude);
+    payload.append("logo_url", existingLogoUrl);
+    if (logoFile) {
+      payload.append("logo", logoFile);
+    }
+
     const response = await CompanyApi.updateCompany({
       id,
-      companyData: {
-        name,
-        description,
-        contact_email: contactEmail,
-      },
+      companyData: payload,
     });
 
     if (response.success) {
@@ -147,6 +177,19 @@ export default function EditCompanyPage() {
                 onChange={setContactEmail}
                 placeholder="contact@company.com"
                 type="email"
+              />
+
+              <CompanyLocationAndLogoFields
+                address={address}
+                setAddress={setAddress}
+                latitude={latitude}
+                setLatitude={setLatitude}
+                longitude={longitude}
+                setLongitude={setLongitude}
+                existingLogoUrl={existingLogoUrl}
+                setExistingLogoUrl={setExistingLogoUrl}
+                logoFile={logoFile}
+                setLogoFile={setLogoFile}
               />
 
               <div className="pt-4 border-t border-[var(--sidebar-border)]">

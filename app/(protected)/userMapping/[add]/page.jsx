@@ -2639,6 +2639,22 @@ const AddAssignmentPage = () => {
         if (isCleaner) {
           if (assignmentMode === "single") {
             payload.location_sections_map = locationSectionsMap;
+            const dynamicLocSections = {};
+            finalLocationIds.forEach((locId) => {
+              const secIds = locationSectionsMap[locId] || [];
+              if (secIds.length === 0) {
+                dynamicLocSections[locId] = ["ALL"];
+              } else {
+                dynamicLocSections[locId] = secIds.map((secId) => {
+                  const cat = usageCategories.find(
+                    (c) =>
+                      c.usageCategoryId === Number(secId) || c.id === secId,
+                  );
+                  return String(cat?.id || secId).toLowerCase();
+                });
+              }
+            });
+            payload.location_sections = dynamicLocSections;
           } else {
             if (bulkSectionPreset !== "all") {
               const selectedCat = usageCategories.find(
@@ -2649,8 +2665,12 @@ const AddAssignmentPage = () => {
               payload.assigned_sections = selectedCat?.usageCategoryId
                 ? [selectedCat.usageCategoryId]
                 : [];
+              payload.sections = selectedCat?.id
+                ? [String(selectedCat.id).toLowerCase()]
+                : ["ALL"];
             } else {
               payload.assigned_sections = [];
+              payload.sections = ["ALL"];
             }
           }
         }

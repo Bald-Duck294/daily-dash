@@ -7,12 +7,14 @@ import {
   Marker,
   InfoWindow,
 } from "@react-google-maps/api";
-import { Loader2, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
+import LocationsMapSkeleton from "./LocationsMapSkeleton";
 import { useRouter } from "next/navigation";
 import { useCompanyId } from "@/providers/CompanyProvider";
 
 // Adjust this import path to match where your query hooks are stored
 import { useMapLocations } from "@/features/locations/locations.queries";
+import { useCompany } from "@/features/companies/queries/companies.queries";
 
 const mapContainerStyle = {
   width: "100%",
@@ -34,6 +36,23 @@ const MapView = () => {
 
   // Fetch data using TanStack Query
   const { data: rawData, isLoading } = useMapLocations(companyId);
+  const { data: companyData } = useCompany(companyId);
+
+  const companyCoords = useMemo(() => {
+    const lat = Number(companyData?.latitude);
+    const lng = Number(companyData?.longitude);
+    if (
+      companyData?.latitude !== null &&
+      companyData?.latitude !== undefined &&
+      companyData?.longitude !== null &&
+      companyData?.longitude !== undefined &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng)
+    ) {
+      return { lat, lng };
+    }
+    return null;
+  }, [companyData]);
 
   console.log("companyId", companyId);
   const locations = useMemo(() => {
@@ -47,6 +66,11 @@ const MapView = () => {
   const [search, setSearch] = useState("");
   const [center, setCenter] = useState(defaultCenter);
   const [showDropdown, setShowDropdown] = useState(false);
+
+  const effectiveCenter = useMemo(
+    () => (selected ? center : companyCoords || center),
+    [selected, center, companyCoords],
+  );
 
   const mapRef = useRef(null);
   const searchRef = useRef(null);
@@ -105,12 +129,7 @@ const MapView = () => {
   }, []);
 
   if (loadError) return <div>Error loading maps</div>;
-  if (!isLoaded)
-    return (
-      <div className="flex justify-center items-center h-96">
-        <Loader2 className="animate-spin" />
-      </div>
-    );
+  if (!isLoaded) return <LocationsMapSkeleton />;
 
   return (
     <div className="p-4">
@@ -187,9 +206,7 @@ const MapView = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center items-center h-96">
-          <Loader2 className="animate-spin" />
-        </div>
+        <LocationsMapSkeleton mapOnly />
       ) : (
         // <GoogleMap
         //   mapContainerStyle={mapContainerStyle}
@@ -402,11 +419,20 @@ const MapView = () => {
           <GoogleMap
             mapContainerStyle={mapContainerStyle}
             zoom={13}
-            center={center}
+            center={effectiveCenter}
             onLoad={(map) => {
               mapRef.current = map;
             }}
           >
+            {companyCoords && (
+              <Marker
+                position={companyCoords}
+                title={`${companyData?.name || "Organization"} (Headquarters)`}
+                icon={{
+                  url: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+                }}
+              />
+            )}
             {filtered.map((loc) => (
               <Marker
                 key={loc.id}

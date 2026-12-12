@@ -29,7 +29,7 @@ export default function DeductionWaterfallChart({ waterfall }) {
       textColor: "text-orange-700",
     },
     {
-      label: "(-) Cleaned < 50% (Pro-Rata)",
+      label: "(-) Cleaned < 50% (Paid by Days)",
       amount: -waterfall.prorataDeduction,
       type: "deduction",
       barColor: "bg-slate-400",
@@ -73,7 +73,7 @@ export default function DeductionWaterfallChart({ waterfall }) {
             Deduction & Incentive Waterfall
           </h3>
           <p className="text-xs text-slate-500">
-            Bridge from gross contract/shadow billed to final net contractor payout
+            Breakdown from total contract amount to final contractor payout
           </p>
         </div>
       </div>

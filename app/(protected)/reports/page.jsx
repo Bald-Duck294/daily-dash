@@ -1028,12 +1028,14 @@ import { useMutation } from "@tanstack/react-query";
 import ReportsApi from "@/features/reports/reports.api";
 import ReportModal from "./components/ReportModal";
 import SearchableReportSelect from "./components/SearchableReportSelect";
+import ReportsSkeleton from "./components/ReportsSkeleton";
 import { useCompanyId } from "@/providers/CompanyProvider";
 import { usePermissions } from "@/shared/hooks/usePermission";
 import { useRequirePermission } from "@/shared/hooks/useRequirePermission";
 import { MODULES } from "@/shared/constants/permissions";
 import { useCompanySlaRulesStatus } from "@/features/slaPenalty/slaPenalty.queries";
 import { useCompanyFeatures } from "@/features/featureManagement/featureManagement.queries";
+import { useCompany } from "@/features/companies/queries/companies.queries";
 
 // Import your custom TanStack hooks
 import {
@@ -1104,6 +1106,7 @@ const getTodayDate = () => {
 // --- Helper Component ---
 const NoDataModal = ({ isOpen, onClose, filters }) => {
   if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-black/50 backdrop-blur-sm">
       <div className="max-w-md w-full rounded-2xl animate-in fade-in zoom-in duration-200 bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)]">
@@ -1172,6 +1175,7 @@ export default function ReportsPage() {
   const canViewSla = canView(MODULES.SLA_MANAGEMENT);
 
   const { companyId } = useCompanyId();
+  const { data: companyDetails } = useCompany(companyId);
   const user = useSelector((state) => state.auth.user);
   const isPermitted = user?.role_id === 1 || user?.role_id === 2;
 
@@ -1241,15 +1245,22 @@ export default function ReportsPage() {
   /* =====================================================
      TANSTACK QUERIES (Automatic Fetching)
   ===================================================== */
-  const { data: zones = [] } = useGetAvailableZones(companyId);
+  const { data: zones = [], isLoading: loadingZonesInitial } =
+    useGetAvailableZones(companyId);
 
   // Reacts instantly when `selectedZone` changes
-  const { data: locations = [], isFetching: loadingLocations } =
-    useGetLocationsForReport(companyId, selectedZone);
+  const {
+    data: locations = [],
+    isLoading: loadingLocationsInitial,
+    isFetching: loadingLocations,
+  } = useGetLocationsForReport(companyId, selectedZone);
 
   // Reacts instantly when `selectedLocation` or `selectedZone` changes
-  const { data: cleaners = [], isFetching: loadingCleaners } =
-    useGetCleanersForReport(companyId, selectedLocation, selectedZone);
+  const {
+    data: cleaners = [],
+    isLoading: loadingCleanersInitial,
+    isFetching: loadingCleaners,
+  } = useGetCleanersForReport(companyId, selectedLocation, selectedZone);
 
   /* =====================================================
      EVENT HANDLERS (Replaces useEffect state watching)
@@ -1381,6 +1392,12 @@ export default function ReportsPage() {
           ...response.metadata,
           report_type: defaultReportType,
           dynamic_report_name: defaultReportType,
+          organization_logo:
+            response.metadata?.organization_logo ||
+            companyDetails?.data?.logo_url ||
+            companyDetails?.company?.logo_url ||
+            companyDetails?.logo_url ||
+            null,
           date_columns: response.metadata?.date_columns || response.date_columns,
           matrix: response.matrix,
           cleaner_summaries: response.cleaner_summaries,
@@ -1486,6 +1503,14 @@ export default function ReportsPage() {
       label: selectedReport?.label || "Report",
     });
   };
+
+  if (
+    loadingZonesInitial ||
+    loadingLocationsInitial ||
+    loadingCleanersInitial
+  ) {
+    return <ReportsSkeleton />;
+  }
 
   return (
     <>
@@ -1802,6 +1827,8 @@ export default function ReportsPage() {
                       : "Generate Report"}
                   </button>
                 </div>
+
+                {reportMutation.isPending && <ReportsSkeleton previewOnly />}
               </div>
             </div>
           </div>

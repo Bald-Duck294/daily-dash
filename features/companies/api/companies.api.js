@@ -128,9 +128,14 @@ export const CompanyApi = {
   // UPDATE (mutation)
   updateCompany: async ({ id, companyData }) => {
     try {
+      const headers =
+        companyData instanceof FormData
+          ? { "Content-Type": "multipart/form-data" }
+          : undefined;
       const response = await axiosInstance.post(
         `/companies/${id}`,
         companyData,
+        headers ? { headers } : undefined,
       );
       return { success: true, data: response.data };
     } catch (error) {
@@ -157,7 +162,15 @@ export const CompanyApi = {
   // Other methods unchanged...
   createCompany: async (companyData) => {
     try {
-      const response = await axiosInstance.post("/companies", companyData);
+      const headers =
+        companyData instanceof FormData
+          ? { "Content-Type": "multipart/form-data" }
+          : undefined;
+      const response = await axiosInstance.post(
+        "/companies",
+        companyData,
+        headers ? { headers } : undefined,
+      );
       return { success: true, data: response.data };
     } catch (error) {
       return {

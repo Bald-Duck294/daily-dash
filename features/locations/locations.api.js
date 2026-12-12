@@ -631,5 +631,21 @@ export const LocationsApi = {
       };
     }
   },
+
+  updateLocationQrSettings: async (id, payload) => {
+    try {
+      const response = await axiosInstance.put(`/locations/${id}/qr-settings`, payload);
+      return {
+        success: true,
+        data: response.data?.data || response.data,
+      };
+    } catch (err) {
+      console.error("Error updating location QR settings:", err);
+      return {
+        success: false,
+        error: err.response?.data?.message || err.message,
+      };
+    }
+  },
 };
 export default LocationsApi;

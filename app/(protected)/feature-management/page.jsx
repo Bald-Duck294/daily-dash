@@ -19,6 +19,9 @@ import {
   ExternalLink,
   RefreshCw,
   Info,
+  ChevronDown,
+  ChevronUp,
+  QrCode,
 } from "lucide-react";
 import {
   useCompaniesFeatures,
@@ -35,6 +38,7 @@ export default function FeatureManagementPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [featureFilter, setFeatureFilter] = useState("ALL"); // ALL, CLEANING_REQ_ON, CLEANING_REQ_OFF, ASSIGNMENT_ON
   const [togglingKey, setTogglingKey] = useState(null); // companyId_featureKey
+  const [expandedCompanies, setExpandedCompanies] = useState({});
 
   const {
     data: responseData,
@@ -111,7 +115,7 @@ export default function FeatureManagementPage() {
     });
   }, [companiesList, searchQuery, featureFilter]);
 
-  const handleToggle = async (companyId, featureKey, currentState, threshold) => {
+  const handleToggle = async (companyId, featureKey, currentState, threshold, config, label) => {
     const key = `${companyId}_${featureKey}`;
     setTogglingKey(key);
     try {
@@ -120,6 +124,24 @@ export default function FeatureManagementPage() {
         featureKey,
         isActive: !currentState,
         threshold,
+        config,
+        label,
+      });
+    } finally {
+      setTogglingKey(null);
+    }
+  };
+
+  const handleUpdateConfig = async (companyId, featureKey, isActive, config, label) => {
+    const key = `${companyId}_${featureKey}_cfg`;
+    setTogglingKey(key);
+    try {
+      await toggleMutation.mutateAsync({
+        companyId,
+        featureKey,
+        isActive: isActive !== false,
+        config,
+        label,
       });
     } finally {
       setTogglingKey(null);
@@ -219,7 +241,7 @@ export default function FeatureManagementPage() {
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 md:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">SLA Rules Active</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">SLA Penalty Active</span>
             <Scale className="w-4 h-4 text-purple-500" />
           </div>
           <div className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">
@@ -434,7 +456,7 @@ export default function FeatureManagementPage() {
                     </div>
                   </div>
 
-                  {/* Feature 3: SLA Rules & Ledger */}
+                  {/* Feature 3: SLA Penalty */}
                   <div
                     className={`rounded-xl p-3.5 border transition-all ${
                       slaRulesOn
@@ -451,11 +473,11 @@ export default function FeatureManagementPage() {
                             }`}
                           />
                           <span className="text-xs font-bold text-slate-900 dark:text-white">
-                            SLA Rules & Ledger
+                            SLA Penalty
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                          Penalties, disputes & deductions
+                          Facility SLA billing, shadow bills &amp; disputes
                         </p>
                       </div>
 
@@ -580,6 +602,167 @@ export default function FeatureManagementPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* Expandable Full Module & Feature Matrix */}
+                {Array.isArray(comp.items) && comp.items.length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedCompanies((prev) => ({
+                          ...prev,
+                          [comp.company_id]: !prev[comp.company_id],
+                        }))
+                      }
+                      className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>
+                        {expandedCompanies[comp.company_id]
+                          ? "Hide All Modules & Behavioral Features"
+                          : `Manage All Modules & Features (${comp.items.length})`}
+                      </span>
+                      {expandedCompanies[comp.company_id] ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    {expandedCompanies[comp.company_id] && (
+                      <div className="mt-4 space-y-4">
+                        {[
+                          { id: "core", label: "Core Modules" },
+                          { id: "operations", label: "Operations & Behavioral Features" },
+                          { id: "sla", label: "SLA & Billing Modules" },
+                          { id: "analytics", label: "Analytics & Scoring" },
+                        ].map((group) => {
+                          const groupItems = comp.items.filter(
+                            (it) => it.category === group.id,
+                          );
+                          if (groupItems.length === 0) return null;
+
+                          return (
+                            <div key={group.id} className="space-y-2">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                {group.label}
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                {groupItems.map((mod) => {
+                                  const isBusy =
+                                    togglingKey === `${comp.company_id}_${mod.key}` ||
+                                    togglingKey === `${comp.company_id}_${mod.key}_cfg`;
+                                  const isQrFeature = mod.key === "qr_photo_verification";
+                                  const countdown = Number(mod.config?.countdown_seconds ?? 3);
+
+                                  return (
+                                    <div
+                                      key={mod.key}
+                                      className={`rounded-xl p-3 border flex flex-col justify-between gap-2 ${
+                                        mod.is_active
+                                          ? "bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800/50"
+                                          : "bg-slate-50/70 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800"
+                                      }`}
+                                    >
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                          <div className="flex items-center gap-1.5">
+                                            {isQrFeature && (
+                                              <QrCode className="w-3.5 h-3.5 text-indigo-500" />
+                                            )}
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                              {mod.name}
+                                            </span>
+                                            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                              {mod.kind}
+                                            </span>
+                                          </div>
+                                          {mod.description && (
+                                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                              {mod.description}
+                                            </p>
+                                          )}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() =>
+                                            handleToggle(
+                                              comp.company_id,
+                                              mod.key,
+                                              mod.is_active,
+                                              undefined,
+                                              mod.config || undefined,
+                                              mod.name,
+                                            )
+                                          }
+                                          className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                                            mod.is_active
+                                              ? "bg-indigo-600"
+                                              : "bg-slate-300 dark:bg-slate-700"
+                                          } ${isBusy ? "opacity-50" : ""}`}
+                                        >
+                                          <span
+                                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                                              mod.is_active ? "translate-x-4" : "translate-x-0"
+                                            }`}
+                                          />
+                                        </button>
+                                      </div>
+
+                                      {isQrFeature && (
+                                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                                          <span className="text-slate-500">Countdown:</span>
+                                          <div className="flex items-center gap-1">
+                                            <button
+                                              type="button"
+                                              disabled={countdown <= 1 || isBusy}
+                                              onClick={() =>
+                                                handleUpdateConfig(
+                                                  comp.company_id,
+                                                  mod.key,
+                                                  mod.is_active,
+                                                  { countdown_seconds: Math.max(1, countdown - 1) },
+                                                  mod.name,
+                                                )
+                                              }
+                                              className="w-5 h-5 rounded bg-slate-200 dark:bg-slate-700 text-xs font-bold disabled:opacity-40"
+                                            >
+                                              -
+                                            </button>
+                                            <span className="px-1.5 font-mono font-bold">
+                                              {countdown}s
+                                            </span>
+                                            <button
+                                              type="button"
+                                              disabled={isBusy}
+                                              onClick={() =>
+                                                handleUpdateConfig(
+                                                  comp.company_id,
+                                                  mod.key,
+                                                  mod.is_active,
+                                                  { countdown_seconds: countdown + 1 },
+                                                  mod.name,
+                                                )
+                                              }
+                                              className="w-5 h-5 rounded bg-slate-200 dark:bg-slate-700 text-xs font-bold disabled:opacity-40"
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

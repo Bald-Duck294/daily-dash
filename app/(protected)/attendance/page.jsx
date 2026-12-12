@@ -8,6 +8,7 @@ import { ChevronDown, RefreshCw, Filter, Users, UserCheck, UserX, LayoutGrid, Li
 import { useQueryClient } from '@tanstack/react-query';
 import { useAssignedCleanersDropdown, useDropdownLocations } from "@/features/dropdownList/dropdownlist.query";
 import OnDutyList from '@/features/attendance/component/OnDutyList.jsx';
+import AttendanceSkeleton from '@/features/attendance/component/AttendanceSkeleton.jsx';
 
 const getLocalDateString = (offsetDays = 0) => {
   const d = new Date();
@@ -222,7 +223,13 @@ export default function AttendancePage() {
               {/* 🟢 FIXED: Removed "Global" */}
               <UserCheck size={16} /> On Duty <span className="text-xs opacity-75">{kpiLabelSuffix}</span>
             </div>
-            <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{uniqueCleanersInPeriod}</span>
+            <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+              {isLoading ? (
+                <span className="inline-block w-10 h-7 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
+              ) : (
+                uniqueCleanersInPeriod
+              )}
+            </span>
           </div>
 
           {/* 🟢 MISSING CARD */}
@@ -239,7 +246,11 @@ export default function AttendancePage() {
             </div>
             <span className="text-2xl font-bold text-rose-600 dark:text-rose-500">
               {/* 🟢 FIXED: Removed the filters.companyId check, just show missing */}
-              {missing}
+              {isLoading ? (
+                <span className="inline-block w-10 h-7 rounded bg-slate-200 dark:bg-slate-700 animate-pulse" />
+              ) : (
+                missing
+              )}
             </span>
           </div>
         </div>
@@ -260,6 +271,8 @@ export default function AttendancePage() {
             error={error}
             onPageChange={handlePageChange}
           />
+        ) : isLoading ? (
+          <AttendanceSkeleton mode="list" />
         ) : (
           <OnDutyList
             records={records}

@@ -38,11 +38,11 @@ export const useLogout = () => {
 
       // 3. Prepare background cleanup tasks in parallel with safe error guards
       const deleteBackendPromise = (async () => {
-        if (user?.id && currentToken) {
+        if (user?.id) {
           try {
             await deleteFcmTokenFromBackend({
               userId: user.id,
-              fcm_token: currentToken,
+              fcm_token: currentToken || null,
             }).unwrap();
             console.log("✅ FCM token removed from backend on logout");
           } catch (err) {
@@ -66,12 +66,18 @@ export const useLogout = () => {
             const registrations =
               await navigator.serviceWorker.getRegistrations();
             for (const registration of registrations) {
+              const scriptUrl =
+                registration.active?.scriptURL ||
+                registration.waiting?.scriptURL ||
+                registration.installing?.scriptURL ||
+                "";
               if (
-                registration.scope &&
-                registration.scope.includes("firebase-cloud-messaging")
+                scriptUrl.includes("firebase-messaging-sw.js") ||
+                (registration.scope &&
+                  registration.scope.includes("firebase-cloud-messaging"))
               ) {
                 await registration.unregister();
-                console.log("✅ Service worker unregistered");
+                console.log("✅ Firebase Service worker unregistered");
               }
             }
           } catch (err) {
@@ -89,7 +95,7 @@ export const useLogout = () => {
             deleteClientPromise,
             unregisterSwPromise,
           ]),
-          new Promise((resolve) => setTimeout(resolve, 1500)),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
         ]),
         new Promise((resolve) => setTimeout(resolve, 700)),
       ]);

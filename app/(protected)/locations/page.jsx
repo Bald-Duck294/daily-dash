@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import LocationsMapSkeleton from "./LocationsMapSkeleton";
 
 const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
+  loading: () => <LocationsMapSkeleton />,
 });
 
 export default function LocationsPage() {

@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import { CompanyApi } from "@/features/companies/api/companies.api.js";
 import toast, { Toaster } from "react-hot-toast";
 import { Building, Mail, FileText, ArrowLeft } from "lucide-react";
+import CompanyLocationAndLogoFields from "../components/CompanyLocationAndLogoFields";
 
 export default function AddCompanyPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
   const [enableStepper, setEnableStepper] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -22,12 +27,19 @@ export default function AddCompanyPage() {
 
     setIsLoading(true);
 
-    const response = await CompanyApi.createCompany({
-      name,
-      description,
-      contact_email: contactEmail,
-      enable_stepper: enableStepper,
-    });
+    const payload = new FormData();
+    payload.append("name", name);
+    payload.append("description", description);
+    payload.append("contact_email", contactEmail);
+    payload.append("address", address);
+    payload.append("latitude", latitude);
+    payload.append("longitude", longitude);
+    payload.append("enable_stepper", String(enableStepper));
+    if (logoFile) {
+      payload.append("logo", logoFile);
+    }
+
+    const response = await CompanyApi.createCompany(payload);
 
     if (response.success) {
       toast.success("Organization created successfully!");
@@ -106,6 +118,18 @@ export default function AddCompanyPage() {
               onChange={setContactEmail}
               placeholder="contact@organization.com"
               type="email"
+            />
+
+            {/* Brand Logo & Map Location */}
+            <CompanyLocationAndLogoFields
+              address={address}
+              setAddress={setAddress}
+              latitude={latitude}
+              setLatitude={setLatitude}
+              longitude={longitude}
+              setLongitude={setLongitude}
+              logoFile={logoFile}
+              setLogoFile={setLogoFile}
             />
 
             {/* Stepper Onboarding Toggle */}

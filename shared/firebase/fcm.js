@@ -110,6 +110,9 @@ export const requestFCMToken = async () => {
             }
 
             console.log("✅ [FCM Token Generated]:", token);
+            if (typeof window !== "undefined") {
+                localStorage.setItem("fcm_token", token);
+            }
             return token;
 
         } catch (error) {

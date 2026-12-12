@@ -5,23 +5,200 @@ import XLSX from "xlsx-js-style";
 
 // ✅ Output mode ("save" | "print") controlled synchronously by exportToPDF / printReportPDF
 let _pdfOutputMode = "save";
+let _pendingPdfBranding = null;
+
+const _logoDataUrlCache = new Map();
+
+/**
+ * Loads an external image URL via canvas as a clean PNG data URL with aspect ratio,
+ * preventing transparent PNG/WebP images from turning black in jsPDF.
+ */
+const loadImageAsDataUrl = async (url) => {
+  if (!url || typeof window === "undefined") return null;
+  if (_logoDataUrlCache.has(url)) return _logoDataUrlCache.get(url);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, { mode: "cors", signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+
+    return await new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || 200;
+          const h = img.naturalHeight || 200;
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(objectUrl);
+          const result = {
+            dataUrl: canvas.toDataURL("image/png"),
+            aspectRatio: w / h,
+          };
+          _logoDataUrlCache.set(url, result);
+          resolve(result);
+        } catch {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      };
+      img.src = objectUrl;
+    });
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Draws a crisp text-based "SaafAI" wordmark right-aligned at (rightX, topY)
+ * matching the Saaf (slate) + AI (blue -> cyan) brand palette.
+ */
+const drawSaafAiTextLogo = (doc, rightX, topY = 12) => {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+
+  const iWidth = doc.getTextWidth("I");
+  const aWidth = doc.getTextWidth("A");
+  const saafWidth = doc.getTextWidth("Saaf");
+
+  // "I" in cyan (#06b6d4)
+  doc.setTextColor(6, 182, 212);
+  doc.text("I", rightX - iWidth, topY);
+
+  // "A" in royal blue (#4f46e5)
+  doc.setTextColor(79, 70, 229);
+  doc.text("A", rightX - iWidth - aWidth, topY);
+
+  // "Saaf" in deep navy slate (#0f172a)
+  doc.setTextColor(15, 23, 42);
+  doc.text("Saaf", rightX - iWidth - aWidth - saafWidth, topY);
+
+  // Micro tagline underneath
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text("HYGIENE INTELLIGENCE PLATFORM", rightX, topY + 4.2, { align: "right" });
+};
+
+/**
+ * Draws the company logo, report title, SaafAI wordmark, and branded footer
+ * ("Powered by SaafAI Hygiene Intelligence Platform") across every page of a jsPDF doc.
+ */
+const applyHeaderAndFooterToAllPages = (
+  doc,
+  { reportTitle, organization = "", companyLogo = null },
+) => {
+  const pageCount = doc.internal.getNumberOfPages();
+  const pageWidth = doc.internal.pageSize.width;
+  const pageHeight = doc.internal.pageSize.height;
+  const generatedLabel = `Generated on ${new Date().toLocaleString("en-IN")}`;
+
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+
+    // Clear header & footer strips cleanly so any legacy per-report headers/footers never overlap
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pageWidth, 22, "F");
+    doc.rect(0, pageHeight - 15, pageWidth, 15, "F");
+
+    // --- Header (every page): Left = Company Logo, Center = Title + Org, Right = SaafAI ---
+    if (companyLogo?.dataUrl) {
+      try {
+        const logoH = 15;
+        const logoW = Math.min(34, Math.max(14, logoH * (companyLogo.aspectRatio || 1)));
+        doc.addImage(companyLogo.dataUrl, "PNG", 14, 4.5, logoW, logoH, undefined, "FAST");
+      } catch (e) {
+        console.warn("Could not embed company logo in PDF:", e);
+      }
+    }
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(30, 58, 138);
+    doc.text(reportTitle, pageWidth / 2, 13, { align: "center" });
+
+    if (organization) {
+      doc.setFontSize(8.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(100, 116, 139);
+      doc.text(String(organization), pageWidth / 2, 18, { align: "center" });
+    }
+
+    drawSaafAiTextLogo(doc, pageWidth - 14, 13);
+
+    doc.setDrawColor(30, 58, 138);
+    doc.setLineWidth(0.5);
+    doc.line(14, 21.5, pageWidth - 14, 21.5);
+
+    // --- Footer (every page) ---
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.line(14, pageHeight - 14.5, pageWidth - 14, pageHeight - 14.5);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(generatedLabel, 14, pageHeight - 9);
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth / 2, pageHeight - 9, {
+      align: "center",
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text("Powered by SaafAI Hygiene Intelligence Platform", pageWidth - 14, pageHeight - 9, {
+      align: "right",
+    });
+  }
+};
 
 /**
  * ✅ HELPER FUNCTION: Save or Print a jsPDF document
  * When _pdfOutputMode === "print", opens the browser's native print dialog
  * with the formatted PDF instead of printing the raw modal DOM.
  */
+export const preloadPdfLogo = (url) => {
+  if (!url) return;
+  loadImageAsDataUrl(url);
+};
+
 const outputPdf = (doc, fileName) => {
+  if (_pendingPdfBranding) {
+    applyHeaderAndFooterToAllPages(doc, _pendingPdfBranding);
+  }
   if (_pdfOutputMode === "print") {
     try {
-      doc.autoPrint();
       const blobUrl = doc.output("bloburl");
+
+      // Open the unclipped A4 Landscape PDF directly in Chrome's PDF viewer tab
+      // (avoids Chrome's 0x0 iframe / autoPrint Letter 100% right-edge clipping)
+      const printTab = window.open(blobUrl, "_blank");
+      if (printTab) {
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        return;
+      }
+
+      // Fallback if popups are blocked
       const iframe = document.createElement("iframe");
       iframe.style.position = "fixed";
       iframe.style.right = "0";
       iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
+      iframe.style.width = "100vw";
+      iframe.style.height = "100vh";
+      iframe.style.opacity = "0";
+      iframe.style.pointerEvents = "none";
       iframe.style.border = "0";
       iframe.src = blobUrl;
 
@@ -31,8 +208,7 @@ const outputPdf = (doc, fileName) => {
             iframe.contentWindow?.focus();
             iframe.contentWindow?.print();
           } catch (err) {
-            console.warn("Iframe print failed, falling back to new tab:", err);
-            window.open(blobUrl, "_blank");
+            console.warn("Iframe print failed:", err);
           }
         }, 250);
 
@@ -45,7 +221,7 @@ const outputPdf = (doc, fileName) => {
       };
 
       document.body.appendChild(iframe);
-      console.log(`🖨️ Print dialog triggered for PDF: ${fileName}`);
+      console.log(`🖨️ Print preview triggered for PDF: ${fileName}`);
     } catch (error) {
       console.error("❌ Error printing PDF:", error);
       const blobUrl = doc.output("bloburl");
@@ -378,6 +554,9 @@ const exportDailyTaskToPDF = (data, metadata) => {
   doc.setTextColor(100);
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100);
     doc.text(
       `Page ${i} of ${pageCount}`,
       doc.internal.pageSize.width / 2,
@@ -388,6 +567,12 @@ const exportDailyTaskToPDF = (data, metadata) => {
       `Generated on ${new Date().toLocaleString("en-IN")}`,
       14,
       doc.internal.pageSize.height - 10,
+    );
+    doc.text(
+      "SaafAI Smart Hygiene Analytics",
+      doc.internal.pageSize.width - 14,
+      doc.internal.pageSize.height - 10,
+      { align: "right" },
     );
   }
 
@@ -3729,22 +3914,13 @@ export const exportCleanerPerformanceSummaryToExcel = (data, metadata) => {
   XLSX.writeFile(wb, fileName);
 };
 
-const exportWashroomReportToPDF = (data, metadata) => {
+const exportWashroomReportToPDF = (data, metadata, companyLogo = null) => {
   const doc = new jsPDF("l", "mm", "a4");
   const reportTitle =
     metadata.dynamic_report_name || metadata.report_type || "Washroom Report";
   const isSingleWashroom = metadata.is_single_washroom;
 
-  doc.setFontSize(20);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(30, 58, 138);
-  doc.text(reportTitle, 14, 15);
-
-  doc.setDrawColor(30, 58, 138);
-  doc.setLineWidth(0.5);
-  doc.line(14, 18, 283, 18);
-
-  let currentY = 25;
+  let currentY = 26.5;
 
   const formatDateForReport = (dateString) => {
     if (!dateString) return "N/A";
@@ -4009,7 +4185,7 @@ const exportWashroomReportToPDF = (data, metadata) => {
           }
         }
       },
-      margin: { left: 14, right: 14 },
+      margin: { top: 26, left: 14, right: 14, bottom: 18 },
     });
   }
   // ✅ ALL WASHROOMS REPORT
@@ -4149,28 +4325,8 @@ const exportWashroomReportToPDF = (data, metadata) => {
           }
         }
       },
-      margin: { left: 14, right: 14 },
+      margin: { top: 26, left: 14, right: 14, bottom: 18 },
     });
-  }
-
-  //   addLogosToAllPages(doc);
-
-  const pageCount = doc.internal.getNumberOfPages();
-  doc.setFontSize(8);
-  doc.setTextColor(100);
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i);
-    doc.text(
-      `Page ${i} of ${pageCount}`,
-      doc.internal.pageSize.width / 2,
-      doc.internal.pageSize.height - 10,
-      { align: "center" },
-    );
-    doc.text(
-      `Generated on ${new Date().toLocaleString("en-IN")}`,
-      14,
-      doc.internal.pageSize.height - 10,
-    );
   }
 
   const fileName = `${reportTitle.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.pdf`;
@@ -5979,6 +6135,9 @@ const exportCleanerReportToPDF = (data, metadata) => {
   doc.setTextColor(100);
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(100);
     doc.text(
       `Page ${i} of ${pageCount}`,
       doc.internal.pageSize.width / 2,
@@ -5989,6 +6148,12 @@ const exportCleanerReportToPDF = (data, metadata) => {
       `Generated on ${new Date().toLocaleString("en-IN")}`,
       14,
       doc.internal.pageSize.height - 10,
+    );
+    doc.text(
+      "SaafAI Smart Hygiene Analytics",
+      doc.internal.pageSize.width - 14,
+      doc.internal.pageSize.height - 10,
+      { align: "right" },
     );
   }
 
@@ -10970,7 +11135,7 @@ const exportSlaThresholdBreachToExcel = (data, metadata) => {
   );
 };
 
-export const exportToPDF = (
+export const exportToPDF = async (
   data,
   metadata,
   reportType = "zone_wise",
@@ -10979,6 +11144,21 @@ export const exportToPDF = (
 ) => {
   _pdfOutputMode = mode;
   try {
+    const logoUrl = metadata?.organization_logo;
+    const companyLogo = logoUrl
+      ? _logoDataUrlCache.get(logoUrl) ?? (await loadImageAsDataUrl(logoUrl))
+      : null;
+    const resolvedTitle =
+      metadata?.dynamic_report_name ||
+      metadata?.report_type ||
+      reportType.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+    _pendingPdfBranding = {
+      reportTitle: resolvedTitle,
+      organization: metadata?.organization || "",
+      companyLogo,
+    };
+
     if (reportType === "daily_task") {
       exportDailyTaskToPDF(data, metadata);
     } else if (reportType === "zone_wise") {
@@ -10990,7 +11170,7 @@ export const exportToPDF = (
     } else if (reportType === "cleaner_performance_summary") {
       exportCleanerPerformanceSummaryToPDF(data, metadata);
     } else if (reportType === "washroom_report") {
-      exportWashroomReportToPDF(data, metadata);
+      exportWashroomReportToPDF(data, metadata, companyLogo);
     } else if (reportType === "cleaner_report") {
       exportCleanerReportToPDF(data, metadata);
     } else if (reportType === "washroom_hygiene_trend") {
@@ -11010,6 +11190,7 @@ export const exportToPDF = (
     }
   } finally {
     _pdfOutputMode = "save";
+    _pendingPdfBranding = null;
   }
 };
 

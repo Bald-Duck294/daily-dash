@@ -33,16 +33,19 @@ export default function SlaManagementPage() {
   const urlCompanyId = searchParams.get("companyId");
   const { companyId: contextCompanyId } = useCompanyId();
 
-  const isSuperAdmin = Number(user?.role_id) === 1;
+  const roleId = Number(user?.role_id);
+  const isSuperAdmin = roleId === 1;
+  const isAdmin = roleId === 2;
   const userPermissions = user?.role?.permissions || [];
   const hasSlaPermission =
     isSuperAdmin ||
-    userPermissions.includes("sla_management.view") ||
-    Number(user?.role_id) === 2;
+    isAdmin ||
+    userPermissions.includes("sla_threshold.view");
   const canUpdate =
     isSuperAdmin ||
-    userPermissions.includes("sla_management.update") ||
-    Number(user?.role_id) === 2;
+    isAdmin ||
+    userPermissions.includes("sla_threshold.update") ||
+    userPermissions.includes("sla_threshold.add");
 
   // Selected filters
   const [selectedCompanyId, setSelectedCompanyId] = useState(() => urlCompanyId || "");

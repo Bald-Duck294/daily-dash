@@ -53,12 +53,19 @@ export default function SlaBillingPage() {
   const isSuperAdmin = roleId === 1;
   const isAdmin = roleId === 1 || roleId === 2;
   const isFacilityRole = roleId === 7 || roleId === 8;
+  const userPermissions = user?.role?.permissions || [];
+  const hasPenaltyViewPermission =
+    isAdmin ||
+    isFacilityRole ||
+    userPermissions.includes("sla_penalty.view");
 
   const { data: companies = [] } = useCompaniesDropdown();
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
 
   const effectiveCompanyId = isSuperAdmin
-    ? selectedCompanyId || (companies?.[0]?.id ? String(companies[0].id) : "")
+    ? selectedCompanyId ||
+      (contextCompanyId ? String(contextCompanyId) : "") ||
+      (companies?.[0]?.id ? String(companies[0].id) : "")
     : contextCompanyId
       ? String(contextCompanyId)
       : user?.company_id
@@ -83,7 +90,11 @@ export default function SlaBillingPage() {
   const { data: companyFeaturesData, isLoading: featuresLoading } =
     useCompanyFeatures(effectiveCompanyId, Boolean(effectiveCompanyId));
   const isSlaModuleEnabled =
-    companyFeaturesData?.features?.sla_rules !== false;
+    isSuperAdmin ||
+    Boolean(
+      companyFeaturesData?.modules?.sla_penalty ??
+        companyFeaturesData?.features?.sla_rules,
+    );
 
   const { data: facilityRes } = useFacilityCompanies(effectiveCompanyId);
   const facilityCompanies = facilityRes?.data || [];
@@ -268,16 +279,33 @@ export default function SlaBillingPage() {
     }
   };
 
-  if (!featuresLoading && companyFeaturesData && !isSlaModuleEnabled) {
+  if (user && !hasPenaltyViewPermission) {
+    return (
+      <div className="p-8 max-w-3xl mx-auto">
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center space-y-3 shadow-sm">
+          <Lock className="h-10 w-10 text-rose-400 mx-auto" />
+          <h1 className="text-lg font-semibold text-slate-900">
+            Access Restricted
+          </h1>
+          <p className="text-sm text-slate-500">
+            You do not have permission (<code>sla_penalty.view</code>) to view
+            the SLA Penalty &amp; Billing module.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isSuperAdmin && !featuresLoading && companyFeaturesData && !isSlaModuleEnabled) {
     return (
       <div className="p-8 max-w-3xl mx-auto">
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center space-y-3 shadow-sm">
           <Lock className="h-10 w-10 text-slate-400 mx-auto" />
           <h1 className="text-lg font-semibold text-slate-900">
-            Facility SLA Billing Module Disabled
+            SLA Penalty Module Disabled
           </h1>
           <p className="text-sm text-slate-500">
-            The SLA Rules &amp; Facility Billing module is not enabled for this
+            The SLA Penalty &amp; Facility Billing module is not enabled for this
             organization. Contact your Super Admin to enable it.
           </p>
         </div>
@@ -286,8 +314,23 @@ export default function SlaBillingPage() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+      <div className="px-6 pt-2 pb-6 md:-mt-2 max-w-7xl mx-auto space-y-5">
       <Toaster position="top-right" />
+
+      {isSuperAdmin && !featuresLoading && companyFeaturesData && !isSlaModuleEnabled && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800 flex items-center justify-between gap-3">
+          <span>
+            Note: <strong>SLA Penalty</strong> is currently turned OFF for this organization in Feature Management (visible to Super Admin only).
+          </span>
+          <Link
+            href="/feature-management"
+            className="underline font-semibold whitespace-nowrap hover:text-amber-900"
+          >
+            Open Feature Management
+          </Link>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -295,25 +338,17 @@ export default function SlaBillingPage() {
           <div className="flex items-center gap-2">
             <Receipt className="h-6 w-6 text-indigo-600" />
             <h1 className="text-2xl font-bold text-slate-900">
-              Facility SLA Billing & Shadow Bill
+              Facility SLA &amp; Penalty Billing
             </h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Dual-pillar contractor payout engine: Average AI Hygiene Score + Cleaning Frequency with Exclusion Calendar &amp; Dispute Resolution
+            Track washroom hygiene scores, cleaning frequency deductions, and contractor penalty bills.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {isAdmin && (
             <>
-              <Link
-                href={`/userMapping?companyId=${effectiveCompanyId}`}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <MapPin className="h-4 w-4 text-emerald-600" />
-                Map Washrooms
-              </Link>
-
               <button
                 onClick={() => setIsExclusionsOpen(true)}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -348,9 +383,10 @@ export default function SlaBillingPage() {
                 onClick={handleFinalize}
                 disabled={finalizeBillMutation.isPending || !effectiveCompanyId}
                 className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-sm font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                title="Lock this period's deductions and issue the official penalty bill to the facility contractor"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Finalize Snapshot
+                Issue Penalty Bill
               </button>
             </>
           )}
@@ -361,12 +397,12 @@ export default function SlaBillingPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             <FileDown className="h-4 w-4" />
-            {isExporting ? "Generating..." : "Export Shadow Bill PDF"}
+            {isExporting ? "Generating..." : "Export Penalty Bill PDF"}
           </button>
         </div>
       </div>
 
-      {/* Tabs: Live Shadow Bill vs Finalized Bills & Disputes */}
+      {/* Tabs: Live Penalty Preview vs Finalized Bills & Disputes */}
       <div className="flex items-center gap-2 border-b border-slate-200">
         <button
           type="button"
@@ -377,7 +413,7 @@ export default function SlaBillingPage() {
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
-          Live Shadow Bill
+          Live Penalty Preview
         </button>
         <button
           type="button"
@@ -418,25 +454,7 @@ export default function SlaBillingPage() {
         <>
 
       {/* Filters Bar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        {isSuperAdmin && (
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              Organization
-            </label>
-            <select
-              value={effectiveCompanyId}
-              onChange={(e) => setSelectedCompanyId(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
 
         {isAdmin && (
           <div>
@@ -503,8 +521,8 @@ export default function SlaBillingPage() {
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
           >
             <option value="contract">Contract Default</option>
-            <option value="shadow">Shadow Mode (₹100 / Washroom)</option>
-            <option value="budget">Calibrated Contract Budget</option>
+            <option value="shadow">Test Mode (₹100 / Washroom)</option>
+            <option value="budget">Actual Contract Budget</option>
           </select>
         </div>
       </div>
@@ -517,11 +535,11 @@ export default function SlaBillingPage() {
               Active Rules:
             </span>
             <span className="text-xs font-semibold text-slate-800 bg-white px-2.5 py-0.5 rounded-md border border-indigo-200">
-              {activeContract?.name || "Default Virtual Shadow Rules"}
+              {activeContract?.name || "Default Penalty Rules"}
             </span>
             {activeContract?.is_shadow_mode || !activeContract ? (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
-                Shadow Mode
+                Test Mode (₹100/washroom)
               </span>
             ) : (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
@@ -531,7 +549,7 @@ export default function SlaBillingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="font-medium text-slate-700">Score Bands:</span>
+            <span className="font-medium text-slate-700">Score Payouts:</span>
             {activeScoreBands.map((b, idx) => (
               <span
                 key={idx}
@@ -541,9 +559,9 @@ export default function SlaBillingPage() {
               </span>
             ))}
             <span className="text-slate-400">|</span>
-            <span className="font-medium text-slate-700">Frequency:</span>
+            <span className="font-medium text-slate-700">Cleaning Days:</span>
             <span>
-              &ge;{activeFreqBands.fullMinPct}%: 0% &bull; &ge;{activeFreqBands.minorMinPct}%: -{activeFreqBands.minorDeductionPct}% &bull; &ge;{activeFreqBands.moderateMinPct}%: -{activeFreqBands.moderateDeductionPct}% &bull; &lt;{activeFreqBands.proRataCutoffPct}%: Pro-Rata
+              &ge;{activeFreqBands.fullMinPct}%: 0% &bull; &ge;{activeFreqBands.minorMinPct}%: -{activeFreqBands.minorDeductionPct}% &bull; &ge;{activeFreqBands.moderateMinPct}%: -{activeFreqBands.moderateDeductionPct}% &bull; &lt;{activeFreqBands.proRataCutoffPct}%: Paid by Days
             </span>
           </div>
         </div>
@@ -607,6 +625,7 @@ export default function SlaBillingPage() {
         onDeleteExclusion={handleDeleteExclusion}
         isSaving={createExclusionMutation.isPending}
       />
+      </div>
     </div>
   );
 }

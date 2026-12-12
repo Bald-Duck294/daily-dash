@@ -5,7 +5,7 @@ import { X, Sliders, Save, Scale, Plus, Trash2, RotateCcw } from "lucide-react";
 
 const MODES = [
   { value: "PER_WASHROOM", label: "Per Washroom (Equal Split)" },
-  { value: "PER_SEAT_FIXTURE", label: "Per WC / Urinal / Basin" },
+  { value: "PER_SEAT_FIXTURE", label: "Per WC / Seat" },
   { value: "PER_SQFT", label: "Per Sq. Ft / Sq. Metre" },
   { value: "PER_BLOCK", label: "Per Block / Zone" },
   { value: "LUMP_SUM", label: "Facility Lump Sum" },
@@ -78,6 +78,12 @@ export default function BudgetCalibrationDrawer({
   const [allocationMode, setAllocationMode] = useState(
     contract?.allocation_mode || "PER_WASHROOM",
   );
+  const [budgetInputMode, setBudgetInputMode] = useState(() => {
+    const hasManual = (contract?.budget_allocations || []).some(
+      (a) => a.manual_budget !== null && a.manual_budget !== undefined,
+    );
+    return hasManual ? "manual" : "auto";
+  });
   const [totalBudget, setTotalBudget] = useState(
     contract?.total_monthly_budget !== undefined
       ? String(contract.total_monthly_budget)
@@ -231,13 +237,43 @@ export default function BudgetCalibrationDrawer({
     setRequireCompletedForScore(true);
   };
 
+  const manualStats = lineItems.reduce(
+    (acc, item) => {
+      const raw = overrides[item.location_id]?.manual_budget;
+      if (raw !== "" && raw !== null && raw !== undefined && !isNaN(Number(raw))) {
+        acc.count += 1;
+        acc.sum += Number(raw);
+      }
+      return acc;
+    },
+    { count: 0, sum: 0 },
+  );
+
+  const effectiveTotalBudget =
+    budgetInputMode === "manual" ? manualStats.sum : Number(totalBudget || 0);
+
+  const autoPerWashroomEstimate =
+    lineItems.length > 0 ? effectiveTotalBudget / lineItems.length : 0;
+
+  const handleClearManualBudgets = () => {
+    setOverrides((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((locId) => {
+        next[locId] = { ...next[locId], manual_budget: "" };
+      });
+      return next;
+    });
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const overrideList = Object.entries(overrides).map(
       ([location_id, vals]) => ({
         location_id,
         manual_budget:
-          vals.manual_budget === "" ? null : Number(vals.manual_budget),
+          budgetInputMode === "auto" || vals.manual_budget === ""
+            ? null
+            : Number(vals.manual_budget),
         seat_count: Number(vals.seat_count || 1),
         urinal_count: Number(vals.urinal_count || 0),
         area_sqft: vals.area_sqft === "" ? null : Number(vals.area_sqft),
@@ -279,7 +315,7 @@ export default function BudgetCalibrationDrawer({
       facility_company_id: facilityCompanyId || null,
       name,
       allocation_mode: allocationMode,
-      total_monthly_budget: Number(totalBudget || 0),
+      total_monthly_budget: effectiveTotalBudget,
       is_shadow_mode: isShadowMode,
       cap_at_100_percent: capAt100,
       require_completed_for_score: requireCompletedForScore,
@@ -387,60 +423,150 @@ export default function BudgetCalibrationDrawer({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Total Monthly Facility Budget (₹)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Total Monthly Facility Budget (₹)
+                    </label>
+                    <span className="text-[11px] font-medium text-indigo-600">
+                      {budgetInputMode === "manual"
+                        ? "Auto-summed from washrooms"
+                        : "Split across washrooms"}
+                    </span>
+                  </div>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
-                    disabled={isShadowMode}
-                    value={totalBudget}
+                    disabled={isShadowMode || budgetInputMode === "manual"}
+                    value={
+                      budgetInputMode === "manual"
+                        ? manualStats.sum.toFixed(2)
+                        : totalBudget
+                    }
+                    onKeyDown={(e) => {
+                      if (["e", "E", "+", "-"].includes(e.key)) e.preventDefault();
+                    }}
                     onChange={(e) => setTotalBudget(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-700 font-semibold"
                   />
+
+                  <div className="mt-2 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBudgetInputMode("auto")}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        budgetInputMode === "auto"
+                          ? "bg-white text-indigo-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Auto-Split Total
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBudgetInputMode("manual")}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        budgetInputMode === "manual"
+                          ? "bg-white text-indigo-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Per-Washroom Manual
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-col justify-end gap-2 pb-1">
-                  <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <div className="flex flex-col justify-end gap-2.5 pb-1">
+                  <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isShadowMode}
                       onChange={(e) => setIsShadowMode(e.target.checked)}
-                      className="rounded border-slate-300 text-indigo-600"
+                      className="mt-0.5 rounded border-slate-300 text-indigo-600"
                     />
-                    Normalized Shadow Mode (₹100 / washroom)
+                    <span>
+                      <span className="font-medium text-slate-800">
+                        Test Mode (₹100 / washroom)
+                      </span>
+                      <span className="block text-[11px] text-slate-500">
+                        Simulate penalties using ₹100 per washroom instead of real contract budget
+                      </span>
+                    </span>
                   </label>
-                  <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <label className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={capAt100}
                       onChange={(e) => setCapAt100(e.target.checked)}
-                      className="rounded border-slate-300 text-indigo-600"
+                      className="mt-0.5 rounded border-slate-300 text-indigo-600"
                     />
-                    Cap max payout at 100% (no &gt;100% bonus)
+                    <span>
+                      <span className="font-medium text-slate-800">
+                        No Extra Bonus (Max 100% Payout)
+                      </span>
+                      <span className="block text-[11px] text-slate-500">
+                        Payout stays capped at 100% even for high hygiene scores
+                      </span>
+                    </span>
                   </label>
                 </div>
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-slate-900 mb-2">
-                  Washroom Weights &amp; Manual Overrides ({lineItems.length})
-                </h3>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Washroom Budgets &amp; Weights ({lineItems.length})
+                  </h3>
+                  {budgetInputMode === "manual" ? (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-semibold">
+                        Entered: {manualStats.count}/{lineItems.length} • Total: ₹
+                        {manualStats.sum.toLocaleString("en-IN", {
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                      {manualStats.count > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleClearManualBudgets}
+                          className="text-rose-600 hover:underline font-medium"
+                        >
+                          Clear All
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-xs px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 font-medium">
+                      Total ₹
+                      {effectiveTotalBudget.toLocaleString("en-IN", {
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      will auto-split across {lineItems.length} washrooms
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500 mb-3">
-                  Leave Manual Budget blank to auto-split by the selected
-                  granularity, or enter custom amounts to calibrate
-                  proportionally against the total budget.
+                  {budgetInputMode === "manual"
+                    ? "Enter each washroom's monthly amount below. Total Monthly Budget updates automatically from your entries."
+                    : "Only Total Monthly Budget is used in Auto-Split mode. Switch to Per-Washroom Manual above to enter individual amounts."}
                 </p>
                 <div className="border border-slate-200 rounded-lg overflow-hidden">
                   <table className="w-full text-xs">
                     <thead className="bg-slate-50 text-slate-600">
                       <tr>
                         <th className="text-left px-3 py-2">Washroom</th>
-                        <th className="text-right px-2 py-2">Seats</th>
-                        <th className="text-right px-2 py-2">Urinals</th>
-                        <th className="text-right px-2 py-2">Area (sqft)</th>
-                        <th className="text-right px-3 py-2">Manual (₹)</th>
+                        {allocationMode === "PER_SEAT_FIXTURE" && (
+                          <th className="text-right px-2 py-2">WC / Seats</th>
+                        )}
+                        {allocationMode === "PER_SQFT" && (
+                          <th className="text-right px-2 py-2">Area (sqft)</th>
+                        )}
+                        {allocationMode === "PER_BLOCK" && (
+                          <th className="text-left px-2 py-2">Zone / Block</th>
+                        )}
+                        <th className="text-right px-3 py-2">
+                          {budgetInputMode === "manual" ? "Manual (₹)" : "Auto Split (₹)"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -451,67 +577,78 @@ export default function BudgetCalibrationDrawer({
                             <td className="px-3 py-2 font-medium text-slate-800">
                               {item.location_name}
                             </td>
-                            <td className="px-2 py-1.5 text-right">
-                              <input
-                                type="number"
-                                min="0"
-                                value={ov.seat_count ?? 1}
-                                onChange={(e) =>
-                                  updateLoc(
-                                    item.location_id,
-                                    "seat_count",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-14 rounded border border-slate-300 px-1.5 py-1 text-right"
-                              />
-                            </td>
-                            <td className="px-2 py-1.5 text-right">
-                              <input
-                                type="number"
-                                min="0"
-                                value={ov.urinal_count ?? 0}
-                                onChange={(e) =>
-                                  updateLoc(
-                                    item.location_id,
-                                    "urinal_count",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-14 rounded border border-slate-300 px-1.5 py-1 text-right"
-                              />
-                            </td>
-                            <td className="px-2 py-1.5 text-right">
-                              <input
-                                type="number"
-                                min="0"
-                                placeholder="-"
-                                value={ov.area_sqft ?? ""}
-                                onChange={(e) =>
-                                  updateLoc(
-                                    item.location_id,
-                                    "area_sqft",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-16 rounded border border-slate-300 px-1.5 py-1 text-right"
-                              />
-                            </td>
+                            {allocationMode === "PER_SEAT_FIXTURE" && (
+                              <td className="px-2 py-1.5 text-right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={ov.seat_count ?? 1}
+                                  onChange={(e) =>
+                                    updateLoc(
+                                      item.location_id,
+                                      "seat_count",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-16 rounded border border-slate-300 px-1.5 py-1 text-right"
+                                />
+                              </td>
+                            )}
+                            {allocationMode === "PER_SQFT" && (
+                              <td className="px-2 py-1.5 text-right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  placeholder="-"
+                                  value={ov.area_sqft ?? ""}
+                                  onChange={(e) =>
+                                    updateLoc(
+                                      item.location_id,
+                                      "area_sqft",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-16 rounded border border-slate-300 px-1.5 py-1 text-right"
+                                />
+                              </td>
+                            )}
+                            {allocationMode === "PER_BLOCK" && (
+                              <td className="px-2 py-1.5 text-slate-500">
+                                {item.zone_name || item.location_type || "—"}
+                              </td>
+                            )}
                             <td className="px-3 py-1.5 text-right">
-                              <input
-                                type="number"
-                                min="0"
-                                placeholder="Auto"
-                                value={ov.manual_budget ?? ""}
-                                onChange={(e) =>
-                                  updateLoc(
-                                    item.location_id,
-                                    "manual_budget",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-20 rounded border border-slate-300 px-2 py-1 text-right"
-                              />
+                              {budgetInputMode === "manual" ? (
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  placeholder="0"
+                                  value={ov.manual_budget ?? ""}
+                                  onKeyDown={(e) => {
+                                    if (["e", "E", "+", "-"].includes(e.key)) {
+                                      e.preventDefault();
+                                    }
+                                  }}
+                                  onChange={(e) =>
+                                    updateLoc(
+                                      item.location_id,
+                                      "manual_budget",
+                                      e.target.value,
+                                    )
+                                  }
+                                  className="w-24 rounded border border-slate-300 px-2 py-1 text-right"
+                                />
+                              ) : (
+                                <span className="inline-block px-2 py-1 rounded bg-slate-50 text-slate-600 font-medium">
+                                  {isShadowMode
+                                    ? "₹100.00"
+                                    : allocationMode === "PER_WASHROOM" ||
+                                        allocationMode === "LUMP_SUM"
+                                      ? `₹${autoPerWashroomEstimate.toFixed(2)}`
+                                      : "Weighted Auto"}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         );
@@ -616,7 +753,7 @@ export default function BudgetCalibrationDrawer({
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Score Band
+                    Add Score Tier
                   </button>
                 </div>
               </div>
@@ -625,18 +762,18 @@ export default function BudgetCalibrationDrawer({
               <div className="space-y-3 pt-2 border-t border-slate-200">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Pillar 2: Cleaning Frequency Compliance Rules
+                    Pillar 2: Cleaning Frequency &amp; Missed-Day Rules
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Controls deductions when cleaned days fall below required
-                    active days (0 days = 0% STOPPED).
+                    Controls pay deductions when washrooms are cleaned on fewer
+                    days than required (0 days cleaned = ₹0 payout).
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Full Compliance Min (%) — 0% Deduction
+                      Full Pay Min (%) — No Deduction
                     </label>
                     <input
                       type="number"
@@ -652,7 +789,7 @@ export default function BudgetCalibrationDrawer({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Pro-Rata Cutoff (%) — Below triggers Pro-Rata
+                      Pay-Per-Day Cutoff (%) — Below this, pay only for days cleaned
                     </label>
                     <input
                       type="number"
@@ -668,7 +805,7 @@ export default function BudgetCalibrationDrawer({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Minor Missed Min (%)
+                      Minor Miss Min (%) — Small Deduction
                     </label>
                     <input
                       type="number"
@@ -700,7 +837,7 @@ export default function BudgetCalibrationDrawer({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Moderate Missed Min (%)
+                      Moderate Miss Min (%) — Medium Deduction
                     </label>
                     <input
                       type="number"

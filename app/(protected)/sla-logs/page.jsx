@@ -176,8 +176,9 @@ export default function SlaLogsPage() {
   const userPermissions = user?.role?.permissions || [];
   const hasSlaPermission =
     isSuperAdmin ||
-    userPermissions.includes("sla_management.view") ||
-    Number(user?.role_id) === 2;
+    Number(user?.role_id) === 2 ||
+    userPermissions.includes("sla_escalation.view") ||
+    userPermissions.includes("sla_management.view");
 
   // Query company master SLA status
   const { data: companySlaData, isLoading: isLoadingSlaConfig } = useCompanySlaConfig(
@@ -352,7 +353,7 @@ export default function SlaLogsPage() {
   }
 
   return (
-    <div className="flex-1 w-full min-h-[calc(100vh-4rem)] bg-[var(--background)] text-[var(--foreground)] p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="flex-1 w-full min-h-[calc(100vh-4rem)] bg-gradient-to-br from-emerald-50/40 via-slate-50 to-sky-50/50 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 text-[var(--foreground)] p-4 sm:p-6 lg:p-8 space-y-6">
       {/* ===== COMPACT HEADER & VIEW TOGGLE ===== */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--border)]">
         <div>

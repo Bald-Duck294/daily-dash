@@ -30,7 +30,7 @@ export default function BillingKpiCards({ kpis }) {
     {
       label: "Cleaning Stopped",
       value: `${kpis.stoppedCount} / ${kpis.totalWashroomsCount}`,
-      sub: `${kpis.proRataCount} washroom(s) in <50% pro-rata`,
+      sub: `${kpis.proRataCount} washroom(s) paid by days cleaned (<50%)`,
       icon: AlertOctagon,
       accent: "text-amber-700 bg-amber-50 border-amber-200",
     },

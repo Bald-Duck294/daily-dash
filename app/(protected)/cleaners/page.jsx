@@ -6,7 +6,7 @@ import { useRequirePermission } from "@/shared/hooks/useRequirePermission";
 import { MODULES } from "@/shared/constants/permissions";
 import SlaCleanerActivityList from "@/features/slaCleanerActivity/components/SlaCleanerActivityList";
 import StandardCleanerActivityList from "./components/StandardCleanerActivityList";
-import Loader from "@/components/ui/Loader";
+import CleanersActivitySkeleton from "./components/CleanersActivitySkeleton";
 
 export default function CleanerActivityPage() {
   useRequirePermission(MODULES.CLEANER_REVIEWS);
@@ -23,7 +23,7 @@ export default function CleanerActivityPage() {
 
   // While determining SLA status, display loading state to prevent flash of wrong activity UI
   if (isSlaLoading) {
-    return <Loader label="Loading Cleaner Activity..." />;
+    return <CleanersActivitySkeleton />;
   }
 
   // If organization has SLA enabled, show the SLA Cleaner Activity view

@@ -16,16 +16,24 @@ const RULE_BADGE = {
   STOPPED: "bg-orange-100 text-orange-800",
 };
 
+const RULE_LABEL = {
+  FULL_COMPLIANCE: "Full Pay",
+  MINOR_MISSED: "Minor Miss",
+  MODERATE_MISSED: "Moderate Miss",
+  PRO_RATA: "Paid by Days",
+  STOPPED: "Not Cleaned",
+};
+
 export default function ShadowBillTable({ lineItems = [] }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 className="text-base font-semibold text-slate-900">
-            Per-Washroom SLA Payout Statement
+            Per-Washroom Payout Breakdown
           </h3>
           <p className="text-xs text-slate-500">
-            Independent evaluation of AI Hygiene Score (Pillar 1) & Cleaning Frequency (Pillar 2)
+            Shows how Hygiene Score and Cleaning Days affect each washroom&apos;s final payout
           </p>
         </div>
       </div>
@@ -38,8 +46,8 @@ export default function ShadowBillTable({ lineItems = [] }) {
               <th className="text-right px-3 py-3">Days Cleaned</th>
               <th className="text-right px-3 py-3">Freq %</th>
               <th className="text-right px-3 py-3">Avg Score</th>
-              <th className="text-right px-3 py-3">Score Band</th>
-              <th className="text-left px-3 py-3">Freq Rule</th>
+              <th className="text-right px-3 py-3">Score Payout %</th>
+              <th className="text-left px-3 py-3">Cleaning Status</th>
               <th className="text-right px-3 py-3">Billed</th>
               <th className="text-right px-3 py-3">Payable %</th>
               <th className="text-right px-4 py-3">Net Payable</th>
@@ -86,7 +94,7 @@ export default function ShadowBillTable({ lineItems = [] }) {
                         RULE_BADGE[item.freq_rule_type] || "bg-slate-100 text-slate-700"
                       }`}
                     >
-                      {item.freq_rule_type}
+                      {RULE_LABEL[item.freq_rule_type] || item.freq_rule_type}
                     </span>
                   </td>
                   <td className="px-3 py-3 text-right text-slate-700">

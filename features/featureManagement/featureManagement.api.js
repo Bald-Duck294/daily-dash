@@ -9,6 +9,7 @@ export const FeatureManagementApi = {
       const response = await axiosInstance.get("/feature-management/companies");
       return {
         success: true,
+        catalog: response.data?.catalog || [],
         data: response.data?.data || [],
         total: response.data?.total || 0,
       };
@@ -33,6 +34,9 @@ export const FeatureManagementApi = {
       return {
         success: true,
         company_id: response.data?.company_id,
+        modules: response.data?.modules || {},
+        feature_details: response.data?.feature_details || {},
+        items: response.data?.items || [],
         features: response.data?.features || {
           cleaner_assignment: true,
           cleaning_request: false,
@@ -59,7 +63,7 @@ export const FeatureManagementApi = {
   /**
    * Super Admin only: Toggle a feature for a company (with optional threshold)
    */
-  toggleCompanyFeature: async (companyId, featureKey, isActive, threshold) => {
+  toggleCompanyFeature: async (companyId, featureKey, isActive, threshold, config) => {
     try {
       const payload = {
         company_id: companyId,
@@ -68,6 +72,9 @@ export const FeatureManagementApi = {
       };
       if (threshold !== undefined) {
         payload.threshold = threshold;
+      }
+      if (config !== undefined && typeof config === "object") {
+        payload.config = config;
       }
       const response = await axiosInstance.post("/feature-management/toggle", payload);
       return {

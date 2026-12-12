@@ -590,6 +590,21 @@ const SingleLocation = () => {
                       {assignment.cleaner_user.phone}
                     </div>
                   )}
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {(assignment.assigned_section_names?.length
+                      ? assignment.assigned_section_names
+                      : ["ALL"]
+                    ).map((secName) => (
+                      <span
+                        key={secName}
+                        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800"
+                      >
+                        {secName === "ALL"
+                          ? "All Sections"
+                          : secName.replace(/_/g, " ")}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
               <div className="text-right">

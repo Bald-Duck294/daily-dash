@@ -296,3 +296,19 @@ export const useDownloadLocationQRs = () => {
     }
   });
 };
+
+// 15. Update Location Per-Fixture QR Settings
+export const useUpdateLocationQrSettings = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, payload }) => {
+      const response = await LocationsApi.updateLocationQrSettings(id, payload);
+      if (!response.success) throw new Error(response.error || "Failed to update QR settings");
+      return response.data;
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: locationKeys.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: locationKeys.lists() });
+    },
+  });
+};

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import TreeView from "@/features/locationTypes/components/TreeView";
 import { VisualArchitectureMap } from "@/features/locationTypes/components/VisualArchitectureMap";
+import LocationTypesSkeleton from "./LocationTypesSkeleton";
 import { useCompanyId } from "@/providers/CompanyProvider";
 
 import { usePermissions } from "@/shared/hooks/usePermission";
@@ -41,6 +42,9 @@ export default function LocationTypesPage() {
   const router = useRouter();
   const { companyId } = useCompanyId();
   const { canAdd, canUpdate, canDelete } = usePermissions();
+  const canAddType = canAdd(MODULES.LOCATION_TYPES);
+  const canUpdateType = canUpdate(MODULES.LOCATION_TYPES);
+  const canDeleteType = canDelete(MODULES.LOCATION_TYPES);
 
   const [viewMode, setViewMode] = useState("map"); // Default directly to Architecture Hierarchical Map
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -233,7 +237,7 @@ export default function LocationTypesPage() {
                 </button>
               </div>
 
-              {canAdd && (
+              {canAddType && (
                 <Link
                   href={`/location-types/add${companyId ? `?companyId=${companyId}` : ""}`}
                   className="
@@ -278,9 +282,7 @@ export default function LocationTypesPage() {
               {/* The Interactive Visual Architecture Map */}
               <div className="rounded-2xl border border-border bg-slate-50/50 dark:bg-slate-900/30 shadow-sm overflow-hidden h-[calc(100vh-270px)] min-h-[520px] relative">
                 {loading ? (
-                  <div className="flex h-full items-center justify-center">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                  </div>
+                  <LocationTypesSkeleton mode="map" />
                 ) : (
                   <VisualArchitectureMap data={hierarchicalTypes} />
                 )}
@@ -325,7 +327,10 @@ export default function LocationTypesPage() {
                     </thead>
 
                     <tbody>
-                      {filteredTypes.map((type) => (
+                      {loading ? (
+                        <LocationTypesSkeleton mode="table" />
+                      ) : (
+                        filteredTypes.map((type) => (
                         <tr
                           key={type.id}
                           className="border-t border-border/50 hover:bg-muted/30"
@@ -370,7 +375,7 @@ export default function LocationTypesPage() {
 
                           <td className="px-6 py-4 text-center">
                             <div className="flex justify-center gap-3">
-                              {canUpdate && (
+                              {canUpdateType && (
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -388,7 +393,7 @@ export default function LocationTypesPage() {
                                 </button>
                               )}
 
-                              {canDelete && (
+                              {canDeleteType && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteClick(type)}
@@ -400,7 +405,8 @@ export default function LocationTypesPage() {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -445,7 +451,7 @@ export default function LocationTypesPage() {
                       </div>
 
                       <div className="flex gap-3 pt-2">
-                        {canUpdate && (
+                        {canUpdateType && (
                           <button
                             onClick={() =>
                               router.push(
@@ -460,7 +466,7 @@ export default function LocationTypesPage() {
                           </button>
                         )}
 
-                        {canDelete && (
+                        {canDeleteType && (
                           <button
                             onClick={() => handleDeleteClick(type)}
                             className="flex-1 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"

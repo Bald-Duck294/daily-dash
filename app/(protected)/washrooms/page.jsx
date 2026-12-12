@@ -1565,6 +1565,7 @@ import Loader from "@/components/ui/Loader";
 import toast, { Toaster } from "react-hot-toast";
 import LocationActionsMenu from "./components/LocationActionsMenu";
 import QRDownloadOptionsModal from "./components/QRDownloadOptionsModal";
+import WashroomsSkeleton from "./components/WashroomsSkeleton";
 import { useSelector } from "react-redux";
 import { useCompanyId } from "@/providers/CompanyProvider";
 import { usePermissions } from "@/shared/hooks/usePermission";
@@ -1750,6 +1751,22 @@ function WashroomsPage() {
 
   // Combine loading state
   const loading = loadingLocations;
+
+  const kpiSummary = useMemo(() => {
+    const total = rawList.length;
+    const cleanedToday = rawList.filter(
+      (item) => Boolean(item.is_cleaned_today || item.currentScore),
+    ).length;
+    const notCleaned = rawList.filter(
+      (item) => !item.is_cleaned_today && !item.currentScore,
+    ).length;
+    const unassigned = rawList.filter(
+      (item) =>
+        !item.cleaner_assignments || item.cleaner_assignments.length === 0,
+    ).length;
+
+    return { total, cleanedToday, notCleaned, unassigned };
+  }, [rawList]);
 
   // --- Filtering & Sorting Logic (Instant via useMemo) ---
   const filteredList = useMemo(() => {
@@ -2350,15 +2367,7 @@ function WashroomsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-screen px-4">
-        <Loader
-          size="large"
-          color="var(--washroom-primary)"
-          message="Loading washrooms..."
-        />
-      </div>
-    );
+    return <WashroomsSkeleton viewMode={viewMode} />;
   }
 
   return (
@@ -2366,7 +2375,7 @@ function WashroomsPage() {
       <Toaster position="top-right" />
 
       {/* Main Container */}
-      <div className="min-h-screen p-6 font-sans">
+      <div className="min-h-screen p-6 font-sans bg-gradient-to-br from-slate-50 via-white to-blue-50/30 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
         <div className="max-w-[1600px] mx-auto w-full">
           {/* Header Card */}
           <div
@@ -2457,6 +2466,144 @@ function WashroomsPage() {
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Quick Summary KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setAssignmentFilter("");
+                setCleaningFilter("");
+                setPage(1);
+              }}
+              className="text-left rounded-xl px-4 py-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+              style={{
+                background: "var(--washroom-surface)",
+                border: "1px solid var(--washroom-border)",
+                boxShadow: "var(--washroom-shadow)",
+              }}
+            >
+              <p
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--washroom-subtitle)" }}
+              >
+                Total Washrooms
+              </p>
+              <p
+                className="text-2xl font-black mt-1"
+                style={{ color: "var(--washroom-title)" }}
+              >
+                {kpiSummary.total}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCleaningFilter("");
+                setAssignmentFilter("");
+                setPage(1);
+              }}
+              className="text-left rounded-xl px-4 py-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+              style={{
+                background: "var(--washroom-surface)",
+                border: "1px solid var(--washroom-border)",
+                boxShadow: "var(--washroom-shadow)",
+              }}
+            >
+              <p
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--washroom-subtitle)" }}
+              >
+                Cleaned Today
+              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                  {kpiSummary.cleanedToday}
+                </p>
+                <span
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--washroom-subtitle)" }}
+                >
+                  / {kpiSummary.total}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCleaningFilter((prev) =>
+                  prev === "not_cleaned" ? "" : "not_cleaned",
+                );
+                setPage(1);
+              }}
+              className="text-left rounded-xl px-4 py-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+              style={{
+                background: "var(--washroom-surface)",
+                border:
+                  cleaningFilter === "not_cleaned"
+                    ? "1px solid #f59e0b"
+                    : "1px solid var(--washroom-border)",
+                boxShadow: "var(--washroom-shadow)",
+              }}
+            >
+              <p
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--washroom-subtitle)" }}
+              >
+                Not Cleaned Today
+              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+                  {kpiSummary.notCleaned}
+                </p>
+                <span
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--washroom-subtitle)" }}
+                >
+                  {cleaningFilter === "not_cleaned" ? "Filtered" : "Click to filter"}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAssignmentFilter((prev) =>
+                  prev === "unassigned" ? "" : "unassigned",
+                );
+                setPage(1);
+              }}
+              className="text-left rounded-xl px-4 py-3 transition-all hover:-translate-y-0.5 cursor-pointer"
+              style={{
+                background: "var(--washroom-surface)",
+                border:
+                  assignmentFilter === "unassigned"
+                    ? "1px solid #ef4444"
+                    : "1px solid var(--washroom-border)",
+                boxShadow: "var(--washroom-shadow)",
+              }}
+            >
+              <p
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--washroom-subtitle)" }}
+              >
+                Unassigned
+              </p>
+              <div className="flex items-baseline gap-2 mt-1">
+                <p className="text-2xl font-black text-rose-600 dark:text-rose-400">
+                  {kpiSummary.unassigned}
+                </p>
+                <span
+                  className="text-[11px] font-medium"
+                  style={{ color: "var(--washroom-subtitle)" }}
+                >
+                  {assignmentFilter === "unassigned" ? "Filtered" : "Need cleaner"}
+                </span>
+              </div>
+            </button>
           </div>
 
           {/* Filters Card */}
@@ -3543,6 +3690,7 @@ function WashroomsPage() {
         isOpen={!!qrDownloadLoc}
         onClose={() => setQrDownloadLoc(null)}
         location={qrDownloadLoc}
+        canEdit={canEditLocation}
       />
     </>
   );

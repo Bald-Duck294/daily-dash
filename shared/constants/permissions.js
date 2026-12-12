@@ -12,6 +12,9 @@ export const MODULES = {
   SCORE_MANAGEMENT: "score_management",
   ROLE_MANAGEMENT: "role_management",
   SLA_MANAGEMENT: "sla_management",
+  SLA_THRESHOLD: "sla_threshold",
+  SLA_ESCALATION: "sla_escalation",
+  SLA_PENALTY: "sla_penalty",
 };
 
 export const ACTIONS = {
@@ -79,8 +82,53 @@ export const MODULE_CONFIG = [
     description: "Manage roles and permissions",
   },
   {
-    key: MODULES.SLA_MANAGEMENT,
-    label: "SLA Management",
-    description: "Configure and monitor SLA thresholds, escalations, and incident logs",
+    key: MODULES.SLA_THRESHOLD,
+    label: "Threshold Configuration",
+    description: "Configure company & washroom SLA thresholds (Admin / Super Admin only)",
+    permissions: [
+      "sla_threshold.view",
+      "sla_threshold.add",
+      "sla_threshold.update",
+      "sla_threshold.delete",
+    ],
+  },
+  {
+    key: MODULES.SLA_ESCALATION,
+    label: "Escalation Logs",
+    description: "View and monitor SLA escalation incidents and audit logs",
+    permissions: [
+      "sla_escalation.view",
+      "sla_escalation.add",
+      "sla_escalation.update",
+      "sla_escalation.delete",
+    ],
+  },
+  {
+    key: MODULES.SLA_PENALTY,
+    label: "SLA Penalty",
+    description: "Manage facility SLA billing, shadow bills, and penalty disputes",
+    permissions: [
+      "sla_penalty.view",
+      "sla_penalty.add",
+      "sla_penalty.update",
+      "sla_penalty.delete",
+    ],
   },
 ];
+
+export const normalizeRoleModules = (rawModules = [], { includeThreshold = true } = {}) => {
+  const slaModules = MODULE_CONFIG.filter((m) =>
+    [MODULES.SLA_THRESHOLD, MODULES.SLA_ESCALATION, MODULES.SLA_PENALTY].includes(m.key),
+  );
+  const withoutLegacySla = (rawModules || []).filter(
+    (m) =>
+      m.key !== MODULES.SLA_MANAGEMENT &&
+      m.key !== MODULES.SLA_THRESHOLD &&
+      m.key !== MODULES.SLA_ESCALATION &&
+      m.key !== MODULES.SLA_PENALTY,
+  );
+  const combined = [...withoutLegacySla, ...slaModules];
+  return includeThreshold
+    ? combined
+    : combined.filter((m) => m.key !== MODULES.SLA_THRESHOLD);
+};

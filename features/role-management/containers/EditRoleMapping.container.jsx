@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
 
 import { usePermissions } from "@/shared/hooks/usePermission";
-import { MODULES } from "@/shared/constants/permissions";
+import { MODULES, normalizeRoleModules } from "@/shared/constants/permissions";
 import RolesApi from "@/features/roles/api/roles.api";
 
 import RoleForm from "@/features/role-management/components/RoleForm";
@@ -64,7 +64,11 @@ export default function EditRoleMappingContainer() {
       });
 
       if (permRes.success) {
-        setModules(permRes.data.modules);
+        setModules(
+          normalizeRoleModules(permRes.data.modules, {
+            includeThreshold: true,
+          }),
+        );
       }
     } catch {
       toast.error("Failed to load role");

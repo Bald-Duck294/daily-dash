@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { Loader2 } from "lucide-react";
 
 import { usePermissions } from "@/shared/hooks/usePermission";
-import { MODULES } from "@/shared/constants/permissions";
+import { MODULES, normalizeRoleModules } from "@/shared/constants/permissions";
 import RolesApi from "@/features/roles/api/roles.api";
 import RoleForm from "@/features/role-management/components/RoleForm";
 import RolePermissions from "@/features/role-management/components/RolePermissions";
@@ -39,8 +39,11 @@ export default function AddRoleMappingContainer() {
   const fetchPermissions = async () => {
     try {
       const res = await RolesApi.getAvailablePermissions();
-      if (res.success) setModules(res.data.modules);
-      else toast.error("Failed to load permissions");
+      if (res.success) {
+        setModules(
+          normalizeRoleModules(res.data.modules, { includeThreshold: true }),
+        );
+      } else toast.error("Failed to load permissions");
     } finally {
       setLoading(false);
     }

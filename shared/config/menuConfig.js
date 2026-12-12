@@ -159,57 +159,6 @@ export function getSuperadminMainMenu() {
     },
   ];
 }
-/* ---------------- SUPERADMIN (INSIDE COMPANY) ---------------- */
-// export function getSuperadminCompanyMenu(companyId) {
-//   return [
-//     {
-//       key: "dashboard",
-//       label: "Dashboard",
-//       simpleLabel: "Dashboard",
-//       icon: LayoutDashboard,
-//       href: `/clientDashboard/${companyId}`,
-//       hasDropdown: false,
-//       requiredPermission: "dashboard.view",
-//     },
-//     {
-//       key: "management",
-//       label: "Management",
-//       icon: Users,
-//       hasDropdown: true,
-//       requiredPermission: "users.view",
-//       children: [
-//         {
-//           label: "Users",
-//           href: `/companies/${companyId}/users`,
-//           requiredPermission: "users.view",
-//         },
-//         {
-//           label: "Admins",
-//           href: `/companies/${companyId}/admins`,
-//           requiredPermission: "admins.view",
-//         },
-//       ],
-//     },
-//     {
-//       key: "assignments",
-//       label: "Assignments",
-//       simpleLabel: "Assignments",
-//       icon: ClipboardList,
-//       href: `/companies/${companyId}/assignments`,
-//       hasDropdown: false,
-//       requiredPermission: "assignments.view",
-//     },
-//     {
-//       key: "settings",
-//       label: "Settings",
-//       simpleLabel: "Settings",
-//       icon: Settings,
-//       href: `/companies/${companyId}/settings`,
-//       hasDropdown: false,
-//       requiredPermission: "settings.view",
-//     },
-//   ];
-// }
 
 export function getSuperadminCompanyMenu(
   companyId,
@@ -616,7 +565,7 @@ export const getFullCompanyMenuTemplate = (
     icon: ShieldCheck,
     label: "Threshold & Escalation",
     simpleLabel: "Threshold & Escalation",
-    requiredPermission: "sla_management.view",
+    requiredPermission: ["sla_threshold.view", "sla_escalation.view"],
     key: "sla-management",
     hasDropdown: true,
     children: [
@@ -624,14 +573,14 @@ export const getFullCompanyMenuTemplate = (
         icon: Cog,
         label: "Threshold Configuration",
         simpleLabel: "Threshold Configuration",
-        requiredPermission: "sla_management.view",
+        requiredPermission: "sla_threshold.view",
         href: `/sla-management?companyId=${companyId}`,
       },
       {
         icon: List,
         label: "Escalation Logs",
         simpleLabel: "Escalation Logs",
-        requiredPermission: "sla_management.view",
+        requiredPermission: "sla_escalation.view",
         href: `/sla-logs?companyId=${companyId}`,
       },
     ],
@@ -640,7 +589,7 @@ export const getFullCompanyMenuTemplate = (
     icon: Scale,
     label: "SLA Penalty",
     simpleLabel: "SLA Penalty",
-    requiredPermission: ["sla_management.view", "cleaner_reviews.view", "cleaner_reviews.manage"],
+    requiredPermission: "sla_penalty.view",
     key: "sla-rules",
     href: `/sla-billing?companyId=${companyId}`,
     hasDropdown: false,
