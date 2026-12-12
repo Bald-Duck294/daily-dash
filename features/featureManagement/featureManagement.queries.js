@@ -20,13 +20,40 @@ export const useCompaniesFeatures = (enabled = true) => {
   });
 };
 
+const FEATURE_SESSION_PREFIX = "saafai_company_features_";
+
+const readSessionFeatures = (companyId) => {
+  if (typeof window === "undefined" || !companyId) return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(`${FEATURE_SESSION_PREFIX}${companyId}`);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const writeSessionFeatures = (companyId, data) => {
+  if (typeof window === "undefined" || !companyId || !data) return;
+  try {
+    window.sessionStorage.setItem(`${FEATURE_SESSION_PREFIX}${companyId}`, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors
+  }
+};
+
 /**
  * Fetch feature configuration for a single company
  */
 export const useCompanyFeatures = (companyId, enabled = true) => {
   return useQuery({
     queryKey: FEATURE_MANAGEMENT_KEYS.company(companyId),
-    queryFn: () => FeatureManagementApi.getCompanyFeatures(companyId),
+    queryFn: async () => {
+      const data = await FeatureManagementApi.getCompanyFeatures(companyId);
+      writeSessionFeatures(companyId, data);
+      return data;
+    },
+    initialData: () => readSessionFeatures(companyId),
+    initialDataUpdatedAt: 0,
     enabled: Boolean(enabled && companyId),
     staleTime: 1000 * 60 * 5, // 5 mins
   });
