@@ -17,8 +17,16 @@ import NotCleanedWashroomsTable from "./tables/NotCleanedWashroomsTable";
 import SlaThresholdBreachTable from "./tables/SlaThresholdBreachTable";
 import { exportToPDF, exportToExcel, printReportPDF, preloadPdfLogo } from "./ExportUtils";
 import DetailedCleaningReportTableVirtualized from "./tables/DetailedCleaningReportTableVirtualized";
+import ReportsSkeleton from "./ReportsSkeleton";
 
-export default function ReportModal({ reportType, data, metadata, onClose }) {
+export default function ReportModal({
+  reportType,
+  reportLabel = "Report",
+  data,
+  metadata,
+  isLoading = false,
+  onClose,
+}) {
   const handleExportPDF = () => {
     exportToPDF(data, metadata, reportType);
   };
@@ -163,34 +171,40 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
               {/* Left Section */}
               <div className="flex-1">
                 <h2 className="text-2xl font-bold text-slate-900">
-                  {metadata?.report_type || "Report"}
+                  {metadata?.report_type || reportLabel || "Report"}
                 </h2>
 
-                <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-slate-600">
-                  {/* Organization */}
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                    {metadata?.organization || "N/A"}
-                  </span>
+                {isLoading ? (
+                  <p className="mt-2 text-sm text-slate-500">
+                    Generating report data...
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-slate-600">
+                    {/* Organization */}
+                    <span className="flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                      {metadata?.organization || "N/A"}
+                    </span>
 
-                  {/* Date Range */}
-                  <span className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 text-blue-700 rounded-md">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span className="font-medium">{getDateRangeDisplay()}</span>
-                  </span>
+                    {/* Date Range */}
+                    <span className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 text-blue-700 rounded-md">
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span className="font-medium">{getDateRangeDisplay()}</span>
+                    </span>
 
-                  {/* Generated On */}
-                  <span className="text-slate-500">
-                    Generated: {new Date(metadata?.generated_on).toLocaleString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: true
-                    })}
-                  </span>
-                </div>
+                    {/* Generated On */}
+                    <span className="text-slate-500">
+                      Generated: {new Date(metadata?.generated_on).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Right Section - Action Buttons */}
@@ -198,7 +212,8 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
                 {/* PDF Export */}
                 <button
                   onClick={handleExportPDF}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 active:scale-95 transition-all text-sm font-medium shadow-sm"
+                  disabled={isLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 active:scale-95 transition-all text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Export as PDF"
                 >
                   <Download className="w-4 h-4" />
@@ -208,7 +223,8 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
                 {/* Excel Export */}
                 <button
                   onClick={handleExportExcel}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 active:scale-95 transition-all text-sm font-medium shadow-sm"
+                  disabled={isLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 active:scale-95 transition-all text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Export as Excel"
                 >
                   <Download className="w-4 h-4" />
@@ -218,7 +234,8 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
                 {/* Print */}
                 <button
                   onClick={handlePrint}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:scale-95 transition-all text-sm font-medium shadow-sm"
+                  disabled={isLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:scale-95 transition-all text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Print Report"
                 >
                   <Printer className="w-4 h-4" />
@@ -239,8 +256,7 @@ export default function ReportModal({ reportType, data, metadata, onClose }) {
 
           {/* Report Content */}
           <div className="p-6">
-            
-            {renderTable()}
+            {isLoading ? <ReportsSkeleton previewOnly /> : renderTable()}
           </div>
         </div>
       </div>

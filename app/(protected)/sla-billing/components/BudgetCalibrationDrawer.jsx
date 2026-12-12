@@ -84,11 +84,17 @@ export default function BudgetCalibrationDrawer({
     );
     return hasManual ? "manual" : "auto";
   });
-  const [totalBudget, setTotalBudget] = useState(
-    contract?.total_monthly_budget !== undefined
-      ? String(contract.total_monthly_budget)
-      : "30000",
+  const [budgetCycle, setBudgetCycle] = useState(() =>
+    contract?.frequency_bands?.budget_cycle === "YEARLY" ? "YEARLY" : "MONTHLY",
   );
+  const [totalBudget, setTotalBudget] = useState(() => {
+    const baseMonthly =
+      contract?.total_monthly_budget !== undefined
+        ? Number(contract.total_monthly_budget)
+        : 30000;
+    const isYearly = contract?.frequency_bands?.budget_cycle === "YEARLY";
+    return String(isYearly ? Number((baseMonthly * 12).toFixed(2)) : baseMonthly);
+  });
   const [isShadowMode, setIsShadowMode] = useState(
     Boolean(contract?.is_shadow_mode),
   );
@@ -122,15 +128,21 @@ export default function BudgetCalibrationDrawer({
         a,
       ]),
     );
+    const isYearlyInit = contract?.frequency_bands?.budget_cycle === "YEARLY";
     const initial = {};
     for (const item of lineItems) {
       const existing = existingAllocs.get(String(item.location_id));
+      const rawManual = existing?.manual_budget;
+      const displayManual =
+        rawManual !== null && rawManual !== undefined
+          ? String(
+              isYearlyInit
+                ? Number((Number(rawManual) * 12).toFixed(2))
+                : rawManual,
+            )
+          : "";
       initial[item.location_id] = {
-        manual_budget:
-          existing?.manual_budget !== null &&
-          existing?.manual_budget !== undefined
-            ? String(existing.manual_budget)
-            : "",
+        manual_budget: displayManual,
         seat_count: existing?.seat_count ?? item.seat_count ?? 1,
         urinal_count: existing?.urinal_count ?? item.urinal_count ?? 0,
         area_sqft: existing?.area_sqft ?? item.area_sqft ?? "",
@@ -252,8 +264,34 @@ export default function BudgetCalibrationDrawer({
   const effectiveTotalBudget =
     budgetInputMode === "manual" ? manualStats.sum : Number(totalBudget || 0);
 
+  const monthlyEquivalentTotal =
+    budgetCycle === "YEARLY" ? effectiveTotalBudget / 12 : effectiveTotalBudget;
+
   const autoPerWashroomEstimate =
     lineItems.length > 0 ? effectiveTotalBudget / lineItems.length : 0;
+
+  const handleBudgetCycleChange = (nextCycle) => {
+    if (nextCycle === budgetCycle) return;
+    const factor = nextCycle === "YEARLY" ? 12 : 1 / 12;
+    setTotalBudget((prev) => {
+      if (prev === "" || isNaN(Number(prev))) return prev;
+      return String(Number((Number(prev) * factor).toFixed(2)));
+    });
+    setOverrides((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((locId) => {
+        const mb = next[locId]?.manual_budget;
+        if (mb !== "" && mb !== null && mb !== undefined && !isNaN(Number(mb))) {
+          next[locId] = {
+            ...next[locId],
+            manual_budget: String(Number((Number(mb) * factor).toFixed(2))),
+          };
+        }
+      });
+      return next;
+    });
+    setBudgetCycle(nextCycle);
+  };
 
   const handleClearManualBudgets = () => {
     setOverrides((prev) => {
@@ -267,13 +305,14 @@ export default function BudgetCalibrationDrawer({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const divisor = budgetCycle === "YEARLY" ? 12 : 1;
     const overrideList = Object.entries(overrides).map(
       ([location_id, vals]) => ({
         location_id,
         manual_budget:
           budgetInputMode === "auto" || vals.manual_budget === ""
             ? null
-            : Number(vals.manual_budget),
+            : Number((Number(vals.manual_budget) / divisor).toFixed(2)),
         seat_count: Number(vals.seat_count || 1),
         urinal_count: Number(vals.urinal_count || 0),
         area_sqft: vals.area_sqft === "" ? null : Number(vals.area_sqft),
@@ -296,6 +335,7 @@ export default function BudgetCalibrationDrawer({
       moderateMinPct: Number(frequencyBands.moderateMinPct ?? 50),
       moderateDeductionPct: Number(frequencyBands.moderateDeductionPct ?? 10),
       proRataCutoffPct: Number(frequencyBands.proRataCutoffPct ?? 50),
+      budget_cycle: budgetCycle,
     };
 
     const normalizedBreachRules = breachRules.map((r) => ({
@@ -315,7 +355,7 @@ export default function BudgetCalibrationDrawer({
       facility_company_id: facilityCompanyId || null,
       name,
       allocation_mode: allocationMode,
-      total_monthly_budget: effectiveTotalBudget,
+      total_monthly_budget: Number((effectiveTotalBudget / divisor).toFixed(2)),
       is_shadow_mode: isShadowMode,
       cap_at_100_percent: capAt100,
       require_completed_for_score: requireCompletedForScore,
@@ -425,13 +465,34 @@ export default function BudgetCalibrationDrawer({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-medium text-slate-700">
-                      Total Monthly Facility Budget (₹)
+                      {budgetCycle === "YEARLY"
+                        ? "Total Yearly Facility Budget (₹)"
+                        : "Total Monthly Facility Budget (₹)"}
                     </label>
-                    <span className="text-[11px] font-medium text-indigo-600">
-                      {budgetInputMode === "manual"
-                        ? "Auto-summed from washrooms"
-                        : "Split across washrooms"}
-                    </span>
+                    <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => handleBudgetCycleChange("MONTHLY")}
+                        className={`px-2 py-0.5 rounded font-medium transition-colors ${
+                          budgetCycle === "MONTHLY"
+                            ? "bg-white text-indigo-700 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBudgetCycleChange("YEARLY")}
+                        className={`px-2 py-0.5 rounded font-medium transition-colors ${
+                          budgetCycle === "YEARLY"
+                            ? "bg-white text-indigo-700 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        Yearly
+                      </button>
+                    </div>
                   </div>
                   <input
                     type="number"
@@ -449,6 +510,17 @@ export default function BudgetCalibrationDrawer({
                     onChange={(e) => setTotalBudget(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-700 font-semibold"
                   />
+
+                  {budgetCycle === "YEARLY" && !isShadowMode && (
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                      Monthly equivalent: ₹
+                      {monthlyEquivalentTotal.toLocaleString("en-IN", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      / month (÷ 12)
+                    </p>
+                  )}
 
                   <div className="mt-2 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
                     <button
@@ -565,7 +637,9 @@ export default function BudgetCalibrationDrawer({
                           <th className="text-left px-2 py-2">Zone / Block</th>
                         )}
                         <th className="text-right px-3 py-2">
-                          {budgetInputMode === "manual" ? "Manual (₹)" : "Auto Split (₹)"}
+                          {budgetInputMode === "manual"
+                            ? `Manual (${budgetCycle === "YEARLY" ? "₹/yr" : "₹/mo"})`
+                            : `Auto Split (${budgetCycle === "YEARLY" ? "₹/yr" : "₹/mo"})`}
                         </th>
                       </tr>
                     </thead>

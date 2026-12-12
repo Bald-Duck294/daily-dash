@@ -1379,6 +1379,7 @@ export default function ReportsPage() {
     },
     onSuccess: (response, variables) => {
       if (!response.data || response.data.length === 0) {
+        setShowModal(false);
         setShowNoDataModal(true);
       } else {
         const defaultReportType =
@@ -1408,6 +1409,7 @@ export default function ReportsPage() {
       }
     },
     onError: (error) => {
+      setShowModal(false);
       toast.error(error.message || "Failed to generate report");
     },
   });
@@ -1496,6 +1498,10 @@ export default function ReportsPage() {
         ...(selectedCleaner && { cleaner_id: selectedCleaner }),
       };
     }
+
+    setReportData(null);
+    setReportMetadata(null);
+    setShowModal(true);
 
     reportMutation.mutate({
       endpoint: selectedReport?.endpoint || selectedReportType,
@@ -1827,8 +1833,6 @@ export default function ReportsPage() {
                       : "Generate Report"}
                   </button>
                 </div>
-
-                {reportMutation.isPending && <ReportsSkeleton previewOnly />}
               </div>
             </div>
           </div>
@@ -1841,11 +1845,16 @@ export default function ReportsPage() {
         filters={getCurrentFilters()}
       />
 
-      {showModal && reportData && reportMetadata && (
+      {showModal && (reportMutation.isPending || (reportData && reportMetadata)) && (
         <ReportModal
           reportType={selectedReportType}
+          reportLabel={
+            availableReportTypes.find((r) => r.value === selectedReportType)
+              ?.label || "Report"
+          }
           data={reportData}
           metadata={reportMetadata}
+          isLoading={reportMutation.isPending}
           onClose={() => setShowModal(false)}
         />
       )}
