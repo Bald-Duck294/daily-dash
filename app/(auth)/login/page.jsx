@@ -101,7 +101,7 @@ export default function LoginPage() {
           <div className="text">PORTAL</div>
           <div className="line"></div>
         </div>
-        <div className="brand-tagline">Smart Waste Management Platform</div>
+        <div className="brand-tagline">AI Powered Hygiene Intelligence Platform</div>
       </div>
 
       <div className="section-separator"></div>
