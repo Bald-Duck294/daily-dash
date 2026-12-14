@@ -96,15 +96,41 @@ export default function PhotoFilters({ filters, setFilters }) {
           <input 
             type="date" 
             name="startDate" 
-            value={filters.startDate} 
-            onChange={handleChange} 
+            value={filters.startDate}
+            max={
+              filters.endDate &&
+              filters.endDate < new Date().toISOString().split("T")[0]
+                ? filters.endDate
+                : new Date().toISOString().split("T")[0]
+            }
+            onChange={(e) => {
+              const today = new Date().toISOString().split("T")[0];
+              const val = e.target.value;
+              if (!val) return handleChange(e);
+              let next = val > today ? today : val;
+              if (filters.endDate && next > filters.endDate) {
+                next = filters.endDate;
+              }
+              handleChange({ target: { name: "startDate", value: next } });
+            }} 
             className="w-1/2 p-2 text-sm border rounded-lg bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700 dark:text-white outline-none cursor-pointer" 
           />
           <input 
             type="date" 
             name="endDate" 
-            value={filters.endDate} 
-            onChange={handleChange} 
+            value={filters.endDate}
+            min={filters.startDate || undefined}
+            max={new Date().toISOString().split("T")[0]}
+            onChange={(e) => {
+              const today = new Date().toISOString().split("T")[0];
+              const val = e.target.value;
+              if (!val) return handleChange(e);
+              let next = val > today ? today : val;
+              if (filters.startDate && next < filters.startDate) {
+                next = filters.startDate;
+              }
+              handleChange({ target: { name: "endDate", value: next } });
+            }} 
             className="w-1/2 p-2 text-sm border rounded-lg bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700 dark:text-white outline-none cursor-pointer" 
           />
         </div>

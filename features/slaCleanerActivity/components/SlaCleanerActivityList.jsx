@@ -86,6 +86,9 @@ export default function SlaCleanerActivityList() {
   const [endDate, setEndDate] = useState(
     () => searchParams.get("endDate") || saved.endDate || getLocalDateString()
   );
+  const [draftStartDate, setDraftStartDate] = useState(startDate);
+  const [draftEndDate, setDraftEndDate] = useState(endDate);
+  const todayStr = getLocalDateString();
   const [selectedCleanerId, setSelectedCleanerId] = useState(
     () => searchParams.get("cleanerId") || saved.selectedCleanerId || "all"
   );
@@ -701,7 +704,14 @@ export default function SlaCleanerActivityList() {
                 <div className="relative w-full sm:w-36">
                   <select
                     value={datePreset}
-                    onChange={(e) => setDatePreset(e.target.value)}
+                    onChange={(e) => {
+                      const nextPreset = e.target.value;
+                      if (nextPreset === "custom") {
+                        setDraftStartDate(startDate || todayStr);
+                        setDraftEndDate(endDate || todayStr);
+                      }
+                      setDatePreset(nextPreset);
+                    }}
                     className="w-full rounded-md px-2.5 py-1.5 text-xs appearance-none outline-none cursor-pointer"
                     style={{
                       background: "var(--cleaner-input-bg, #F9FAFB)",
@@ -721,7 +731,7 @@ export default function SlaCleanerActivityList() {
                 </div>
               </div>
 
-              {/* Custom Date Inputs */}
+              {/* Custom Date Inputs + Apply Button */}
               {datePreset === "custom" && (
                 <>
                   <div className="flex flex-col gap-1 flex-grow sm:flex-grow-0">
@@ -733,8 +743,22 @@ export default function SlaCleanerActivityList() {
                     </label>
                     <input
                       type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      value={draftStartDate}
+                      max={
+                        draftEndDate && draftEndDate < todayStr
+                          ? draftEndDate
+                          : todayStr
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val) return setDraftStartDate("");
+                        const clamped = val > todayStr ? todayStr : val;
+                        if (draftEndDate && clamped > draftEndDate) {
+                          setDraftStartDate(draftEndDate);
+                        } else {
+                          setDraftStartDate(clamped);
+                        }
+                      }}
                       className="w-full sm:w-32 rounded-md px-2.5 py-1.5 text-xs outline-none"
                       style={{
                         background: "var(--cleaner-input-bg, #F9FAFB)",
@@ -753,9 +777,18 @@ export default function SlaCleanerActivityList() {
                     </label>
                     <input
                       type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      min={startDate}
+                      value={draftEndDate}
+                      min={draftStartDate || undefined}
+                      max={todayStr}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val) return setDraftEndDate("");
+                        let clamped = val > todayStr ? todayStr : val;
+                        if (draftStartDate && clamped < draftStartDate) {
+                          clamped = draftStartDate;
+                        }
+                        setDraftEndDate(clamped);
+                      }}
                       className="w-full sm:w-32 rounded-md px-2.5 py-1.5 text-xs outline-none"
                       style={{
                         background: "var(--cleaner-input-bg, #F9FAFB)",
@@ -765,6 +798,27 @@ export default function SlaCleanerActivityList() {
                       }}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const safeEnd =
+                        draftEndDate && draftEndDate <= todayStr
+                          ? draftEndDate
+                          : todayStr;
+                      const safeStart =
+                        draftStartDate && draftStartDate <= safeEnd
+                          ? draftStartDate
+                          : safeEnd;
+                      setDraftStartDate(safeStart);
+                      setDraftEndDate(safeEnd);
+                      setStartDate(safeStart);
+                      setEndDate(safeEnd);
+                      setPage(1);
+                    }}
+                    className="flex items-center justify-center px-3 py-1.5 rounded-md text-xs font-semibold transition h-[28px] cursor-pointer bg-indigo-600 text-white hover:bg-indigo-700 flex-grow sm:flex-grow-0"
+                  >
+                    Apply
+                  </button>
                 </>
               )}
 

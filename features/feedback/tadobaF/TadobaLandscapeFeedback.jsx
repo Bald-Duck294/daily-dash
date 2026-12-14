@@ -1085,8 +1085,8 @@ export default function TadobaLandscapeFeedback() {
               <div className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-black text-slate-900 tracking-tight leading-none">
                 Saaf<span className="text-[#00A3E0]">AI</span>
               </div>
-              <span className="text-[7px] sm:text-[8px] md:text-[10px] lg:text-xs uppercase font-black tracking-[0.24em] text-slate-600 mt-0.5 sm:mt-1">
-                SMART FACILITY AI
+              <span className="text-[6px] sm:text-[7px] md:text-[8px] lg:text-[9px] uppercase font-black tracking-[0.08em] sm:tracking-[0.12em] text-slate-600 mt-0.5 sm:mt-1 text-right">
+                AI Powered Hygiene Intelligence Platform
               </span>
 
               {/* Washroom Cleanliness Rating Column below SaafAI Logo */}

@@ -91,20 +91,20 @@ export const getSlaStateBadge = (slaState) => {
     case "BREACHED":
       return {
         label: "SLA Breached / Retry Required",
-        bg: "rgba(249, 115, 22, 0.12)",
-        text: "#F97316",
-        border: "rgba(249, 115, 22, 0.25)",
-        dot: "#F97316",
+        bg: "rgba(239, 68, 68, 0.12)",
+        text: "#DC2626",
+        border: "rgba(239, 68, 68, 0.25)",
+        dot: "#EF4444",
         icon: "AlertTriangle",
       };
     case "NO_BREACH":
     default:
       return {
         label: "No SLA Breach",
-        bg: "rgba(59, 130, 246, 0.1)",
-        text: "#3B82F6",
-        border: "rgba(59, 130, 246, 0.2)",
-        dot: "#3B82F6",
+        bg: "rgba(16, 185, 129, 0.12)",
+        text: "#059669",
+        border: "rgba(16, 185, 129, 0.25)",
+        dot: "#10B981",
         icon: "ShieldCheck",
       };
   }

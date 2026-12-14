@@ -140,7 +140,19 @@ export default function ReviewManagementFilters({
             <input
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              max={
+                endDate && endDate < new Date().toISOString().split("T")[0]
+                  ? endDate
+                  : new Date().toISOString().split("T")[0]
+              }
+              onChange={(e) => {
+                const today = new Date().toISOString().split("T")[0];
+                const val = e.target.value;
+                if (!val) return setStartDate("");
+                let next = val > today ? today : val;
+                if (endDate && next > endDate) next = endDate;
+                setStartDate(next);
+              }}
               className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer"
             />
           </div>
@@ -155,7 +167,15 @@ export default function ReviewManagementFilters({
               type="date"
               value={endDate}
               min={startDate || undefined}
-              onChange={(e) => setEndDate(e.target.value)}
+              max={new Date().toISOString().split("T")[0]}
+              onChange={(e) => {
+                const today = new Date().toISOString().split("T")[0];
+                const val = e.target.value;
+                if (!val) return setEndDate("");
+                let next = val > today ? today : val;
+                if (startDate && next < startDate) next = startDate;
+                setEndDate(next);
+              }}
               className="w-full px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer"
             />
           </div>

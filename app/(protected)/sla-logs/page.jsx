@@ -547,8 +547,22 @@ export default function SlaLogsPage() {
             <input
               type="date"
               value={startDate}
+              max={
+                endDate && endDate < new Date().toISOString().split("T")[0]
+                  ? endDate
+                  : new Date().toISOString().split("T")[0]
+              }
               onChange={(e) => {
-                setStartDate(e.target.value);
+                const today = new Date().toISOString().split("T")[0];
+                const val = e.target.value;
+                if (!val) {
+                  setStartDate("");
+                  setPage(1);
+                  return;
+                }
+                let next = val > today ? today : val;
+                if (endDate && next > endDate) next = endDate;
+                setStartDate(next);
                 setPage(1);
               }}
               className="px-2.5 py-1 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
@@ -557,8 +571,19 @@ export default function SlaLogsPage() {
             <input
               type="date"
               value={endDate}
+              min={startDate || undefined}
+              max={new Date().toISOString().split("T")[0]}
               onChange={(e) => {
-                setEndDate(e.target.value);
+                const today = new Date().toISOString().split("T")[0];
+                const val = e.target.value;
+                if (!val) {
+                  setEndDate("");
+                  setPage(1);
+                  return;
+                }
+                let next = val > today ? today : val;
+                if (startDate && next < startDate) next = startDate;
+                setEndDate(next);
                 setPage(1);
               }}
               className="px-2.5 py-1 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"

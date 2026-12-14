@@ -17,6 +17,11 @@ import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
 import { useCompaniesDropdown } from "@/features/dropdownList/dropdownlist.query";
 import { useCompanyId } from "@/providers/CompanyProvider";
+import {
+  getTodayDateString,
+  clampStartDate,
+  clampEndDate,
+} from "@/shared/utils/dateFilterUtils";
 import { useFacilityCompanies } from "@/features/facilityCompany/facilityCompany.queries";
 import { useCompanyFeatures } from "@/features/featureManagement/featureManagement.queries";
 import {
@@ -483,7 +488,14 @@ export default function SlaBillingPage() {
           <input
             type="date"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            max={
+              endDate && endDate < getTodayDateString()
+                ? endDate
+                : getTodayDateString()
+            }
+            onChange={(e) =>
+              setStartDate(clampStartDate(e.target.value, endDate))
+            }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
@@ -495,7 +507,11 @@ export default function SlaBillingPage() {
           <input
             type="date"
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            min={startDate || undefined}
+            max={getTodayDateString()}
+            onChange={(e) =>
+              setEndDate(clampEndDate(e.target.value, startDate))
+            }
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>

@@ -686,8 +686,25 @@ export default function SlaDisputesPage() {
               <input
                 type="date"
                 value={customStartDate}
+                max={
+                  customEndDate &&
+                  customEndDate < new Date().toISOString().split("T")[0]
+                    ? customEndDate
+                    : new Date().toISOString().split("T")[0]
+                }
                 onChange={(e) => {
-                  setCustomStartDate(e.target.value);
+                  const today = new Date().toISOString().split("T")[0];
+                  const val = e.target.value;
+                  if (!val) {
+                    setCustomStartDate("");
+                    setCurrentPage(1);
+                    return;
+                  }
+                  let next = val > today ? today : val;
+                  if (customEndDate && next > customEndDate) {
+                    next = customEndDate;
+                  }
+                  setCustomStartDate(next);
                   setCurrentPage(1);
                 }}
                 className="bg-transparent text-slate-800 dark:text-slate-200 outline-none text-xs cursor-pointer"
@@ -696,8 +713,21 @@ export default function SlaDisputesPage() {
               <input
                 type="date"
                 value={customEndDate}
+                min={customStartDate || undefined}
+                max={new Date().toISOString().split("T")[0]}
                 onChange={(e) => {
-                  setCustomEndDate(e.target.value);
+                  const today = new Date().toISOString().split("T")[0];
+                  const val = e.target.value;
+                  if (!val) {
+                    setCustomEndDate("");
+                    setCurrentPage(1);
+                    return;
+                  }
+                  let next = val > today ? today : val;
+                  if (customStartDate && next < customStartDate) {
+                    next = customStartDate;
+                  }
+                  setCustomEndDate(next);
                   setCurrentPage(1);
                 }}
                 className="bg-transparent text-slate-800 dark:text-slate-200 outline-none text-xs cursor-pointer"

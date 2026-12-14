@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { User, MapPin, Clock, ShieldCheck, AlertTriangle, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
 import SlaScoreProgression from "./SlaScoreProgression";
 import { getTimeElapsed, getSlaStateBadge } from "../utils/slaActivityUtils";
@@ -11,7 +12,18 @@ export default function SlaCleanerActivityCard({
   activity,
   onNavigateDetail,
 }) {
+  const [mountTime] = useState(() => Date.now());
   const isCompleted = activity.status === "completed";
+  const startedAt = activity.created_at || activity.attempts?.[0]?.created_at;
+  const isIncompleteOver24h =
+    !isCompleted &&
+    Boolean(startedAt) &&
+    mountTime - new Date(startedAt).getTime() > 24 * 60 * 60 * 1000;
+  const displayStatus = isCompleted
+    ? "completed"
+    : isIncompleteOver24h
+      ? "incomplete"
+      : activity.status;
   const badge = getSlaStateBadge(activity.sla_state);
 
   const totalPhotos = activity.total_photos_count || 0;
@@ -69,13 +81,17 @@ export default function SlaCleanerActivityCard({
             style={{
               background: isCompleted
                 ? "var(--cleaner-status-active-bg, #DCFCE7)"
-                : "var(--cleaner-status-inactive-bg, #FEF3C7)",
+                : isIncompleteOver24h
+                  ? "#FEE2E2"
+                  : "var(--cleaner-status-inactive-bg, #FEF3C7)",
               color: isCompleted
                 ? "var(--cleaner-status-active-text, #15803D)"
-                : "var(--cleaner-status-inactive-text, #B45309)",
+                : isIncompleteOver24h
+                  ? "#B91C1C"
+                  : "var(--cleaner-status-inactive-text, #B45309)",
             }}
           >
-            {activity.status}
+            {displayStatus}
           </span>
 
           {/* Latest Score Badge */}
@@ -94,30 +110,32 @@ export default function SlaCleanerActivityCard({
         </div>
       </div>
 
-      {/* ================= SLA STATUS BAR ================= */}
-      <div
-        className="rounded-lg px-2.5 py-1.5 mb-2.5 flex items-center justify-between text-xs border"
-        style={{
-          background: badge.bg,
-          borderColor: badge.border,
-          color: badge.text,
-        }}
-      >
-        <div className="flex items-center gap-1.5 font-medium truncate">
-          {activity.sla_state === "RESOLVED" && <CheckCircle2 size={13} className="shrink-0" />}
-          {activity.sla_state === "EXHAUSTED" && <XCircle size={13} className="shrink-0" />}
-          {activity.sla_state === "RETRY_IN_PROGRESS" && <RefreshCw size={13} className="shrink-0 animate-spin" style={{ animationDuration: '4s' }} />}
-          {activity.sla_state === "BREACHED" && <AlertTriangle size={13} className="shrink-0" />}
-          {activity.sla_state === "NO_BREACH" && <ShieldCheck size={13} className="shrink-0" />}
-          <span className="truncate text-[11px] font-semibold">{badge.label}</span>
-        </div>
+      {/* ================= SLA STATUS BAR (Only for completed tasks) ================= */}
+      {isCompleted && (
+        <div
+          className="rounded-lg px-2.5 py-1.5 mb-2.5 flex items-center justify-between text-xs border"
+          style={{
+            background: badge.bg,
+            borderColor: badge.border,
+            color: badge.text,
+          }}
+        >
+          <div className="flex items-center gap-1.5 font-medium truncate">
+            {activity.sla_state === "RESOLVED" && <CheckCircle2 size={13} className="shrink-0" />}
+            {activity.sla_state === "EXHAUSTED" && <XCircle size={13} className="shrink-0" />}
+            {activity.sla_state === "RETRY_IN_PROGRESS" && <RefreshCw size={13} className="shrink-0 animate-spin" style={{ animationDuration: '4s' }} />}
+            {activity.sla_state === "BREACHED" && <AlertTriangle size={13} className="shrink-0" />}
+            {activity.sla_state === "NO_BREACH" && <ShieldCheck size={13} className="shrink-0" />}
+            <span className="truncate text-[11px] font-semibold">{badge.label}</span>
+          </div>
 
-        {hasRetries && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 shrink-0">
-            Retry {activity.retry_display}
-          </span>
-        )}
-      </div>
+          {hasRetries && (
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 shrink-0">
+              Retry {activity.retry_display}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* ================= RETRY SCORE PROGRESSION ================= */}
       {hasRetries ? (

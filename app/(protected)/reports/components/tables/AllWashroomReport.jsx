@@ -137,10 +137,14 @@ function AllWashroomsTable({ data, metadata }) {
     return sorted;
   };
 
+  const notCleanedCount = Array.isArray(data)
+    ? data.filter((w) => (w.status || "").toLowerCase() === "no_activity").length
+    : 0;
+
   return (
     <div className="space-y-4">
       {/* ✅ Performance Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
           <div className="flex items-center justify-between">
             <div>
@@ -186,6 +190,23 @@ function AllWashroomsTable({ data, metadata }) {
                 {metadata?.ongoing || 0}
               </span>
             </div>
+          </div>
+        </div>
+
+        <div className="bg-rose-50 rounded-xl p-4 border border-rose-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs text-rose-600 font-semibold uppercase tracking-wide">
+                Not Cleaned
+              </p>
+              <p className="text-2xl font-bold text-rose-900 mt-1">
+                {notCleanedCount}
+              </p>
+              <p className="text-xs text-rose-600 mt-0.5">
+                in selected date range
+              </p>
+            </div>
+            <AlertTriangle className="w-8 h-8 text-rose-400" />
           </div>
         </div>
       </div>

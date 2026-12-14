@@ -709,13 +709,21 @@ export default function UserReviewsPage() {
                     <input
                       type="date"
                       value={draftFromDate}
-                      max={draftToDate || undefined}
+                      max={
+                        draftToDate &&
+                        draftToDate < new Date().toISOString().split("T")[0]
+                          ? draftToDate
+                          : new Date().toISOString().split("T")[0]
+                      }
                       onChange={(e) => {
+                        const today = new Date().toISOString().split("T")[0];
                         const val = e.target.value;
-                        setDraftFromDate(val);
-                        if (draftToDate && val > draftToDate) {
-                          setDraftToDate(val);
+                        if (!val) return setDraftFromDate("");
+                        let next = val > today ? today : val;
+                        if (draftToDate && next > draftToDate) {
+                          next = draftToDate;
                         }
+                        setDraftFromDate(next);
                       }}
                       className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer shadow-xs"
                     />
@@ -729,12 +737,16 @@ export default function UserReviewsPage() {
                       type="date"
                       value={draftToDate}
                       min={draftFromDate || undefined}
+                      max={new Date().toISOString().split("T")[0]}
                       onChange={(e) => {
+                        const today = new Date().toISOString().split("T")[0];
                         const val = e.target.value;
-                        setDraftToDate(val);
-                        if (draftFromDate && val < draftFromDate) {
-                          setDraftFromDate(val);
+                        if (!val) return setDraftToDate("");
+                        let next = val > today ? today : val;
+                        if (draftFromDate && next < draftFromDate) {
+                          next = draftFromDate;
                         }
+                        setDraftToDate(next);
                       }}
                       className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer shadow-xs"
                     />

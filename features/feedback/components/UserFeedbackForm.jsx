@@ -121,7 +121,7 @@ const translations = {
     header: {
       inAssocWith: "IN ASSOCIATION WITH",
       saafAiTitle: "SaafAI",
-      saafAiSub: "Smart Facility AI",
+      saafAiSub: "AI Powered Hygiene Intelligence Platform",
     },
     footer: {
       initiativeTag: "Smart Sanitation & Public Hygiene Monitoring Initiative",

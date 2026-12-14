@@ -92,11 +92,15 @@ export default function StandardCleanerActivityList() {
   const savedFilters = useMemo(() => getSavedFilters(), []);
 
   // Basic Filters: Priority to URL params, fallback to session storage, fallback to defaults
+  const [mountTime] = useState(() => Date.now());
   const [filter, setFilter] = useState(() => searchParams.get("status") || savedFilters?.status || "all");
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("search") || savedFilters?.search || "");
   const [datePreset, setDatePreset] = useState(() => searchParams.get("datePreset") || savedFilters?.datePreset || "today");
   const [startDate, setStartDate] = useState(() => searchParams.get("startDate") || savedFilters?.startDate || getLocalDateString());
   const [endDate, setEndDate] = useState(() => searchParams.get("endDate") || savedFilters?.endDate || getLocalDateString());
+  const [draftStartDate, setDraftStartDate] = useState(startDate);
+  const [draftEndDate, setDraftEndDate] = useState(endDate);
+  const todayStr = getLocalDateString();
   const [selectedCleanerId, setSelectedCleanerId] = useState(() => searchParams.get("cleanerId") || savedFilters?.cleanerId || "all");
   const [page, setPage] = useState(() => Number(searchParams.get("page")) || Number(savedFilters?.page) || 1);
   const [limit, setLimit] = useState(() => Number(searchParams.get("limit")) || Number(savedFilters?.limit) || 15);
@@ -536,7 +540,7 @@ export default function StandardCleanerActivityList() {
                 </div>
               </div>
 
-              {/* Custom Date Inputs */}
+              {/* Custom Date Inputs + Apply Button */}
               {datePreset === "custom" && (
                 <>
                   <div className="flex flex-col gap-1 flex-grow sm:flex-grow-0">
@@ -545,8 +549,22 @@ export default function StandardCleanerActivityList() {
                     </label>
                     <input
                       type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      value={draftStartDate}
+                      max={
+                        draftEndDate && draftEndDate < todayStr
+                          ? draftEndDate
+                          : todayStr
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val) return setDraftStartDate("");
+                        const clamped = val > todayStr ? todayStr : val;
+                        if (draftEndDate && clamped > draftEndDate) {
+                          setDraftStartDate(draftEndDate);
+                        } else {
+                          setDraftStartDate(clamped);
+                        }
+                      }}
                       className="w-full sm:w-32 rounded-md px-2.5 py-1.5 text-xs outline-none"
                       style={{
                         background: "var(--cleaner-input-bg)",
@@ -561,9 +579,18 @@ export default function StandardCleanerActivityList() {
                     </label>
                     <input
                       type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      min={startDate}
+                      value={draftEndDate}
+                      min={draftStartDate || undefined}
+                      max={todayStr}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val) return setDraftEndDate("");
+                        let clamped = val > todayStr ? todayStr : val;
+                        if (draftStartDate && clamped < draftStartDate) {
+                          clamped = draftStartDate;
+                        }
+                        setDraftEndDate(clamped);
+                      }}
                       className="w-full sm:w-32 rounded-md px-2.5 py-1.5 text-xs outline-none"
                       style={{
                         background: "var(--cleaner-input-bg)",
@@ -572,6 +599,27 @@ export default function StandardCleanerActivityList() {
                       }}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const safeEnd =
+                        draftEndDate && draftEndDate <= todayStr
+                          ? draftEndDate
+                          : todayStr;
+                      const safeStart =
+                        draftStartDate && draftStartDate <= safeEnd
+                          ? draftStartDate
+                          : safeEnd;
+                      setDraftStartDate(safeStart);
+                      setDraftEndDate(safeEnd);
+                      setStartDate(safeStart);
+                      setEndDate(safeEnd);
+                      setPage(1);
+                    }}
+                    className="flex items-center justify-center px-3 py-1.5 rounded-md text-xs font-semibold transition h-[28px] cursor-pointer bg-indigo-600 text-white hover:bg-indigo-700 flex-grow sm:flex-grow-0"
+                  >
+                    Apply
+                  </button>
                 </>
               )}
 
@@ -650,19 +698,37 @@ export default function StandardCleanerActivityList() {
 
                         {/* STATUS & SCORE */}
                         <div className="flex flex-col items-end gap-1.5 shrink-0">
-                          <span
-                            className="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
-                            style={{
-                              background: active
-                                ? "var(--cleaner-status-active-bg)"
-                                : "var(--cleaner-status-inactive-bg)",
-                              color: active
-                                ? "var(--cleaner-status-active-text)"
-                                : "var(--cleaner-status-inactive-text)",
-                            }}
-                          >
-                            {r.status}
-                          </span>
+                          {(() => {
+                            const isIncompleteOver24h =
+                              !active &&
+                              Boolean(r.created_at) &&
+                              mountTime - new Date(r.created_at).getTime() >
+                                24 * 60 * 60 * 1000;
+                            const displayStatus = active
+                              ? r.status
+                              : isIncompleteOver24h
+                                ? "incomplete"
+                                : r.status;
+                            return (
+                              <span
+                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                                style={{
+                                  background: active
+                                    ? "var(--cleaner-status-active-bg)"
+                                    : isIncompleteOver24h
+                                      ? "#FEE2E2"
+                                      : "var(--cleaner-status-inactive-bg)",
+                                  color: active
+                                    ? "var(--cleaner-status-active-text)"
+                                    : isIncompleteOver24h
+                                      ? "#B91C1C"
+                                      : "var(--cleaner-status-inactive-text)",
+                                }}
+                              >
+                                {displayStatus}
+                              </span>
+                            );
+                          })()}
 
                           {typeof r.score === "number" && (
                             <div className="flex flex-col items-end gap-1">

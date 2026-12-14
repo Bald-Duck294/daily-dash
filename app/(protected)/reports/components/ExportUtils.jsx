@@ -4190,6 +4190,10 @@ const exportWashroomReportToPDF = (data, metadata, companyLogo = null) => {
   }
   // ✅ ALL WASHROOMS REPORT
   else {
+    const notCleanedCount = Array.isArray(data)
+      ? data.filter((w) => (w.status || "").toLowerCase() === "no_activity").length
+      : 0;
+
     // Summary Stats
     autoTable(doc, {
       head: [
@@ -4197,6 +4201,7 @@ const exportWashroomReportToPDF = (data, metadata, companyLogo = null) => {
           "Total Washrooms",
           "Completed",
           "Ongoing",
+          "Not Cleaned",
           "Avg Rating",
         ],
       ],
@@ -4205,6 +4210,7 @@ const exportWashroomReportToPDF = (data, metadata, companyLogo = null) => {
           metadata.total_washrooms || 0,
           metadata.completed || 0,
           metadata.ongoing || 0,
+          notCleanedCount,
           metadata.avg_rating ? metadata.avg_rating.toFixed(1) : "N/A",
         ],
       ],

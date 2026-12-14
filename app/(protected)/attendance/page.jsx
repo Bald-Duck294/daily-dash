@@ -182,14 +182,44 @@ export default function AttendancePage() {
                 type="date"
                 name="start_date"
                 value={filters.start_date}
-                onChange={handleFilterChange}
+                max={
+                  filters.end_date &&
+                  filters.end_date < new Date().toISOString().split("T")[0]
+                    ? filters.end_date
+                    : new Date().toISOString().split("T")[0]
+                }
+                onChange={(e) => {
+                  const today = new Date().toISOString().split("T")[0];
+                  const val = e.target.value;
+                  if (!val) return handleFilterChange(e);
+                  let next = val > today ? today : val;
+                  if (filters.end_date && next > filters.end_date) {
+                    next = filters.end_date;
+                  }
+                  handleFilterChange({
+                    target: { name: "start_date", value: next },
+                  });
+                }}
                 className="bg-white dark:bg-[#1F2937] text-slate-900 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500 transition-colors duration-200"
               />
               <input
                 type="date"
                 name="end_date"
                 value={filters.end_date}
-                onChange={handleFilterChange}
+                min={filters.start_date || undefined}
+                max={new Date().toISOString().split("T")[0]}
+                onChange={(e) => {
+                  const today = new Date().toISOString().split("T")[0];
+                  const val = e.target.value;
+                  if (!val) return handleFilterChange(e);
+                  let next = val > today ? today : val;
+                  if (filters.start_date && next < filters.start_date) {
+                    next = filters.start_date;
+                  }
+                  handleFilterChange({
+                    target: { name: "end_date", value: next },
+                  });
+                }}
                 className="bg-white dark:bg-[#1F2937] text-slate-900 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-blue-500 transition-colors duration-200"
               />
             </>
