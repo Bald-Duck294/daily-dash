@@ -52,7 +52,7 @@ export default function RolePermissions({
       </div>
 
       {/* Body */}
-      <div className="p-4 space-y-4">
+      <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
         {modules.length === 0 && (
           <p className="text-sm text-muted-foreground">
             No permissions available
@@ -72,26 +72,26 @@ export default function RolePermissions({
               <button
                 type="button"
                 onClick={() => toggleModule(module)}
-                className={`w-full px-4 py-3 flex items-center justify-between text-left transition-colors
+                className={`w-full px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-left transition-colors
                   ${
                     full
                       ? "bg-primary/10 border-b border-primary/20"
                       : "bg-muted hover:bg-muted/80 border-b border-border"
                   }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   <input
                     type="checkbox"
                     checked={full}
                     readOnly
-                    className="accent-primary"
+                    className="accent-primary shrink-0"
                   />
-                  <div>
-                    <p className="font-medium text-foreground">
+                  <div className="min-w-0">
+                    <p className="text-sm sm:text-base font-medium text-foreground truncate">
                       {module.label}
                     </p>
                     {module.description && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground line-clamp-1">
                         {module.description}
                       </p>
                     )}
@@ -99,14 +99,14 @@ export default function RolePermissions({
                 </div>
 
                 {partial && (
-                  <span className="text-xs px-2 py-0.5 rounded bg-primary/20 text-primary">
+                  <span className="text-[11px] sm:text-xs px-2 py-0.5 rounded bg-primary/20 text-primary shrink-0">
                     Partial
                   </span>
                 )}
               </button>
 
               {/* Permissions */}
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-2.5 sm:p-4 grid grid-cols-2 gap-2 sm:gap-3">
                 {(module.permissions || []).map((perm) => {
                   const checked = permissions.includes(perm);
                   const label = perm.split(".")[1]?.replace("_", " ");
@@ -114,7 +114,7 @@ export default function RolePermissions({
                   return (
                     <label
                       key={perm}
-                      className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer transition-colors
+                      className={`flex items-center gap-2 p-2.5 sm:p-3 rounded-lg border cursor-pointer transition-colors text-xs sm:text-sm
                         ${
                           checked
                             ? "bg-primary/10 border-primary/30"

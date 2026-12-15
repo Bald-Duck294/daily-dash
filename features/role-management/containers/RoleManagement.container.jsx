@@ -107,7 +107,7 @@ const RoleManagementContainer = () => {
           roles={filteredRoles}
           canUpdate={canUpdate(MODULES.ROLE_MANAGEMENT)}
           canDelete={canDelete(MODULES.ROLE_MANAGEMENT)}
-          onEdit={(id) => router.push(`/role-management/${id}/edit`)}
+          onEdit={(id) => router.push(`/role-management/${id}`)}
           onDelete={(role) => setDeleteModal({ open: true, role })}
         />
       </div>

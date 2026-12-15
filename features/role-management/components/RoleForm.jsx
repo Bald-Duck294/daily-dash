@@ -16,22 +16,22 @@ export default function RoleForm({
   return (
     <div className="bg-card border border-border rounded-xl">
       {/* Header */}
-      <div className="flex items-center gap-3 p-4 border-b border-border">
+      <div className="flex items-center gap-2.5 sm:gap-3 p-3.5 sm:p-4 border-b border-border">
         <button
           type="button"
           onClick={onCancel}
-          className="p-2 rounded-lg hover:bg-muted"
+          className="p-2 rounded-lg hover:bg-muted shrink-0"
         >
-          <ArrowLeft />
+          <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <Shield className="text-primary" />
+        <Shield className="text-primary w-5 h-5 shrink-0" />
 
-        <div>
-          <h1 className="text-xl font-bold text-foreground">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-xl font-bold text-foreground truncate">
             {title}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground truncate">
             {subtitle}
           </p>
         </div>

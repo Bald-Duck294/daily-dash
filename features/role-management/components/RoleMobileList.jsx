@@ -13,10 +13,26 @@ export default function RoleMobileList({ roles, canUpdate, canDelete, onEdit, on
                 <Users size={14} /> {role._count?.users || 0}
               </div>
             </div>
-            <div className="flex gap-2">
-              {canUpdate && <Pencil size={16} onClick={() => onEdit(role.id)} />}
+            <div className="flex items-center gap-1">
+              {canUpdate && (
+                <button
+                  type="button"
+                  aria-label={`Edit ${role.name}`}
+                  onClick={() => onEdit(role.id)}
+                  className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
               {canDelete && role.id > 4 && (
-                <Trash2 size={16} className="text-destructive" onClick={() => onDelete(role)} />
+                <button
+                  type="button"
+                  aria-label={`Delete ${role.name}`}
+                  onClick={() => onDelete(role)}
+                  className="p-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
               )}
             </div>
           </div>

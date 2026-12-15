@@ -131,7 +131,7 @@ export default function EditRoleMappingContainer() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4">
+    <div className="min-h-screen bg-background p-3 sm:p-4 pb-24 sm:pb-6">
       <div className="max-w-4xl mx-auto space-y-4">
         {/* System role warning */}
         {isSystemRole && (
@@ -169,6 +169,33 @@ export default function EditRoleMappingContainer() {
           setFormData={setFormData}
           error={errors.permissions}
         />
+      </div>
+
+      {/* Sticky Mobile Action Bar */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-t border-border px-4 py-3 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          disabled={submitting}
+          className="flex-1 border border-border rounded-lg py-2.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={submitting}
+          className="flex-1 bg-primary text-primary-foreground rounded-lg py-2.5 text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Saving…
+            </>
+          ) : (
+            "Update Role"
+          )}
+        </button>
       </div>
     </div>
   );
