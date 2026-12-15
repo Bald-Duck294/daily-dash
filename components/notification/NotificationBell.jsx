@@ -1,11 +1,25 @@
-// src/components/NotificationBell.jsx
 "use client";
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Bell, X, Check, Settings } from "lucide-react";
+import {
+  Bell,
+  X,
+  Check,
+  CheckCheck,
+  Settings,
+  Search,
+  AlertTriangle,
+  TrendingUp,
+  Sparkles,
+  Scale,
+  ShieldAlert,
+  Clock,
+  ExternalLink,
+  Inbox,
+  Trash2,
+} from "lucide-react";
 import {
   markAsRead,
   markAllAsRead,
@@ -20,7 +34,82 @@ import NotificationCenterApi from "@/features/notification/notificationCenter.ap
 import NotificationPreferencesModal from "./NotificationPreferencesModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCompanyId } from "@/providers/CompanyProvider";
-// import { useCompanyId } from "@/providers/CompanyProvider";
+
+function getNotificationMeta(category, data = {}) {
+  const cat = String(category || "").toLowerCase();
+  const type = String(data?.type || "").toLowerCase();
+
+  if (cat === "sla_breach" || type.includes("breach")) {
+    return {
+      icon: AlertTriangle,
+      label: "SLA Breach",
+      iconBg: "bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400",
+      badge: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800",
+    };
+  }
+  if (cat === "sla_escalation" || type.includes("escalation") || type.includes("retry")) {
+    return {
+      icon: TrendingUp,
+      label: "SLA Escalation",
+      iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400",
+      badge: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+    };
+  }
+  if (cat === "cleaning_requests" || type.includes("cleaning") || type.includes("task")) {
+    return {
+      icon: Sparkles,
+      label: "Cleaning Task",
+      iconBg: "bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400",
+      badge: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
+    };
+  }
+  if (cat === "sla_penalty" || type.includes("penalty") || type.includes("bill")) {
+    return {
+      icon: Scale,
+      label: "SLA Penalty",
+      iconBg: "bg-purple-100 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400",
+      badge: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
+    };
+  }
+  if (cat === "disputes" || type.includes("dispute")) {
+    return {
+      icon: ShieldAlert,
+      label: "Dispute",
+      iconBg: "bg-orange-100 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400",
+      badge: "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800",
+    };
+  }
+
+  return {
+    icon: Bell,
+    label: "Alert",
+    iconBg: "bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400",
+    badge: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800",
+  };
+}
+
+function formatTimeDetails(timestamp) {
+  if (!timestamp) return "";
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "";
+  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+
+  let relative = "Just now";
+  if (diffSec >= 60 && diffSec < 3600) relative = `${Math.floor(diffSec / 60)}m ago`;
+  else if (diffSec >= 3600 && diffSec < 86400) relative = `${Math.floor(diffSec / 3600)}h ago`;
+  else if (diffSec >= 86400) relative = `${Math.floor(diffSec / 86400)}d ago`;
+
+  const exact = date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  return `${exact} · ${relative}`;
+}
+
 const NotificationBell = () => {
   const dispatch = useDispatch();
   const router = useRouter();
@@ -34,12 +123,15 @@ const NotificationBell = () => {
   const { notifications: liveNotifications, unreadCount: liveUnread } = useSelector(
     (state) => state.notifications,
   );
-  const { data: feedData, refetch: refetchFeed } = useNotificationsFeed(Boolean(userId));
+  const { data: feedData, refetch: refetchFeed, isFetching } = useNotificationsFeed(
+    Boolean(userId),
+  );
 
   const notifications = useMemo(() => {
     const dbNotifications = (feedData?.items || []).map((n) => ({
       id: `db_${n.id}`,
       dbId: n.id,
+      category: n.category,
       title: n.title,
       body: n.body,
       read: Boolean(n.is_read),
@@ -49,39 +141,43 @@ const NotificationBell = () => {
     }));
     return [...liveNotifications, ...dbNotifications];
   }, [liveNotifications, feedData?.items]);
+
   const unreadCount = Math.max(liveUnread, feedData?.unreadCount || 0);
 
   const [isOpen, setIsOpen] = useState(false);
   const [isPrefsOpen, setIsPrefsOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTab, setFilterTab] = useState("all"); // "all" | "unread"
 
-  // ✅ Close dropdown when clicking outside
+  // Close modal on Escape & prevent background scroll
   useEffect(() => {
-    //  console.log("🔔 NotificationBell - Notifications count:", notifications.length);
-    //  console.log("🔔 NotificationBell - Unread count:", unreadCount);
-    //   console.log("🔔 NotificationBell - Notifications:", notifications);
-
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
+    if (!isOpen) return;
+    document.body.style.overflow = "hidden";
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
     };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [notifications, unreadCount]);
-
-  // ✅ Prevent body scroll when dropdown is open on mobile
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    window.addEventListener("keydown", handleEsc);
     return () => {
       document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", handleEsc);
     };
   }, [isOpen]);
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((n) => {
+      if (filterTab === "unread" && n.read) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const title = String(n.title || "").toLowerCase();
+        const body = String(n.body || "").toLowerCase();
+        const cat = String(n.category || "").toLowerCase();
+        if (!title.includes(q) && !body.includes(q) && !cat.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [notifications, filterTab, searchQuery]);
 
   const handleNotificationClick = async (notification) => {
     if (notification.dbId) {
@@ -101,38 +197,31 @@ const NotificationBell = () => {
 
     if (notification.data) {
       const { type, reviewId, taskId } = notification.data;
-
-      // Handle SLA Contractual Penalties & Dispute Resolution
       if (
         type &&
         (String(type).toUpperCase().startsWith("SLA_PENALTY") ||
           String(type).toUpperCase().startsWith("SLA_DISPUTE"))
       ) {
         const cId = notification.data?.company_id || companyId;
-        const query = cId ? `?companyId=${cId}` : "";
-        router.push(`/sla-penalty${query}`);
+        router.push(`/sla-penalty${cId ? `?companyId=${cId}` : ""}`);
       } else if (
         type === "review" ||
         reviewId ||
         (type && String(type).toLowerCase().startsWith("sla")) ||
         type === "escalation"
       ) {
-        if (reviewId) {
-          const url = `/score-management?reviewId=${reviewId}&autoOpen=true`;
-          router.push(url);
-        } else {
-          router.push("/score-management");
-        }
+        router.push(
+          reviewId
+            ? `/score-management?reviewId=${reviewId}&autoOpen=true`
+            : "/score-management",
+        );
       } else if (type === "task" || taskId) {
         const tId = taskId || notification.data?.taskId;
-        if (tId) {
-          const query = companyId ? `?companyId=${companyId}` : "";
-          router.push(`/tasks/${tId}${query}`);
-        } else {
-          router.push("/dashboard");
-        }
-      } else {
-        console.log("ℹ️ No navigation defined for notification:", notification.data);
+        router.push(
+          tId
+            ? `/tasks/${tId}${companyId ? `?companyId=${companyId}` : ""}`
+            : "/dashboard",
+        );
       }
     }
   };
@@ -144,117 +233,89 @@ const NotificationBell = () => {
       .catch(() => {});
   };
 
-  const handleClearAll = () => {
+  const handleClearLive = () => {
     dispatch(clearAllNotifications());
-    setIsOpen(false);
-  };
-
-  const formatTime = (timestamp) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now - date) / 1000);
-
-    if (diffInSeconds < 60) return "Just now";
-    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-    if (diffInSeconds < 86400)
-      return `${Math.floor(diffInSeconds / 3600)}h ago`;
-    return date.toLocaleDateString();
   };
 
   return (
     <>
-      {/* ✅ Backdrop overlay for mobile */}
+      {/* Bell Trigger Button */}
+      <button
+        type="button"
+        onClick={() => {
+          setIsOpen(true);
+          refetchFeed();
+        }}
+        className="cursor-pointer relative p-2 sm:p-2.5 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors touch-manipulation"
+        aria-label="Notifications"
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+      >
+        <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {/* Modern Centered Notification Modal */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6"
           onClick={() => setIsOpen(false)}
-        />
-      )}
-
-      <div className="relative" ref={dropdownRef}>
-        {/* ✅ Bell Icon Button - Touch-friendly size */}
-        <button
-          onClick={() => {
-            const next = !isOpen;
-            setIsOpen(next);
-            if (next) refetchFeed();
-          }}
-          className="cursor-pointer relative p-2 sm:p-2.5 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors touch-manipulation"
-          aria-label="Notifications"
-          aria-expanded={isOpen}
-          aria-haspopup="true"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Notifications Center"
         >
-          <Bell className="w-5 h-5 sm:w-6 sm:h-6" />
-
-          {/* ✅ Unread Badge - Responsive sizing */}
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 w-4 h-4 sm:w-5 sm:h-5 bg-red-500 text-white text-[10px] sm:text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
-        </button>
-
-        {/* ✅ Notification Dropdown - Responsive positioning */}
-        {isOpen && (
           <div
-            className={`
-                            /* Mobile: Full screen bottom sheet */
-                            fixed bottom-0 left-0 right-0 
-                            /* Tablet & Desktop: Dropdown */
-                            md:absolute md:right-0 md:left-auto md:bottom-auto md:top-full md:mt-2
-                            /* Sizing */
-                            w-full md:w-96 lg:w-[28rem]
-                            max-h-[85vh] md:max-h-[600px]
-                            /* Styling */
-                            bg-white rounded-t-3xl md:rounded-lg 
-                            shadow-2xl md:shadow-xl 
-                            border-t-2 md:border border-slate-200 
-                            /* Layout */
-                            flex flex-col
-                            /* Animation */
-                            animate-slide-up md:animate-fade-in
-                            /* Z-index */
-                            z-50
-                        `}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden animate-fade-in"
           >
-            {/* ✅ Mobile drag handle */}
-            <div className="md:hidden flex justify-center pt-2 pb-1">
-              <div className="w-12 h-1.5 bg-slate-300 rounded-full" />
-            </div>
-
-            {/* ✅ Header - Responsive padding */}
-            <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-3xl md:rounded-t-lg flex-shrink-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-slate-800 text-sm sm:text-base">
-                  Notifications
-                </h3>
-                {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 text-[10px] sm:text-xs text-red-600 font-bold bg-red-50 rounded-full">
-                    {unreadCount} new
-                  </span>
-                )}
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-10 w-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-slate-900 dark:text-white text-base truncate">
+                      Notifications
+                    </h3>
+                    {unreadCount > 0 && (
+                      <span className="px-2 py-0.5 text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 rounded-full">
+                        {unreadCount} unread
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Real-time alerts, tasks, SLA updates &amp; disputes
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1 sm:gap-2">
-                {notifications.length > 0 && (
-                  <>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={handleMarkAllAsRead}
-                        className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 font-medium flex items-center gap-1 rounded-md transition-colors touch-manipulation"
-                      >
-                        <Check className="w-3 h-3" />
-                        <span className="hidden sm:inline">Mark all read</span>
-                        <span className="sm:hidden">Read all</span>
-                      </button>
-                    )}
-                    <button
-                      onClick={handleClearAll}
-                      className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-red-600 hover:text-red-800 hover:bg-red-50 font-medium rounded-md transition-colors touch-manipulation"
-                    >
-                      Clear all
-                    </button>
-                  </>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllAsRead}
+                    title="Mark all as read"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Mark all read</span>
+                  </button>
+                )}
+                {liveNotifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearLive}
+                    title="Clear live session alerts"
+                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 )}
                 <button
                   type="button"
@@ -263,98 +324,199 @@ const NotificationBell = () => {
                     setIsPrefsOpen(true);
                   }}
                   title="Notification Settings"
-                  className="p-1.5 rounded-md text-slate-500 hover:text-indigo-600 hover:bg-slate-200/60 transition-colors"
+                  className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                 >
                   <Settings className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close modal"
+                  className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* ✅ Notification List - Scrollable with responsive padding */}
-            <div className="overflow-y-auto flex-1 overscroll-contain">
-              {notifications.length === 0 ? (
-                <div className="px-4 sm:px-6 py-12 sm:py-16 text-center text-slate-500">
-                  <Bell className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-slate-300" />
-                  <p className="text-sm sm:text-base font-medium">
-                    No notifications yet
+            {/* Search & Tabs Bar */}
+            <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 w-fit">
+                <button
+                  type="button"
+                  onClick={() => setFilterTab("all")}
+                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    filterTab === "all"
+                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
+                  }`}
+                >
+                  All ({notifications.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterTab("unread")}
+                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    filterTab === "unread"
+                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
+                  }`}
+                >
+                  Unread ({unreadCount})
+                </button>
+              </div>
+
+              <div className="relative flex-1 sm:max-w-xs">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search notifications..."
+                  className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Notification List */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredNotifications.length === 0 ? (
+                <div className="py-14 px-6 text-center">
+                  <Inbox className="w-11 h-11 text-slate-300 dark:text-slate-700 mx-auto mb-3" />
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {searchQuery
+                      ? "No matching notifications"
+                      : filterTab === "unread"
+                      ? "You're all caught up!"
+                      : "No notifications yet"}
                   </p>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1 sm:mt-2">
-                    You&apos;ll see updates here when they arrive
+                  <p className="text-xs text-slate-400 mt-1">
+                    {searchQuery
+                      ? "Try a different keyword."
+                      : "New alerts will appear here automatically."}
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
-                  {notifications.map((notification) => (
+                filteredNotifications.map((notification) => {
+                  const meta = getNotificationMeta(
+                    notification.category,
+                    notification.data,
+                  );
+                  const IconComp = meta.icon;
+
+                  return (
                     <div
                       key={notification.id}
                       onClick={() => handleNotificationClick(notification)}
-                      className={`
-                                                px-4 sm:px-5 py-3 sm:py-4 
-                                                hover:bg-slate-50 active:bg-slate-100
-                                                cursor-pointer transition-colors
-                                                ${!notification.read ? "bg-blue-50 border-l-4 border-l-blue-500" : ""}
-                                                /* Touch-friendly minimum height */
-                                                min-h-[72px] sm:min-h-[80px]
-                                            `}
+                      className={`px-5 py-3.5 flex items-start gap-3.5 cursor-pointer transition-colors ${
+                        notification.read
+                          ? "bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                          : "bg-indigo-50/45 dark:bg-indigo-950/20 hover:bg-indigo-50/75"
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h4 className="font-semibold text-sm sm:text-base text-slate-800 truncate">
-                              {notification.title}
-                            </h4>
-                            {!notification.read && (
-                              <span className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 animate-pulse" />
-                            )}
-                          </div>
-                          <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
-                            {notification.body}
-                          </p>
-                          <p className="text-[10px] sm:text-xs text-slate-400 mt-1 sm:mt-1.5">
-                            {formatTime(notification.timestamp)}
-                          </p>
+                      {/* Category Icon */}
+                      <div
+                        className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBg}`}
+                      >
+                        <IconComp className="w-4 h-4" />
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            {notification.title}
+                          </h4>
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${meta.badge}`}
+                          >
+                            {meta.label}
+                          </span>
+                          {!notification.read && (
+                            <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
+                          )}
                         </div>
 
-                        {/* ✅ Touch-friendly delete button */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            dispatch(clearNotification(notification.id));
-                          }}
-                          className="text-slate-400 hover:text-red-500 active:text-red-600 flex-shrink-0 p-1 touch-manipulation"
-                          aria-label="Delete notification"
-                        >
-                          <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </button>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
+                          {notification.body}
+                        </p>
+
+                        <div className="flex items-center gap-2 mt-1.5 text-[11px] text-slate-400">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{formatTimeDetails(notification.timestamp)}</span>
+                        </div>
+                      </div>
+
+                      {/* Quick Actions */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!notification.read && notification.dbId && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              NotificationCenterApi.markAsRead(notification.dbId)
+                                .then(() =>
+                                  queryClient.invalidateQueries({
+                                    queryKey: NOTIF_KEYS.list(),
+                                  }),
+                                )
+                                .catch(() => {});
+                            }}
+                            title="Mark as read"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                        )}
+                        {!notification.dbId && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              dispatch(clearNotification(notification.id));
+                            }}
+                            title="Dismiss"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })
               )}
             </div>
 
-            {/* View All Notifications Link */}
-            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-shrink-0">
+            {/* Modal Footer */}
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-400">
+                {isFetching ? "Syncing..." : `Showing ${filteredNotifications.length} of ${notifications.length}`}
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
                   router.push("/notifications");
                 }}
-                className="w-full py-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors text-center"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg transition-colors cursor-pointer"
               >
-                View all notifications
-              </button>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="md:hidden px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors touch-manipulation"
-              >
-                Close
+                View full history
+                <ExternalLink className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <NotificationPreferencesModal
         isOpen={isPrefsOpen}
