@@ -1268,34 +1268,61 @@ export default function SlaLogsPage() {
                     <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-4">
                       {/* Step Progress Pills */}
                       <div className="flex items-center justify-between relative">
-                        {[1, 2, 3, 4].map((tierNum, idx) => {
-                          const isReached = tierNum <= (activeIncidentDetail.current_level || 1);
-                          const roleName =
-                            tierNum === 1
-                              ? "Cleaner"
-                              : tierNum === 2
-                              ? "Supervisor"
-                              : tierNum === 3
-                              ? "Admin"
-                              : "Facility Admin";
+                        {(() => {
+                          const formatRoleLabel = (role) => {
+                            const r = String(role || "").toLowerCase();
+                            if (r === "cleaner") return "Cleaner";
+                            if (r === "supervisor" || r === "facility_supervisor") return "Supervisor";
+                            if (r === "admin") return "Admin";
+                            if (r === "facility_admin") return "Facility Admin";
+                            if (r === "super_admin" || r === "superadmin") return "Super Admin";
+                            return role
+                              ? String(role).replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+                              : "Staff";
+                          };
 
-                          return (
-                            <div key={tierNum} className="flex flex-col items-center relative z-10">
-                              <div
-                                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs border-2 transition-all ${
-                                  isReached
-                                    ? "bg-amber-500 text-white border-amber-600 shadow-xs"
-                                    : "bg-[var(--surface)] text-[var(--sidebar-muted)] border-[var(--border)]"
-                                }`}
-                              >
-                                T{tierNum}
+                          const hierarchy =
+                            Array.isArray(activeIncidentDetail.snapshot_hierarchy) &&
+                            activeIncidentDetail.snapshot_hierarchy.length > 0
+                              ? activeIncidentDetail.snapshot_hierarchy
+                              : Array.from(
+                                  { length: activeIncidentDetail.max_level || 3 },
+                                  (_, i) => ({
+                                    level: i + 1,
+                                    target_role:
+                                      i === 0
+                                        ? "cleaner"
+                                        : i === 1
+                                        ? "supervisor"
+                                        : i === 2
+                                        ? "admin"
+                                        : "facility_admin",
+                                  })
+                                );
+
+                          return hierarchy.map((tierObj, idx) => {
+                            const tierNum = tierObj.level ?? idx + 1;
+                            const isReached = tierNum <= (activeIncidentDetail.current_level || 1);
+                            const roleName = formatRoleLabel(tierObj.target_role);
+
+                            return (
+                              <div key={tierNum} className="flex flex-col items-center relative z-10">
+                                <div
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs border-2 transition-all ${
+                                    isReached
+                                      ? "bg-amber-500 text-white border-amber-600 shadow-xs"
+                                      : "bg-[var(--surface)] text-[var(--sidebar-muted)] border-[var(--border)]"
+                                  }`}
+                                >
+                                  T{tierNum}
+                                </div>
+                                <span className="text-[10px] font-medium text-[var(--sidebar-muted)] mt-1 text-center">
+                                  {roleName}
+                                </span>
                               </div>
-                              <span className="text-[10px] font-medium text-[var(--sidebar-muted)] mt-1 text-center">
-                                {roleName}
-                              </span>
-                            </div>
-                          );
-                        })}
+                            );
+                          });
+                        })()}
                       </div>
 
                       {/* Tier Progression Logs with Nested Notifications */}

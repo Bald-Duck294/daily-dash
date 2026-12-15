@@ -1,0 +1,54 @@
+import axiosInstance from "@/shared/api/axios.instance";
+
+export const IotDevicesApi = {
+  listDevices: async ({ companyId, status, locationId } = {}) => {
+    const res = await axiosInstance.get("/iot/devices", {
+      params: {
+        ...(companyId ? { companyId } : {}),
+        ...(status ? { status } : {}),
+        ...(locationId ? { locationId } : {}),
+      },
+    });
+    return res.data?.data || [];
+  },
+
+  getDevice: async (id, companyId) => {
+    const res = await axiosInstance.get(`/iot/devices/${id}`, {
+      params: companyId ? { companyId } : undefined,
+    });
+    return res.data?.data || null;
+  },
+
+  registerDevice: async (payload) => {
+    const res = await axiosInstance.post("/iot/devices", payload);
+    return res.data?.data;
+  },
+
+  assignDevice: async (deviceId, payload) => {
+    const res = await axiosInstance.post(`/iot/devices/${deviceId}/assign`, payload);
+    return res.data?.data;
+  },
+
+  updateSensorThresholds: async (sensorId, payload) => {
+    const res = await axiosInstance.put(
+      `/iot/sensors/${sensorId}/thresholds`,
+      payload,
+    );
+    return res.data?.data;
+  },
+
+  queryReadings: async ({ companyId, locationId, deviceId, category, limit = 100 } = {}) => {
+    const res = await axiosInstance.get("/iot/readings", {
+      params: {
+        ...(companyId ? { companyId } : {}),
+        ...(locationId ? { locationId } : {}),
+        ...(deviceId ? { deviceId } : {}),
+        ...(category ? { category } : {}),
+        limit,
+      },
+    });
+    return res.data?.data || [];
+  },
+};
+
+export default IotDevicesApi;

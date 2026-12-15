@@ -27,6 +27,7 @@ import {
   Sliders,
   ClipboardList,
   Receipt,
+  Bell,
 } from "lucide-react";
 
 /* ---------------- SUPERADMIN (NO COMPANY) ---------------- */
@@ -84,6 +85,11 @@ export function getSuperadminMainMenu() {
       icon: Sliders,
       label: "Feature Management",
       href: "/feature-management",
+    },
+    {
+      icon: Bell,
+      label: "Notification Management",
+      href: "/notification-management",
     },
     {
       icon: ShieldCheck,

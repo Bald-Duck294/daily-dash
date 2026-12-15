@@ -19,6 +19,8 @@ import {
 
 // ✅ Import your TanStack Query hook
 import { useChangeProfile } from "@/features/users/users.queries.js"; // Adjust the path as needed
+import NotificationPreferencesPanel from "@/components/notification/NotificationPreferencesPanel";
+import { useCompanyId } from "@/providers/CompanyProvider";
 // import { setCredentials } from "@/store/slices/authSlice"; // Adjust with your actual Redux action
 
 export default function ProfileSettingsPage() {
@@ -26,6 +28,8 @@ export default function ProfileSettingsPage() {
   const { id } = useParams();
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
+  const { companyId: ctxCompanyId } = useCompanyId();
+  const activeCompanyId = ctxCompanyId || user?.company_id;
 
   // ✅ Initialize TanStack Mutation
   const { mutate: updateProfileMutation, isPending } = useChangeProfile();
@@ -183,7 +187,7 @@ return (
     <div className="w-full p-4 md:p-6 text-slate-800 dark:text-slate-100 transition-colors duration-200">
       <Toaster position="top-center" />
       
-      <div className="max-w-3xl w-full mx-auto space-y-4">
+      <div className="max-w-7xl w-full mx-auto space-y-5">
         {/* Navigation & Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -226,8 +230,10 @@ return (
           )}
         </div>
 
-        {/* Profile Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-md overflow-hidden transition-colors duration-200">
+        {/* Two-column layout: Profile (left) + Notification Preferences (right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Profile Card */}
+          <div className="lg:col-span-5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors duration-200">
           {/* Header Banner - Swapped to a soft, light orange shade */}
           <div className="h-20 bg-orange-100 dark:bg-orange-900/30" />
           
@@ -402,6 +408,12 @@ return (
               )}
 
             </div>
+          </div>
+          </div>
+
+          {/* Notification Preferences Section */}
+          <div className="lg:col-span-7">
+            <NotificationPreferencesPanel companyId={activeCompanyId} />
           </div>
         </div>
       </div>

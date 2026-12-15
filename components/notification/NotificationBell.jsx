@@ -1,30 +1,57 @@
 // src/components/NotificationBell.jsx
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { Bell, X, Check } from "lucide-react";
+import { Bell, X, Check, Settings } from "lucide-react";
 import {
   markAsRead,
   markAllAsRead,
   clearAllNotifications,
   clearNotification,
 } from "@/features/notification/notification.slice";
+import {
+  useNotificationsFeed,
+  NOTIF_KEYS,
+} from "@/features/notification/notificationCenter.queries";
+import NotificationCenterApi from "@/features/notification/notificationCenter.api";
+import NotificationPreferencesModal from "./NotificationPreferencesModal";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCompanyId } from "@/providers/CompanyProvider";
 // import { useCompanyId } from "@/providers/CompanyProvider";
 const NotificationBell = () => {
   const dispatch = useDispatch();
   const router = useRouter();
-  // const { companyId } = useCompanyId();
+  const queryClient = useQueryClient();
+  const { companyId: ctxCompanyId } = useCompanyId();
 
-  const companyId = useSelector((state) => state?.auth?.user?.company_id);
+  const userCompanyId = useSelector((state) => state?.auth?.user?.company_id);
+  const companyId = ctxCompanyId || userCompanyId;
 
-  const { notifications, unreadCount } = useSelector(
+  const { notifications: liveNotifications, unreadCount: liveUnread } = useSelector(
     (state) => state.notifications,
   );
+  const { data: feedData } = useNotificationsFeed(true);
+
+  const notifications = useMemo(() => {
+    const dbNotifications = (feedData?.items || []).map((n) => ({
+      id: `db_${n.id}`,
+      dbId: n.id,
+      title: n.title,
+      body: n.body,
+      read: Boolean(n.is_read),
+      timestamp: n.created_at,
+      link_url: n.link_url,
+      data: n.metadata || {},
+    }));
+    return [...liveNotifications, ...dbNotifications];
+  }, [liveNotifications, feedData?.items]);
+  const unreadCount = Math.max(liveUnread, feedData?.unreadCount || 0);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [isPrefsOpen, setIsPrefsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
   // ✅ Close dropdown when clicking outside
@@ -56,12 +83,20 @@ const NotificationBell = () => {
   }, [isOpen]);
 
   const handleNotificationClick = async (notification) => {
-    // ✅ Receive full notification object
-
-    //      console.log("data ", notification);
-    dispatch(markAsRead(notification.id));
+    if (notification.dbId) {
+      NotificationCenterApi.markAsRead(notification.dbId)
+        .then(() => queryClient.invalidateQueries({ queryKey: NOTIF_KEYS.list() }))
+        .catch(() => {});
+    } else {
+      dispatch(markAsRead(notification.id));
+    }
 
     setIsOpen(false);
+
+    if (notification.link_url) {
+      router.push(notification.link_url);
+      return;
+    }
 
     if (notification.data) {
       const { type, reviewId, taskId } = notification.data;
@@ -103,6 +138,9 @@ const NotificationBell = () => {
 
   const handleMarkAllAsRead = () => {
     dispatch(markAllAsRead());
+    NotificationCenterApi.markAllAsRead()
+      .then(() => queryClient.invalidateQueries({ queryKey: NOTIF_KEYS.list() }))
+      .catch(() => {});
   };
 
   const handleClearAll = () => {
@@ -192,26 +230,39 @@ const NotificationBell = () => {
                 )}
               </div>
 
-              {notifications.length > 0 && (
-                <div className="flex gap-1 sm:gap-2">
-                  {unreadCount > 0 && (
+              <div className="flex items-center gap-1 sm:gap-2">
+                {notifications.length > 0 && (
+                  <>
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={handleMarkAllAsRead}
+                        className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 font-medium flex items-center gap-1 rounded-md transition-colors touch-manipulation"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span className="hidden sm:inline">Mark all read</span>
+                        <span className="sm:hidden">Read all</span>
+                      </button>
+                    )}
                     <button
-                      onClick={handleMarkAllAsRead}
-                      className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 font-medium flex items-center gap-1 rounded-md transition-colors touch-manipulation"
+                      onClick={handleClearAll}
+                      className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-red-600 hover:text-red-800 hover:bg-red-50 font-medium rounded-md transition-colors touch-manipulation"
                     >
-                      <Check className="w-3 h-3" />
-                      <span className="hidden sm:inline">Mark all read</span>
-                      <span className="sm:hidden">Read all</span>
+                      Clear all
                     </button>
-                  )}
-                  <button
-                    onClick={handleClearAll}
-                    className="px-2 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-xs text-red-600 hover:text-red-800 hover:bg-red-50 font-medium rounded-md transition-colors touch-manipulation"
-                  >
-                    Clear all
-                  </button>
-                </div>
-              )}
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    setIsPrefsOpen(true);
+                  }}
+                  title="Notification Settings"
+                  className="p-1.5 rounded-md text-slate-500 hover:text-indigo-600 hover:bg-slate-200/60 transition-colors"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* ✅ Notification List - Scrollable with responsive padding */}
@@ -223,7 +274,7 @@ const NotificationBell = () => {
                     No notifications yet
                   </p>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1 sm:mt-2">
-                    You'll see updates here when they arrive
+                    You&apos;ll see updates here when they arrive
                   </p>
                 </div>
               ) : (
@@ -277,11 +328,21 @@ const NotificationBell = () => {
               )}
             </div>
 
-            {/* ✅ Mobile close button (optional) */}
-            <div className="md:hidden px-4 py-3 border-t border-slate-200 bg-slate-50 flex-shrink-0">
+            {/* View All Notifications Link */}
+            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  router.push("/notifications");
+                }}
+                className="w-full py-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors text-center"
+              >
+                View all notifications
+              </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="w-full py-2.5 text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors touch-manipulation"
+                className="md:hidden px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition-colors touch-manipulation"
               >
                 Close
               </button>
@@ -289,6 +350,12 @@ const NotificationBell = () => {
           </div>
         )}
       </div>
+
+      <NotificationPreferencesModal
+        isOpen={isPrefsOpen}
+        onClose={() => setIsPrefsOpen(false)}
+        companyId={companyId}
+      />
     </>
   );
 };
