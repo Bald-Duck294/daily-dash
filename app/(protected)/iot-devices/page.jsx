@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import { useCompanyId } from "@/providers/CompanyProvider";
-import { useGetLocations } from "@/features/locations/locations.queries";
+import { useGetAllLocations } from "@/features/locations/locations.queries";
 import {
   useIotDevices,
   useIotReadings,
@@ -62,7 +62,7 @@ export default function IotDevicesPage() {
   const [critVal, setCritVal] = useState("");
 
   const { data: devices = [], isLoading: loadingDevices } = useIotDevices(companyId);
-  const { data: locations = [] } = useGetLocations(companyId);
+  const { data: locations = [] } = useGetAllLocations(companyId);
   const { data: readings = [], isLoading: loadingReadings } = useIotReadings({
     companyId,
     category: categoryFilter,
