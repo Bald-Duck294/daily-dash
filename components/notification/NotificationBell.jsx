@@ -27,13 +27,14 @@ const NotificationBell = () => {
   const queryClient = useQueryClient();
   const { companyId: ctxCompanyId } = useCompanyId();
 
+  const userId = useSelector((state) => state?.auth?.user?.id);
   const userCompanyId = useSelector((state) => state?.auth?.user?.company_id);
   const companyId = ctxCompanyId || userCompanyId;
 
   const { notifications: liveNotifications, unreadCount: liveUnread } = useSelector(
     (state) => state.notifications,
   );
-  const { data: feedData } = useNotificationsFeed(true);
+  const { data: feedData, refetch: refetchFeed } = useNotificationsFeed(Boolean(userId));
 
   const notifications = useMemo(() => {
     const dbNotifications = (feedData?.items || []).map((n) => ({
@@ -173,7 +174,11 @@ const NotificationBell = () => {
       <div className="relative" ref={dropdownRef}>
         {/* ✅ Bell Icon Button - Touch-friendly size */}
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            const next = !isOpen;
+            setIsOpen(next);
+            if (next) refetchFeed();
+          }}
           className="cursor-pointer relative p-2 sm:p-2.5 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors touch-manipulation"
           aria-label="Notifications"
           aria-expanded={isOpen}

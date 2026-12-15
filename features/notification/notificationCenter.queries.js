@@ -15,7 +15,10 @@ export const useNotificationsFeed = (enabled = true) => {
     queryKey: NOTIF_KEYS.list(),
     queryFn: () => NotificationCenterApi.getNotifications({ page: 1, limit: 25 }),
     enabled: Boolean(enabled),
-    staleTime: 30000,
+    staleTime: 15000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    retry: 2,
   });
 };
 
