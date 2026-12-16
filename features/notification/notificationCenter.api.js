@@ -1,9 +1,9 @@
 import axiosInstance from "@/shared/api/axios.instance";
 
 export const NotificationCenterApi = {
-  getNotifications: async ({ unreadOnly = false, page = 1, limit = 20 } = {}) => {
+  getNotifications: async ({ unreadOnly = false, bellOnly = false, page = 1, limit = 20 } = {}) => {
     const res = await axiosInstance.get("/notifications", {
-      params: { unreadOnly, page, limit },
+      params: { unreadOnly, bellOnly, page, limit },
     });
     return res.data;
   },
@@ -20,6 +20,16 @@ export const NotificationCenterApi = {
 
   markAllAsRead: async () => {
     const res = await axiosInstance.post("/notifications/read-all");
+    return res.data?.unreadCount ?? 0;
+  },
+
+  clearNotification: async (id) => {
+    const res = await axiosInstance.delete(`/notifications/${id}`);
+    return res.data?.unreadCount ?? 0;
+  },
+
+  clearAllNotifications: async () => {
+    const res = await axiosInstance.delete("/notifications/clear");
     return res.data?.unreadCount ?? 0;
   },
 

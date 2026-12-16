@@ -11,6 +11,7 @@ import {
 import { useSaveFCMTokenMutation } from "@/features/notification/notification.api";
 import { store } from "@/store/store";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 export default function useNotifications() {
   const dispatch = useDispatch();
@@ -111,6 +112,11 @@ export default function useNotifications() {
             data: data || {},
           }),
         );
+
+        toast(body ? `${title} — ${body}` : title, {
+          icon: "🔔",
+          duration: 5000,
+        });
 
         // Mark as processed
         if (messageId) {

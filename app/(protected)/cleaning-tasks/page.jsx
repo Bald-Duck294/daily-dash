@@ -197,34 +197,36 @@ export default function CleaningTasksPage() {
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50">
-              <ClipboardList className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Cleaning Tasks & Requests
-              </h1>
-              <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-                Manage citizen cleaning tickets and supervise task allocations to cleaners
-              </p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
+        {/* Header Card */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50">
+                <ClipboardList className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                  Cleaning Tasks &amp; Requests
+                </h1>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
+                  Manage citizen cleaning tickets and supervise task allocations to cleaners
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <button
-          onClick={() => refetch()}
-          disabled={requestsFetching}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${requestsFetching ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={requestsFetching}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${requestsFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
 
       {/* KPI Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
@@ -364,8 +366,8 @@ export default function CleaningTasksPage() {
           </div>
         </div>
 
-        {/* Requests Table */}
-        <div className="overflow-x-auto">
+        {/* Requests List: Desktop Table + Responsive Mobile Cards */}
+        <div>
           {requestsLoading ? (
             <div className="py-20 flex flex-col items-center justify-center">
               <Loader />
@@ -385,29 +387,16 @@ export default function CleaningTasksPage() {
               </p>
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 font-medium">
-                  <th className="py-3 px-4">Ticket</th>
-                  <th className="py-3 px-4">Washroom Location</th>
-                  <th className="py-3 px-4">Reported Issues</th>
-                  <th className="py-3 px-4 text-center">Proof Photos</th>
-                  <th className="py-3 px-4">Priority</th>
-                  <th className="py-3 px-4">Assigned Cleaner</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {requests.map((req) => {
+            <>
+              {/* Mobile / Tablet Responsive Cards */}
+              <div className="md:hidden p-4 space-y-3.5 bg-slate-50/50 dark:bg-slate-950/30">
+                {requests.map((req, idx) => {
+                  const srNo = (page - 1) * limit + idx + 1;
                   const dateTime = formatDateTime(req.created_at);
                   const locationObj = req.location || req.locations || {};
                   const locationName = locationObj.name || locationObj.display_name || "Washroom";
                   const locationAddress =
-                    locationObj.address ||
-                    locationObj.city ||
-                    locationObj.code ||
-                    "—";
+                    locationObj.address || locationObj.city || locationObj.code || "—";
                   const issuesList =
                     Array.isArray(req.issues) && req.issues.length > 0
                       ? req.issues
@@ -422,12 +411,183 @@ export default function CleaningTasksPage() {
                       : [];
 
                   return (
-                    <tr
+                    <div
                       key={req.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3"
                     >
-                      {/* Ticket & Time Raised */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                      {/* Card Top: Sr No + Ticket + Badges */}
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center justify-center h-6 min-w-[26px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                            #{srNo}
+                          </span>
+                          <span className="font-mono font-bold text-xs text-slate-900 dark:text-slate-100">
+                            Ticket #{req.id}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {getPriorityBadge(req.priority)}
+                          {getStatusBadge(req.status)}
+                        </div>
+                      </div>
+
+                      {/* Location & Timing */}
+                      <div className="space-y-1">
+                        <div className="font-semibold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <span>{locationName}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 pl-5">{locationAddress}</p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pl-5">
+                          <Clock className="w-3 h-3 text-indigo-400 shrink-0" />
+                          <span>
+                            {dateTime.date} · {dateTime.time}
+                          </span>
+                          {dateTime.relative && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">
+                              {dateTime.relative}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Reported Issues */}
+                      <div className="flex flex-wrap gap-1">
+                        {issuesList.length > 0 ? (
+                          issuesList.map((issue, iIdx) => (
+                            <span
+                              key={iIdx}
+                              className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-medium text-[11px] border border-amber-200/60 dark:border-amber-800/40"
+                            >
+                              {issue}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-slate-500 italic text-[11px]">
+                            {req.description || "General cleaning"}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Cleaner & Photos */}
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                        {req.assigned_cleaner ? (
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0">
+                              {req.assigned_cleaner.name?.charAt(0).toUpperCase() || "C"}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-medium text-slate-900 dark:text-white truncate">
+                                {req.assigned_cleaner.name}
+                              </div>
+                              {req.assigned_cleaner.phone && (
+                                <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                                  <Phone className="w-3 h-3" />
+                                  {req.assigned_cleaner.phone}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            Not Assigned
+                          </span>
+                        )}
+
+                        {photosList.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPhotos(req)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition text-xs font-medium shrink-0 cursor-pointer"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>{photosList.length}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Card Actions */}
+                      {req.status !== "resolved" && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssign(req)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition cursor-pointer"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            {req.assigned_cleaner ? "Reassign" : "Assign Cleaner"}
+                          </button>
+                          {(req.status === "in_progress" || req.status === "assigned") && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenResolve(req)}
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Resolve
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 font-medium">
+                      <th className="py-3 px-4">Sr. No.</th>
+                      <th className="py-3 px-4">Ticket</th>
+                      <th className="py-3 px-4">Washroom Location</th>
+                      <th className="py-3 px-4">Reported Issues</th>
+                      <th className="py-3 px-4 text-center">Proof Photos</th>
+                      <th className="py-3 px-4">Priority</th>
+                      <th className="py-3 px-4">Assigned Cleaner</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {requests.map((req, idx) => {
+                      const srNo = (page - 1) * limit + idx + 1;
+                      const dateTime = formatDateTime(req.created_at);
+                      const locationObj = req.location || req.locations || {};
+                      const locationName = locationObj.name || locationObj.display_name || "Washroom";
+                      const locationAddress =
+                        locationObj.address ||
+                        locationObj.city ||
+                        locationObj.code ||
+                        "—";
+                      const issuesList =
+                        Array.isArray(req.issues) && req.issues.length > 0
+                          ? req.issues
+                          : req.issue_type
+                          ? req.issue_type.split(",").map((i) => i.trim())
+                          : [];
+                      const photosList =
+                        Array.isArray(req.images) && req.images.length > 0
+                          ? req.images
+                          : Array.isArray(req.photos) && req.photos.length > 0
+                          ? req.photos
+                          : [];
+
+                      return (
+                        <tr
+                          key={req.id}
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                        >
+                          {/* Sr. No. */}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center h-6 min-w-[28px] px-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                              #{srNo}
+                            </span>
+                          </td>
+
+                          {/* Ticket & Time Raised */}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs">
                           #{req.id}
                         </div>
@@ -476,7 +636,7 @@ export default function CleaningTasksPage() {
                         </div>
                         {req.description && issuesList.length > 0 && (
                           <p className="text-[11px] text-slate-500 mt-1 line-clamp-1 italic">
-                            "{req.description}"
+                            &ldquo;{req.description}&rdquo;
                           </p>
                         )}
                       </td>
@@ -537,8 +697,9 @@ export default function CleaningTasksPage() {
                       <div className="inline-flex items-center gap-1.5">
                         {req.status !== "resolved" && (
                           <button
+                            type="button"
                             onClick={() => handleOpenAssign(req)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition cursor-pointer"
                             title="Allocate task to toilet cleaner"
                           >
                             <UserCheck className="w-3.5 h-3.5" />
@@ -546,10 +707,11 @@ export default function CleaningTasksPage() {
                           </button>
                         )}
 
-                        {req.status === "in_progress" && (
+                        {(req.status === "in_progress" || req.status === "assigned") && (
                           <button
+                            type="button"
                             onClick={() => handleOpenResolve(req)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer"
                             title="Mark ticket resolved"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -563,6 +725,8 @@ export default function CleaningTasksPage() {
               })}
               </tbody>
             </table>
+              </div>
+            </>
           )}
         </div>
 
@@ -624,6 +788,7 @@ export default function CleaningTasksPage() {
         images={selectedPhotos}
         title={`Citizen Photos • Ticket #${selectedRequest?.id || ""}`}
       />
+      </div>
     </div>
   );
 }

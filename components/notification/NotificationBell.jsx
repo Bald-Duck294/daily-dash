@@ -233,8 +233,43 @@ const NotificationBell = () => {
       .catch(() => {});
   };
 
-  const handleClearLive = () => {
+  const handleClearAll = async () => {
     dispatch(clearAllNotifications());
+    queryClient.setQueryData(NOTIF_KEYS.list(), (old) => ({
+      ...(old || {}),
+      items: [],
+      total: 0,
+      unreadCount: 0,
+    }));
+    try {
+      await NotificationCenterApi.clearAllNotifications();
+      queryClient.invalidateQueries({ queryKey: NOTIF_KEYS.all });
+    } catch {
+      // Keep cleared in UI if offline/pending
+    }
+  };
+
+  const handleDismissOne = async (e, notification) => {
+    e.stopPropagation();
+    if (notification.dbId) {
+      queryClient.setQueryData(NOTIF_KEYS.list(), (old) => {
+        if (!old?.items) return old;
+        const remaining = old.items.filter((i) => i.id !== notification.dbId);
+        return {
+          ...old,
+          items: remaining,
+          total: Math.max(0, (old.total || remaining.length) - 1),
+          unreadCount: notification.read
+            ? old.unreadCount
+            : Math.max(0, (old.unreadCount || 0) - 1),
+        };
+      });
+      NotificationCenterApi.clearNotification(notification.dbId)
+        .then(() => queryClient.invalidateQueries({ queryKey: NOTIF_KEYS.all }))
+        .catch(() => {});
+    } else {
+      dispatch(clearNotification(notification.id));
+    }
   };
 
   return (
@@ -307,14 +342,15 @@ const NotificationBell = () => {
                     <span className="hidden sm:inline">Mark all read</span>
                   </button>
                 )}
-                {liveNotifications.length > 0 && (
+                {notifications.length > 0 && (
                   <button
                     type="button"
-                    onClick={handleClearLive}
-                    title="Clear live session alerts"
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                    onClick={handleClearAll}
+                    title="Clear all notifications"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300 rounded-lg transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Clear all</span>
                   </button>
                 )}
                 <button
@@ -477,19 +513,14 @@ const NotificationBell = () => {
                             <Check className="w-4 h-4" />
                           </button>
                         )}
-                        {!notification.dbId && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              dispatch(clearNotification(notification.id));
-                            }}
-                            title="Dismiss"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDismissOne(e, notification)}
+                          title="Remove notification"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   );
