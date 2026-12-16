@@ -254,19 +254,45 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const data = event.notification.data || {};
+  const cId = data.company_id || data.companyId || "";
+  const typeUpper = String(data.type || "").toUpperCase();
+  const catLower = String(data.category || "").toLowerCase();
 
-  let targetUrl = "/dashboard";
+  let targetUrl = cId ? `/clientDashboard/${cId}` : "/";
 
-  if (
-    data.type &&
-    (String(data.type).toUpperCase().startsWith("SLA_PENALTY") ||
-      String(data.type).toUpperCase().startsWith("SLA_DISPUTE"))
+  if (data.link_url) {
+    targetUrl = data.link_url;
+  } else if (
+    typeUpper.startsWith("SLA_DISPUTE") ||
+    typeUpper.includes("DISPUTE") ||
+    typeUpper.includes("BILL") ||
+    catLower === "disputes"
   ) {
-    targetUrl = `/sla-penalty${data.company_id ? `?companyId=${data.company_id}` : ""}`;
+    targetUrl = `/sla-billing${cId ? `?companyId=${cId}` : ""}`;
+  } else if (
+    typeUpper.startsWith("SLA_PENALTY") ||
+    catLower === "sla_penalty"
+  ) {
+    targetUrl = `/sla-penalty${cId ? `?companyId=${cId}` : ""}`;
+  } else if (
+    typeUpper.startsWith("SLA_BREACH") ||
+    typeUpper.includes("ESCALATION") ||
+    catLower === "sla_breach" ||
+    catLower === "sla_escalation" ||
+    data.escalationId
+  ) {
+    targetUrl = "/sla-logs";
+  } else if (
+    typeUpper.includes("CLEANING") ||
+    typeUpper.includes("TASK") ||
+    catLower === "cleaning_requests" ||
+    data.taskId
+  ) {
+    targetUrl = `/cleaning-tasks${cId ? `?companyId=${cId}` : ""}`;
   } else if (data.type === "review" && data.reviewId) {
     targetUrl = `/score-management?reviewId=${data.reviewId}&autoOpen=true`;
-  } else if (data.type === "task" && data.taskId) {
-    targetUrl = `/tasks/${data.taskId}`;
+  } else if (typeUpper === "TEST_PUSH") {
+    targetUrl = "/notifications";
   }
 
   event.waitUntil(

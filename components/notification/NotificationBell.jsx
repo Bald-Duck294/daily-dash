@@ -117,8 +117,10 @@ const NotificationBell = () => {
   const { companyId: ctxCompanyId } = useCompanyId();
 
   const userId = useSelector((state) => state?.auth?.user?.id);
+  const userRoleId = useSelector((state) => state?.auth?.user?.role_id);
   const userCompanyId = useSelector((state) => state?.auth?.user?.company_id);
   const companyId = ctxCompanyId || userCompanyId;
+  const isSuperAdmin = Number(userRoleId) === 1;
 
   const { notifications: liveNotifications, unreadCount: liveUnread } = useSelector(
     (state) => state.notifications,
@@ -190,39 +192,59 @@ const NotificationBell = () => {
 
     setIsOpen(false);
 
+    const targetCompanyId =
+      notification.data?.company_id || notification.data?.companyId || companyId;
+    const fallbackDashboardUrl = isSuperAdmin
+      ? "/dashboard"
+      : targetCompanyId
+      ? `/clientDashboard/${targetCompanyId}`
+      : "/";
+
     if (notification.link_url) {
+      if (notification.link_url === "/dashboard" && !isSuperAdmin) {
+        router.push(fallbackDashboardUrl);
+        return;
+      }
       router.push(notification.link_url);
       return;
     }
 
-    if (notification.data) {
-      const { type, reviewId, taskId } = notification.data;
-      if (
-        type &&
-        (String(type).toUpperCase().startsWith("SLA_PENALTY") ||
-          String(type).toUpperCase().startsWith("SLA_DISPUTE"))
-      ) {
-        const cId = notification.data?.company_id || companyId;
-        router.push(`/sla-penalty${cId ? `?companyId=${cId}` : ""}`);
-      } else if (
-        type === "review" ||
-        reviewId ||
-        (type && String(type).toLowerCase().startsWith("sla")) ||
-        type === "escalation"
-      ) {
-        router.push(
-          reviewId
-            ? `/score-management?reviewId=${reviewId}&autoOpen=true`
-            : "/score-management",
-        );
-      } else if (type === "task" || taskId) {
-        const tId = taskId || notification.data?.taskId;
-        router.push(
-          tId
-            ? `/tasks/${tId}${companyId ? `?companyId=${companyId}` : ""}`
-            : "/dashboard",
-        );
-      }
+    const cat = String(notification.category || "").toLowerCase();
+    const { type, reviewId, taskId, escalationId } = notification.data || {};
+    const typeUpper = String(type || "").toUpperCase();
+
+    if (
+      cat === "disputes" ||
+      typeUpper.startsWith("SLA_DISPUTE") ||
+      typeUpper.includes("DISPUTE") ||
+      typeUpper.includes("BILL")
+    ) {
+      router.push(`/sla-billing${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
+    } else if (cat === "sla_penalty" || typeUpper.startsWith("SLA_PENALTY")) {
+      router.push(`/sla-penalty${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
+    } else if (
+      cat === "sla_breach" ||
+      cat === "sla_escalation" ||
+      typeUpper.startsWith("SLA_BREACH") ||
+      typeUpper.includes("ESCALATION") ||
+      escalationId
+    ) {
+      router.push("/sla-logs");
+    } else if (
+      cat === "cleaning_requests" ||
+      typeUpper.includes("CLEANING") ||
+      typeUpper.includes("TASK") ||
+      taskId
+    ) {
+      router.push(`/cleaning-tasks${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
+    } else if (type === "review" || reviewId) {
+      router.push(
+        reviewId
+          ? `/score-management?reviewId=${reviewId}&autoOpen=true`
+          : "/score-management",
+      );
+    } else {
+      router.push(fallbackDashboardUrl);
     }
   };
 

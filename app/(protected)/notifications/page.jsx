@@ -132,8 +132,32 @@ export default function NotificationsPage() {
       await NotificationCenterApi.markAsRead(item.id).catch(() => {});
       invalidateAll();
     }
+    const targetCompanyId =
+      item.metadata?.company_id || item.company_id || user?.company_id;
+    const fallbackDashboardUrl = isSuperAdmin
+      ? "/dashboard"
+      : targetCompanyId
+      ? `/clientDashboard/${targetCompanyId}`
+      : "/";
+
     if (item.link_url) {
+      if (item.link_url === "/dashboard" && !isSuperAdmin) {
+        router.push(fallbackDashboardUrl);
+        return;
+      }
       router.push(item.link_url);
+      return;
+    }
+
+    const cat = String(item.category || "").toLowerCase();
+    if (cat === "disputes") {
+      router.push(`/sla-billing${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
+    } else if (cat === "sla_penalty") {
+      router.push(`/sla-penalty${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
+    } else if (cat === "sla_breach" || cat === "sla_escalation") {
+      router.push("/sla-logs");
+    } else if (cat === "cleaning_requests") {
+      router.push(`/cleaning-tasks${targetCompanyId ? `?companyId=${targetCompanyId}` : ""}`);
     }
   };
 
