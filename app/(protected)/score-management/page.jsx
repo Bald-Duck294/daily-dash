@@ -1109,12 +1109,20 @@ const getScoreColor = (score) => {
   return "text-red-500";
 };
 
-const DETECTION_SEVERITY_COLORS = {
-  critical: { stroke: "#ef4444", fill: "rgba(239, 68, 68, 0.22)", badge: "#dc2626" },
-  severe: { stroke: "#f97316", fill: "rgba(249, 115, 22, 0.20)", badge: "#ea580c" },
-  moderate: { stroke: "#eab308", fill: "rgba(234, 179, 8, 0.20)", badge: "#ca8a04" },
-  default: { stroke: "#38bdf8", fill: "rgba(56, 189, 248, 0.18)", badge: "#0284c7" },
-};
+const ROBOFLOW_PALETTE = [
+  { stroke: "#22c55e", fill: "rgba(34, 197, 94, 0.22)" },
+  { stroke: "#f97316", fill: "rgba(249, 115, 22, 0.22)" },
+  { stroke: "#ef4444", fill: "rgba(239, 68, 68, 0.22)" },
+  { stroke: "#3b82f6", fill: "rgba(59, 130, 246, 0.22)" },
+  { stroke: "#a855f7", fill: "rgba(168, 85, 247, 0.22)" },
+  { stroke: "#06b6d4", fill: "rgba(6, 182, 212, 0.22)" },
+  { stroke: "#eab308", fill: "rgba(234, 179, 8, 0.22)" },
+  { stroke: "#ec4899", fill: "rgba(236, 72, 153, 0.22)" },
+  { stroke: "#14b8a6", fill: "rgba(20, 184, 166, 0.22)" },
+  { stroke: "#f43f5e", fill: "rgba(244, 63, 94, 0.22)" },
+  { stroke: "#8b5cf6", fill: "rgba(139, 92, 246, 0.22)" },
+  { stroke: "#84cc16", fill: "rgba(132, 204, 22, 0.22)" },
+];
 
 const parseBoundingBox = (bboxStr) => {
   if (!bboxStr || typeof bboxStr !== "string") return null;
@@ -1134,6 +1142,7 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
   const [touchEnd, setTouchEnd] = useState(null);
   const [showAnnotations, setShowAnnotations] = useState(true);
   const [imgNaturalDims, setImgNaturalDims] = useState(null);
+  const [hoveredClassKey, setHoveredClassKey] = useState(null);
 
   // 1. Create a reference for the modal wrapper
   const modalRef = useRef(null);
@@ -1143,6 +1152,7 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
     setZoomLevel(1);
     setPosition({ x: 0, y: 0 });
     setImgNaturalDims(null);
+    setHoveredClassKey(null);
 
     // 2. Automatically focus the modal when it opens so keydowns register instantly
     if (modalRef.current) {
@@ -1152,6 +1162,7 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
 
   useEffect(() => {
     setImgNaturalDims(null);
+    setHoveredClassKey(null);
   }, [currentIndex]);
 
   const minSwipeDistance = 50;
@@ -1215,19 +1226,46 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
         if (box.y2 > maxY) maxY = box.y2;
       }
     }
-    if (imgNaturalDims?.w && imgNaturalDims?.h) {
-      if (maxX <= imgNaturalDims.w * 1.05 && maxY <= imgNaturalDims.h * 1.05) {
-        return { viewW: imgNaturalDims.w, viewH: imgNaturalDims.h };
-      }
-      return {
-        viewW: Math.max(imgNaturalDims.w, maxX || 1000),
-        viewH: Math.max(imgNaturalDims.h, maxY || 1000),
-      };
-    }
+    // AI detection coordinates are normalized to 0-1000 regardless of portrait/landscape dimensions
     return {
-      viewW: Math.max(currentPhoto?.imageWidth || 0, maxX || 1000),
-      viewH: Math.max(currentPhoto?.imageHeight || 0, maxY || 1000),
+      viewW: Math.max(1000, maxX),
+      viewH: Math.max(1000, maxY),
     };
+  })();
+
+  const getDetectionClassTag = (det) => {
+    const rawClass = det?.type || det?.category || det?.class || det?.class_name;
+    return rawClass ? String(rawClass).toUpperCase() : "DETECTED";
+  };
+
+  const { classColorMap, classLegend } = (() => {
+    const map = new Map();
+    const legend = [];
+    for (const det of currentPhoto?.detections || []) {
+      const key = String(det?.label || getDetectionClassTag(det));
+      if (!map.has(key)) {
+        const color = ROBOFLOW_PALETTE[map.size % ROBOFLOW_PALETTE.length];
+        map.set(key, color);
+        legend.push({
+          key,
+          label: det?.label || key,
+          classTag: getDetectionClassTag(det),
+          severity: det?.severity || null,
+          confidence: det?.confidence ?? null,
+          color,
+          count: 1,
+        });
+      } else {
+        const existing = legend.find((item) => item.key === key);
+        if (existing) {
+          existing.count += 1;
+          if (det?.confidence != null && (existing.confidence == null || det.confidence > existing.confidence)) {
+            existing.confidence = det.confidence;
+          }
+        }
+      }
+    }
+    return { classColorMap: map, classLegend: legend };
   })();
 
   const goToNext = () => {
@@ -1375,9 +1413,8 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
       const scaleY = canvas.height / viewH;
 
       for (const det of currentPhoto.detections) {
-        const sev =
-          DETECTION_SEVERITY_COLORS[String(det.severity || "").toLowerCase()] ||
-          DETECTION_SEVERITY_COLORS.default;
+        const key = String(det?.label || getDetectionClassTag(det));
+        const col = classColorMap.get(key) || ROBOFLOW_PALETTE[0];
         const pts =
           Array.isArray(det.polygon) && det.polygon.length >= 3
             ? det.polygon.filter((pt) => Array.isArray(pt) && pt.length >= 2)
@@ -1385,9 +1422,9 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
         const bbox = parseBoundingBox(det.bounding_box);
 
         ctx.save();
-        ctx.fillStyle = sev.fill;
-        ctx.strokeStyle = sev.stroke;
-        ctx.lineWidth = Math.max(2, Math.round(canvas.width * 0.003));
+        ctx.fillStyle = col.fill;
+        ctx.strokeStyle = col.stroke;
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width * 0.0035));
 
         if (pts && pts.length >= 3) {
           ctx.beginPath();
@@ -1412,28 +1449,6 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
             bbox.h * scaleY,
           );
         }
-
-        const anchorX = (bbox ? bbox.x1 : pts?.[0]?.[0] ?? 10) * scaleX;
-        const anchorY = (bbox ? bbox.y1 : pts?.[0]?.[1] ?? 20) * scaleY;
-        const fontSize = Math.max(12, Math.round(canvas.width * 0.016));
-        const padX = Math.round(fontSize * 0.45);
-        const labelText = `${det.label || "Issue"}${
-          det.confidence != null
-            ? ` ${Math.round(Number(det.confidence) * 100)}%`
-            : ""
-        }`;
-
-        ctx.font = `600 ${fontSize}px sans-serif`;
-        const textWidth = ctx.measureText(labelText).width;
-        const labelW = Math.min(canvas.width, textWidth + padX * 2);
-        const labelH = Math.round(fontSize * 1.45);
-        const labelY = Math.max(0, anchorY - labelH - 2);
-        const labelX = Math.max(0, Math.min(anchorX, canvas.width - labelW));
-
-        ctx.fillStyle = sev.badge;
-        ctx.fillRect(labelX, labelY, labelW, labelH);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(labelText, labelX + padX, labelY + fontSize);
         ctx.restore();
       }
 
@@ -1564,10 +1579,8 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
               preserveAspectRatio="none"
             >
               {currentPhoto.detections.map((det, dIdx) => {
-                const sev =
-                  DETECTION_SEVERITY_COLORS[
-                    String(det.severity || "").toLowerCase()
-                  ] || DETECTION_SEVERITY_COLORS.default;
+                const key = String(det?.label || getDetectionClassTag(det));
+                const col = classColorMap.get(key) || ROBOFLOW_PALETTE[0];
                 const polyPoints =
                   Array.isArray(det.polygon) && det.polygon.length >= 3
                     ? det.polygon
@@ -1576,39 +1589,18 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
                         .join(" ")
                     : null;
                 const bbox = parseBoundingBox(det.bounding_box);
-                const anchorX = bbox
-                  ? bbox.x1
-                  : Array.isArray(det.polygon) && det.polygon[0]
-                    ? det.polygon[0][0]
-                    : 10;
-                const anchorY = bbox
-                  ? bbox.y1
-                  : Array.isArray(det.polygon) && det.polygon[0]
-                    ? det.polygon[0][1]
-                    : 20;
-                const fontSize = Math.max(11, Math.round(viewW * 0.015));
-                const padX = Math.round(fontSize * 0.45);
-                const labelText = `${det.label || "Issue"}${
-                  det.confidence != null
-                    ? ` ${Math.round(Number(det.confidence) * 100)}%`
-                    : ""
-                }`;
-                const labelW = Math.min(
-                  viewW - Math.max(0, anchorX),
-                  Math.round(labelText.length * fontSize * 0.56 + padX * 2),
-                );
-                const labelH = Math.round(fontSize * 1.45);
-                const labelY = Math.max(0, anchorY - labelH - 2);
-                const labelX = Math.max(0, Math.min(anchorX, viewW - labelW));
+                const isHovered = hoveredClassKey === key;
+                const isDimmed =
+                  hoveredClassKey !== null && hoveredClassKey !== key;
 
                 return (
-                  <g key={dIdx}>
+                  <g key={dIdx} opacity={isDimmed ? 0.18 : 1}>
                     {polyPoints ? (
                       <polygon
                         points={polyPoints}
-                        fill={sev.fill}
-                        stroke={sev.stroke}
-                        strokeWidth={2}
+                        fill={col.fill}
+                        stroke={col.stroke}
+                        strokeWidth={isHovered ? 3.5 : 2}
                         vectorEffect="non-scaling-stroke"
                       />
                     ) : (
@@ -1618,32 +1610,13 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
                           y={bbox.y1}
                           width={bbox.w}
                           height={bbox.h}
-                          fill={sev.fill}
-                          stroke={sev.stroke}
-                          strokeWidth={2}
+                          fill={col.fill}
+                          stroke={col.stroke}
+                          strokeWidth={isHovered ? 3.5 : 2}
                           vectorEffect="non-scaling-stroke"
                         />
                       )
                     )}
-                    <rect
-                      x={labelX}
-                      y={labelY}
-                      width={labelW}
-                      height={labelH}
-                      rx={3}
-                      fill={sev.badge}
-                      fillOpacity={0.9}
-                    />
-                    <text
-                      x={labelX + padX}
-                      y={labelY + fontSize}
-                      fill="#ffffff"
-                      fontSize={fontSize}
-                      fontWeight="600"
-                      fontFamily="sans-serif"
-                    >
-                      {labelText}
-                    </text>
                   </g>
                 );
               })}
@@ -1660,6 +1633,73 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
         </div>
       </div>
 
+      {hasDetections && showAnnotations && (
+        <aside className="hidden md:flex flex-col absolute right-4 top-20 bottom-24 w-72 lg:w-80 bg-slate-950/90 backdrop-blur-md border border-white/15 rounded-2xl overflow-hidden z-20 shadow-2xl">
+          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Detected Classes
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Hover a class to highlight on image
+              </p>
+            </div>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/10 text-white">
+              {currentPhoto.detections.length}
+            </span>
+          </div>
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-700">
+            {classLegend.map((item) => {
+              const isActive = hoveredClassKey === item.key;
+              return (
+                <div
+                  key={item.key}
+                  onMouseEnter={() => setHoveredClassKey(item.key)}
+                  onMouseLeave={() => setHoveredClassKey(null)}
+                  className={`flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-default ${
+                    isActive
+                      ? "bg-white/15 border-white/40"
+                      : "bg-white/5 border-white/10 hover:bg-white/10"
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-sm shrink-0 mt-0.5 border border-white/30"
+                    style={{ backgroundColor: item.color.stroke }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <p className="text-xs font-semibold text-white truncate">
+                        {item.label}
+                      </p>
+                      {item.count > 1 && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-slate-200 shrink-0">
+                          ×{item.count}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-white/10">
+                        {item.classTag}
+                      </span>
+                      {item.severity && (
+                        <span className="text-[10px] uppercase font-medium text-slate-300">
+                          {item.severity}
+                        </span>
+                      )}
+                      {item.confidence != null && (
+                        <span className="text-[10px] text-slate-400 ml-auto">
+                          {Math.round(Number(item.confidence) * 100)}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+
       {currentIndex > 0 && (
         <button
           onClick={goToPrevious}
@@ -1673,14 +1713,16 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
       {currentIndex < allPhotos.length - 1 && (
         <button
           onClick={goToNext}
-          className="absolute cursor-pointer right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 bg-black bg-opacity-50 rounded-full p-3 shadow-lg transition-all hover:scale-110 z-20 hidden md:block"
+          className={`absolute cursor-pointer top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 bg-black bg-opacity-50 rounded-full p-3 shadow-lg transition-all hover:scale-110 z-20 hidden md:block ${
+            hasDetections && showAnnotations ? "right-[21.5rem]" : "right-4"
+          }`}
           title="Next (→)"
         >
           <ChevronRight size={32} />
         </button>
       )}
 
-      <div className="absolute right-4 top-20 flex flex-col items-center gap-3 bg-black bg-opacity-50 rounded-full px-3 py-4 z-20">
+      <div className="absolute left-4 top-20 flex flex-col items-center gap-3 bg-black bg-opacity-50 rounded-full px-3 py-4 z-20">
         <button
           onClick={handleZoomIn}
           disabled={zoomLevel >= 3}
