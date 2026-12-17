@@ -23,14 +23,30 @@ import NotificationCenterApi from "@/features/notification/notificationCenter.ap
 import { NOTIF_KEYS } from "@/features/notification/notificationCenter.queries";
 
 const CATEGORY_STYLES = {
-  sla_breach:
-    "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-800",
-  sla_escalation:
-    "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800",
+  cleaning_started:
+    "bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-900/40 dark:text-teal-300 dark:border-teal-800",
+  cleaning_completed:
+    "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-800",
+  cleaning_request_raised:
+    "bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-300 dark:border-cyan-800",
+  cleaning_task_assigned:
+    "bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-800",
+  cleaning_request_resolved:
+    "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800",
   cleaning_requests:
     "bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-800",
+  sla_breach:
+    "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-800",
+  sla_retry_submitted:
+    "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800",
+  sla_escalation:
+    "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800",
   sla_penalty:
     "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-800",
+  dispute_raised:
+    "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/40 dark:text-orange-300 dark:border-orange-800",
+  dispute_resolved:
+    "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-800",
   disputes:
     "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/40 dark:text-orange-300 dark:border-orange-800",
 };
@@ -272,11 +288,17 @@ export default function NotificationsPage() {
               className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">All Categories</option>
-              <option value="cleaning_requests">Cleaning Requests</option>
+              <option value="cleaning_started">Cleaning Started</option>
+              <option value="cleaning_completed">Cleaning Completed</option>
+              <option value="cleaning_request_raised">Cleaning Request Raised</option>
+              <option value="cleaning_task_assigned">Cleaning Task Assigned</option>
+              <option value="cleaning_request_resolved">Cleaning Request Resolved</option>
               <option value="sla_breach">SLA Breach</option>
+              <option value="sla_retry_submitted">SLA Retry Submitted</option>
               <option value="sla_escalation">SLA Escalation</option>
               <option value="sla_penalty">SLA Penalty</option>
-              <option value="disputes">Disputes</option>
+              <option value="dispute_raised">Dispute Raised</option>
+              <option value="dispute_resolved">Dispute Resolved</option>
             </select>
           </div>
 

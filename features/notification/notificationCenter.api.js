@@ -55,10 +55,14 @@ export const NotificationCenterApi = {
     return res.data?.data;
   },
 
-  updateCompanyPreferences: async (companyId, enabled_categories) => {
+  updateCompanyPreferences: async (companyId, payload) => {
+    const body =
+      payload && ("enabled_categories" in payload || "rule_configs" in payload)
+        ? payload
+        : { enabled_categories: payload };
     const res = await axiosInstance.put(
       `/notifications/company-preferences/${companyId}`,
-      { enabled_categories },
+      body,
     );
     return res.data?.data;
   },

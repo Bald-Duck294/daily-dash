@@ -12,6 +12,12 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Users,
+  Globe,
+  Smartphone,
+  Save,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import axiosInstance from "@/shared/api/axios.instance";
 import { useCompanyId } from "@/providers/CompanyProvider";
@@ -20,6 +26,25 @@ import {
   useCompanyNotificationPreferences,
   useUpdateCompanyNotificationPreferences,
 } from "@/features/notification/notificationCenter.queries";
+
+const ROLE_OPTIONS = [
+  { key: "cleaner", label: "Cleaner" },
+  { key: "supervisor", label: "Supervisor" },
+  { key: "admin", label: "Admin" },
+  { key: "facility_admin", label: "Facility Admin" },
+  { key: "super_admin", label: "Super Admin" },
+];
+
+const WEB_URL_PRESETS = [
+  { label: "Cleaner Activity List", value: "/cleaners" },
+  { label: "Cleaner Activity Detail", value: "/cleaners/{reviewId}" },
+  { label: "SLA Logs", value: "/sla-logs" },
+  { label: "Cleaning Tasks", value: "/cleaning-tasks?companyId={companyId}" },
+  { label: "SLA Penalty", value: "/sla-penalty?companyId={companyId}" },
+  { label: "SLA Billing & Disputes", value: "/sla-billing?companyId={companyId}" },
+  { label: "Client Dashboard", value: "/clientDashboard/{companyId}" },
+  { label: "Notifications History", value: "/notifications" },
+];
 
 function ToggleSwitch({ checked, onChange, disabled = false, label }) {
   return (
@@ -43,6 +68,184 @@ function ToggleSwitch({ checked, onChange, disabled = false, label }) {
   );
 }
 
+function NotificationRuleCard({ cat, isSaving, onToggleEnabled, onSaveRule }) {
+  const [expanded, setExpanded] = useState(
+    cat.key === "cleaning_started" || cat.key === "cleaning_completed",
+  );
+  const [targetRoles, setTargetRoles] = useState(cat.target_roles || ["admin"]);
+  const [webUrl, setWebUrl] = useState(cat.web_redirect_url || "");
+  const [appScreen, setAppScreen] = useState(cat.app_redirect_screen || "");
+  const [dirty, setDirty] = useState(false);
+
+  const toggleRole = (roleKey) => {
+    setTargetRoles((prev) => {
+      const next = prev.includes(roleKey)
+        ? prev.filter((r) => r !== roleKey)
+        : [...prev, roleKey];
+      return next;
+    });
+    setDirty(true);
+  };
+
+  const handleSave = () => {
+    if (targetRoles.length === 0) {
+      toast.error("Select at least one target role");
+      return;
+    }
+    onSaveRule(cat.key, {
+      enabled: Boolean(cat.company_enabled),
+      target_roles: targetRoles,
+      web_redirect_url: webUrl.trim() || "/clientDashboard/{companyId}",
+      app_redirect_screen: appScreen.trim() || "/notifications",
+    });
+    setDirty(false);
+  };
+
+  return (
+    <div className="bg-white dark:bg-slate-800/60">
+      <div className="p-4 flex items-center justify-between gap-4">
+        <div
+          onClick={() => setExpanded((v) => !v)}
+          className="min-w-0 flex-1 cursor-pointer"
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {cat.label}
+            </p>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+              {targetRoles.length} role{targetRoles.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            {cat.description}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          >
+            <span>Configure</span>
+            {expanded ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <ToggleSwitch
+            label={cat.label}
+            checked={Boolean(cat.company_enabled)}
+            disabled={isSaving}
+            onChange={(val) => onToggleEnabled(cat.key, val)}
+          />
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 space-y-3.5">
+          {/* Target Roles */}
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-2">
+              <Users className="h-3.5 w-3.5 text-indigo-500" />
+              Target User Roles
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {ROLE_OPTIONS.map((role) => {
+                const active = targetRoles.includes(role.key);
+                return (
+                  <button
+                    key={role.key}
+                    type="button"
+                    onClick={() => toggleRole(role.key)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                    }`}
+                  >
+                    {role.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Redirect URLs */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
+                <Globe className="h-3.5 w-3.5 text-sky-600" />
+                Web Dashboard Redirect URL
+              </label>
+              <select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setWebUrl(e.target.value);
+                    setDirty(true);
+                  }
+                }}
+                className="w-full mb-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300"
+              >
+                <option value="">Choose preset page...</option>
+                {WEB_URL_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label} ({p.value})
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={webUrl}
+                onChange={(e) => {
+                  setWebUrl(e.target.value);
+                  setDirty(true);
+                }}
+                placeholder="/slaCleanerActivity/{reviewId}"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
+                <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+                Mobile App Screen / Deep Link
+              </label>
+              <input
+                type="text"
+                value={appScreen}
+                onChange={(e) => {
+                  setAppScreen(e.target.value);
+                  setDirty(true);
+                }}
+                placeholder="/activity-detail?reviewId={reviewId}"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 md:mt-[34px]"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[11px] text-slate-400">
+              Placeholders: {"{companyId}"}, {"{locationId}"}, {"{reviewId}"}, {"{escalationId}"}, {"{requestId}"}
+            </span>
+            <button
+              type="button"
+              disabled={!dirty || isSaving}
+              onClick={handleSave}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-colors cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              Save Rule
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function NotificationManagementPage() {
   const user = useSelector((state) => state?.auth?.user);
   const isSuperAdmin = Number(user?.role_id) === 1;
@@ -61,9 +264,7 @@ export default function NotificationManagementPage() {
   }, [companiesRes]);
 
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
-  const [testTitle, setTestTitle] = useState(
-    "SaafAI Test Notification",
-  );
+  const [testTitle, setTestTitle] = useState("SaafAI Test Notification");
   const [testBody, setTestBody] = useState(
     "This is a test push notification from Super Admin Notification Management.",
   );
@@ -94,8 +295,25 @@ export default function NotificationManagementPage() {
   const handleToggleCategory = (catKey, nextVal) => {
     const current = companyPrefs?.enabled_categories || {};
     updateCompanyMut.mutate({
-      ...current,
-      [catKey]: nextVal,
+      enabled_categories: {
+        ...current,
+        [catKey]: nextVal,
+      },
+    });
+  };
+
+  const handleSaveRule = (catKey, ruleObj) => {
+    const currentRules = companyPrefs?.rule_configs || {};
+    const currentEnabled = companyPrefs?.enabled_categories || {};
+    updateCompanyMut.mutate({
+      enabled_categories: {
+        ...currentEnabled,
+        [catKey]: Boolean(ruleObj.enabled),
+      },
+      rule_configs: {
+        ...currentRules,
+        [catKey]: ruleObj,
+      },
     });
   };
 
@@ -146,7 +364,7 @@ export default function NotificationManagementPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -158,7 +376,7 @@ export default function NotificationManagementPage() {
                 Notification Management (Super Admin)
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Control which notification categories each organization can access and send test pushes
+                Control which notifications each organization receives, target user roles, and Web + Mobile click redirects
               </p>
             </div>
           </div>
@@ -186,21 +404,21 @@ export default function NotificationManagementPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left: Company Category Access */}
+          {/* Left: Company Category Access & Dynamic Rules */}
           <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Organization Notification Categories
+                Dynamic Notification Rules &amp; Redirection
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Only categories enabled here will be visible and configurable by users in this organization.
+                Click &ldquo;Configure&rdquo; on any event to customize target roles, Web Dashboard URL, and Mobile App deep-link.
               </p>
             </div>
 
             <div className="p-6 space-y-6">
               {!selectedCompanyId ? (
                 <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Select an organization above to configure its notification categories.
+                  Select an organization above to configure its notification rules.
                 </div>
               ) : loadingPrefs ? (
                 <div className="space-y-3">
@@ -221,27 +439,13 @@ export default function NotificationManagementPage() {
                     </p>
                     <div className="divide-y divide-slate-100 dark:divide-slate-700 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                       {eventCatalog.map((cat) => (
-                        <div
-                          key={cat.key}
-                          className="p-4 bg-white dark:bg-slate-800/60 flex items-center justify-between gap-4"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-900 dark:text-white">
-                              {cat.label}
-                            </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {cat.description}
-                            </p>
-                          </div>
-                          <ToggleSwitch
-                            label={cat.label}
-                            checked={Boolean(cat.company_enabled)}
-                            disabled={updateCompanyMut.isPending}
-                            onChange={(val) =>
-                              handleToggleCategory(cat.key, val)
-                            }
-                          />
-                        </div>
+                        <NotificationRuleCard
+                          key={`${selectedCompanyId}_${cat.key}_${cat.updated_at || ""}`}
+                          cat={cat}
+                          isSaving={updateCompanyMut.isPending}
+                          onToggleEnabled={handleToggleCategory}
+                          onSaveRule={handleSaveRule}
+                        />
                       ))}
                     </div>
                   </div>
@@ -260,27 +464,13 @@ export default function NotificationManagementPage() {
                       </div>
                       <div className="divide-y divide-slate-100 dark:divide-slate-700 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden opacity-80">
                         {iotCatalog.map((cat) => (
-                          <div
-                            key={cat.key}
-                            className="p-4 bg-white dark:bg-slate-800/60 flex items-center justify-between gap-4"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium text-slate-900 dark:text-white">
-                                {cat.label}
-                              </p>
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
-                                {cat.description}
-                              </p>
-                            </div>
-                            <ToggleSwitch
-                              label={cat.label}
-                              checked={Boolean(cat.company_enabled)}
-                              disabled={updateCompanyMut.isPending}
-                              onChange={(val) =>
-                                handleToggleCategory(cat.key, val)
-                              }
-                            />
-                          </div>
+                          <NotificationRuleCard
+                            key={`${selectedCompanyId}_${cat.key}`}
+                            cat={cat}
+                            isSaving={updateCompanyMut.isPending}
+                            onToggleEnabled={handleToggleCategory}
+                            onSaveRule={handleSaveRule}
+                          />
                         ))}
                       </div>
                     </div>
@@ -298,7 +488,7 @@ export default function NotificationManagementPage() {
                 Send Test Push
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Trigger a test FCM push to all active devices in the selected organization
+                Trigger a test FCM push to all eligible devices in the selected organization
               </p>
             </div>
 
@@ -344,7 +534,7 @@ export default function NotificationManagementPage() {
               <button
                 type="submit"
                 disabled={sendingTest || !selectedCompanyId}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold py-2.5 px-4 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold py-2.5 px-4 transition-colors cursor-pointer"
               >
                 {sendingTest ? (
                   <>

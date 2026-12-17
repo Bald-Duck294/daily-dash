@@ -1091,6 +1091,8 @@ import {
   Check,
   ChevronDown,
   Download,
+  Scan,
+  Eye,
 } from "lucide-react";
 import { MODULES } from "@/shared/constants/permissions.js";
 import {
@@ -1107,28 +1109,50 @@ const getScoreColor = (score) => {
   return "text-red-500";
 };
 
-const PhotoModal = ({ photos, onClose }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
+const DETECTION_SEVERITY_COLORS = {
+  critical: { stroke: "#ef4444", fill: "rgba(239, 68, 68, 0.22)", badge: "#dc2626" },
+  severe: { stroke: "#f97316", fill: "rgba(249, 115, 22, 0.20)", badge: "#ea580c" },
+  moderate: { stroke: "#eab308", fill: "rgba(234, 179, 8, 0.20)", badge: "#ca8a04" },
+  default: { stroke: "#38bdf8", fill: "rgba(56, 189, 248, 0.18)", badge: "#0284c7" },
+};
+
+const parseBoundingBox = (bboxStr) => {
+  if (!bboxStr || typeof bboxStr !== "string") return null;
+  const parts = bboxStr.split(",").map((n) => Number(n.trim()));
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return null;
+  const [x1, y1, x2, y2] = parts;
+  return { x1, y1, x2, y2, w: Math.max(1, x2 - x1), h: Math.max(1, y2 - y1) };
+};
+
+const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex || 0);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
+  const [showAnnotations, setShowAnnotations] = useState(true);
+  const [imgNaturalDims, setImgNaturalDims] = useState(null);
 
   // 1. Create a reference for the modal wrapper
   const modalRef = useRef(null);
 
   useEffect(() => {
-    setCurrentIndex(0);
+    setCurrentIndex(initialIndex || 0);
     setZoomLevel(1);
     setPosition({ x: 0, y: 0 });
+    setImgNaturalDims(null);
 
     // 2. Automatically focus the modal when it opens so keydowns register instantly
     if (modalRef.current) {
       modalRef.current.focus();
     }
-  }, [photos]);
+  }, [photos, initialIndex]);
+
+  useEffect(() => {
+    setImgNaturalDims(null);
+  }, [currentIndex]);
 
   const minSwipeDistance = 50;
 
@@ -1145,15 +1169,66 @@ const PhotoModal = ({ photos, onClose }) => {
       url,
       label: "Before",
       color: "blue",
+      detections: [],
     })),
-    ...(photos.after || []).map((url) => ({
-      url,
-      label: "After",
-      color: "green",
-    })),
+    ...(photos.after || []).map((url, idx) => {
+      const scoreEntry = (photos.imageScores || []).find(
+        (s) => s?.url === url || s?.index === idx,
+      );
+      const aiImg =
+        (scoreEntry?.filename &&
+          (photos.aiImages || []).find((a) => a?.filename === scoreEntry.filename)) ||
+        (photos.aiImages || [])[idx] ||
+        null;
+      return {
+        url,
+        label: "After",
+        color: "green",
+        detections: Array.isArray(aiImg?.detections) ? aiImg.detections : [],
+        imageWidth: aiImg?.image_width || null,
+        imageHeight: aiImg?.image_height || null,
+      };
+    }),
   ];
 
-  const currentPhoto = allPhotos[currentIndex];
+  const currentPhoto = allPhotos[currentIndex] || allPhotos[0];
+  const hasDetections =
+    currentPhoto?.label === "After" &&
+    Array.isArray(currentPhoto?.detections) &&
+    currentPhoto.detections.length > 0;
+
+  const { viewW, viewH } = (() => {
+    let maxX = 0;
+    let maxY = 0;
+    for (const d of currentPhoto?.detections || []) {
+      if (Array.isArray(d.polygon)) {
+        for (const pt of d.polygon) {
+          if (Array.isArray(pt) && pt.length >= 2) {
+            if (pt[0] > maxX) maxX = pt[0];
+            if (pt[1] > maxY) maxY = pt[1];
+          }
+        }
+      }
+      const box = parseBoundingBox(d.bounding_box);
+      if (box) {
+        if (box.x2 > maxX) maxX = box.x2;
+        if (box.y2 > maxY) maxY = box.y2;
+      }
+    }
+    if (imgNaturalDims?.w && imgNaturalDims?.h) {
+      if (maxX <= imgNaturalDims.w * 1.05 && maxY <= imgNaturalDims.h * 1.05) {
+        return { viewW: imgNaturalDims.w, viewH: imgNaturalDims.h };
+      }
+      return {
+        viewW: Math.max(imgNaturalDims.w, maxX || 1000),
+        viewH: Math.max(imgNaturalDims.h, maxY || 1000),
+      };
+    }
+    return {
+      viewW: Math.max(currentPhoto?.imageWidth || 0, maxX || 1000),
+      viewH: Math.max(currentPhoto?.imageHeight || 0, maxY || 1000),
+    };
+  })();
 
   const goToNext = () => {
     if (currentIndex < allPhotos.length - 1) {
@@ -1271,8 +1346,117 @@ const PhotoModal = ({ photos, onClose }) => {
 
   const handleDownloadImage = async () => {
     if (!currentPhoto?.url) return;
-    const fileName = `${currentPhoto.label.toLowerCase()}-photo-${currentIndex + 1}.jpg`;
-    await downloadSingleImage(currentPhoto.url, fileName);
+    const baseName = `${currentPhoto.label.toLowerCase()}-photo-${currentIndex + 1}`;
+    if (!hasDetections || !showAnnotations) {
+      await downloadSingleImage(currentPhoto.url, `${baseName}.jpg`);
+      return;
+    }
+
+    try {
+      const response = await fetch(currentPhoto.url, { mode: "cors" });
+      if (!response.ok) throw new Error("Failed to fetch image");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = objectUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth || viewW;
+      canvas.height = img.naturalHeight || viewH;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const scaleX = canvas.width / viewW;
+      const scaleY = canvas.height / viewH;
+
+      for (const det of currentPhoto.detections) {
+        const sev =
+          DETECTION_SEVERITY_COLORS[String(det.severity || "").toLowerCase()] ||
+          DETECTION_SEVERITY_COLORS.default;
+        const pts =
+          Array.isArray(det.polygon) && det.polygon.length >= 3
+            ? det.polygon.filter((pt) => Array.isArray(pt) && pt.length >= 2)
+            : null;
+        const bbox = parseBoundingBox(det.bounding_box);
+
+        ctx.save();
+        ctx.fillStyle = sev.fill;
+        ctx.strokeStyle = sev.stroke;
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width * 0.003));
+
+        if (pts && pts.length >= 3) {
+          ctx.beginPath();
+          pts.forEach(([x, y], idx) => {
+            if (idx === 0) ctx.moveTo(x * scaleX, y * scaleY);
+            else ctx.lineTo(x * scaleX, y * scaleY);
+          });
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (bbox) {
+          ctx.fillRect(
+            bbox.x1 * scaleX,
+            bbox.y1 * scaleY,
+            bbox.w * scaleX,
+            bbox.h * scaleY,
+          );
+          ctx.strokeRect(
+            bbox.x1 * scaleX,
+            bbox.y1 * scaleY,
+            bbox.w * scaleX,
+            bbox.h * scaleY,
+          );
+        }
+
+        const anchorX = (bbox ? bbox.x1 : pts?.[0]?.[0] ?? 10) * scaleX;
+        const anchorY = (bbox ? bbox.y1 : pts?.[0]?.[1] ?? 20) * scaleY;
+        const fontSize = Math.max(12, Math.round(canvas.width * 0.016));
+        const padX = Math.round(fontSize * 0.45);
+        const labelText = `${det.label || "Issue"}${
+          det.confidence != null
+            ? ` ${Math.round(Number(det.confidence) * 100)}%`
+            : ""
+        }`;
+
+        ctx.font = `600 ${fontSize}px sans-serif`;
+        const textWidth = ctx.measureText(labelText).width;
+        const labelW = Math.min(canvas.width, textWidth + padX * 2);
+        const labelH = Math.round(fontSize * 1.45);
+        const labelY = Math.max(0, anchorY - labelH - 2);
+        const labelX = Math.max(0, Math.min(anchorX, canvas.width - labelW));
+
+        ctx.fillStyle = sev.badge;
+        ctx.fillRect(labelX, labelY, labelW, labelH);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(labelText, labelX + padX, labelY + fontSize);
+        ctx.restore();
+      }
+
+      URL.revokeObjectURL(objectUrl);
+
+      const outBlob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
+      if (!outBlob) throw new Error("Canvas export failed");
+
+      const dlUrl = URL.createObjectURL(outBlob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `${baseName}-annotated.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(dlUrl);
+    } catch (err) {
+      console.warn("Annotated download fallback:", err);
+      toast.error("Could not render annotations for download; downloading original.");
+      await downloadSingleImage(currentPhoto.url, `${baseName}.jpg`);
+    }
   };
 
   return (
@@ -1286,14 +1470,40 @@ const PhotoModal = ({ photos, onClose }) => {
       tabIndex={-1} // 4. Change to -1 so it can be programmatically focused
     >
       <div className="absolute top-4 right-4 flex items-center gap-2 z-20">
+        {hasDetections && (
+          <button
+            type="button"
+            onClick={() => setShowAnnotations((prev) => !prev)}
+            className={`cursor-pointer flex items-center gap-1.5 text-white rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium shadow-lg transition-all hover:scale-105 ${
+              showAnnotations
+                ? "bg-amber-600 hover:bg-amber-700"
+                : "bg-slate-700 hover:bg-slate-600"
+            }`}
+            title={showAnnotations ? "Switch to Normal Image" : "Switch to Annotated Image"}
+          >
+            {showAnnotations ? <Eye size={18} /> : <Scan size={18} />}
+            <span>
+              {showAnnotations
+                ? `Normal Image`
+                : `Annotated (${currentPhoto.detections.length})`}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleDownloadImage}
           className="cursor-pointer flex items-center gap-1.5 text-white hover:text-gray-200 bg-blue-600 hover:bg-blue-700 rounded-full px-3.5 py-2 text-xs sm:text-sm font-medium shadow-lg transition-all hover:scale-105"
-          title="Download image"
+          title={
+            hasDetections && showAnnotations
+              ? "Download annotated image"
+              : "Download normal image"
+          }
         >
           <Download size={18} />
-          <span className="hidden sm:inline">Download</span>
+          <span className="hidden sm:inline">
+            {hasDetections && showAnnotations ? "Download Annotated" : "Download"}
+          </span>
         </button>
 
         <button
@@ -1324,20 +1534,122 @@ const PhotoModal = ({ photos, onClose }) => {
             zoomLevel > 1 ? (isDragging ? "grabbing" : "grab") : "default",
         }}
       >
-        <img
-          src={currentPhoto.url}
-          alt={`${currentPhoto.label} ${currentIndex + 1}`}
-          className="max-w-full max-h-full object-contain select-none transition-transform duration-200"
+        <div
+          className="relative inline-flex items-center justify-center max-w-full max-h-full select-none transition-transform duration-200"
           style={{
             transform: `scale(${zoomLevel}) translate(${position.x / zoomLevel}px, ${position.y / zoomLevel}px)`,
             transformOrigin: "center center",
           }}
-          onError={(e) => {
-            e.target.src =
-              'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="white"%3EImage not found%3C/text%3E%3C/svg%3E';
-          }}
-          draggable={false}
-        />
+        >
+          <img
+            src={currentPhoto.url}
+            alt={`${currentPhoto.label} ${currentIndex + 1}`}
+            className="max-w-[92vw] max-h-[75vh] object-contain block select-none"
+            onLoad={(e) => {
+              setImgNaturalDims({
+                w: e.currentTarget.naturalWidth,
+                h: e.currentTarget.naturalHeight,
+              });
+            }}
+            onError={(e) => {
+              e.target.src =
+                'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="white"%3EImage not found%3C/text%3E%3C/svg%3E';
+            }}
+            draggable={false}
+          />
+          {hasDetections && showAnnotations && (
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              viewBox={`0 0 ${viewW} ${viewH}`}
+              preserveAspectRatio="none"
+            >
+              {currentPhoto.detections.map((det, dIdx) => {
+                const sev =
+                  DETECTION_SEVERITY_COLORS[
+                    String(det.severity || "").toLowerCase()
+                  ] || DETECTION_SEVERITY_COLORS.default;
+                const polyPoints =
+                  Array.isArray(det.polygon) && det.polygon.length >= 3
+                    ? det.polygon
+                        .filter((pt) => Array.isArray(pt) && pt.length >= 2)
+                        .map((pt) => `${pt[0]},${pt[1]}`)
+                        .join(" ")
+                    : null;
+                const bbox = parseBoundingBox(det.bounding_box);
+                const anchorX = bbox
+                  ? bbox.x1
+                  : Array.isArray(det.polygon) && det.polygon[0]
+                    ? det.polygon[0][0]
+                    : 10;
+                const anchorY = bbox
+                  ? bbox.y1
+                  : Array.isArray(det.polygon) && det.polygon[0]
+                    ? det.polygon[0][1]
+                    : 20;
+                const fontSize = Math.max(11, Math.round(viewW * 0.015));
+                const padX = Math.round(fontSize * 0.45);
+                const labelText = `${det.label || "Issue"}${
+                  det.confidence != null
+                    ? ` ${Math.round(Number(det.confidence) * 100)}%`
+                    : ""
+                }`;
+                const labelW = Math.min(
+                  viewW - Math.max(0, anchorX),
+                  Math.round(labelText.length * fontSize * 0.56 + padX * 2),
+                );
+                const labelH = Math.round(fontSize * 1.45);
+                const labelY = Math.max(0, anchorY - labelH - 2);
+                const labelX = Math.max(0, Math.min(anchorX, viewW - labelW));
+
+                return (
+                  <g key={dIdx}>
+                    {polyPoints ? (
+                      <polygon
+                        points={polyPoints}
+                        fill={sev.fill}
+                        stroke={sev.stroke}
+                        strokeWidth={2}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : (
+                      bbox && (
+                        <rect
+                          x={bbox.x1}
+                          y={bbox.y1}
+                          width={bbox.w}
+                          height={bbox.h}
+                          fill={sev.fill}
+                          stroke={sev.stroke}
+                          strokeWidth={2}
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      )
+                    )}
+                    <rect
+                      x={labelX}
+                      y={labelY}
+                      width={labelW}
+                      height={labelH}
+                      rx={3}
+                      fill={sev.badge}
+                      fillOpacity={0.9}
+                    />
+                    <text
+                      x={labelX + padX}
+                      y={labelY + fontSize}
+                      fill="#ffffff"
+                      fontSize={fontSize}
+                      fontWeight="600"
+                      fontFamily="sans-serif"
+                    >
+                      {labelText}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+        </div>
 
         <div
           className={`absolute top-4 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-full text-white font-semibold text-lg shadow-lg ${
@@ -2233,6 +2545,8 @@ export default function ScoreManagement() {
           photos: {
             before: r.before_photo || [],
             after: r.after_photo || [],
+            aiImages: r.hygiene_score?.details?.ai_response?.images || [],
+            imageScores: r.hygiene_score?.details?.image_scores || [],
           },
         }))
       : [];
@@ -2831,6 +3145,7 @@ export default function ScoreManagement() {
       {isPhotoModalOpen && selectedPhotos && (
         <PhotoModal
           photos={selectedPhotos}
+          initialIndex={photoStartIndex}
           onClose={() => {
             setIsPhotoModalOpen(false);
             setSelectedPhotos(null);

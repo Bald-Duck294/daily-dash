@@ -81,11 +81,8 @@ export const useCompanyNotificationPreferences = (
 export const useUpdateCompanyNotificationPreferences = (companyId) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (enabledCategories) =>
-      NotificationCenterApi.updateCompanyPreferences(
-        companyId,
-        enabledCategories,
-      ),
+    mutationFn: (payload) =>
+      NotificationCenterApi.updateCompanyPreferences(companyId, payload),
     onSuccess: () => {
       toast.success("Company notification settings updated");
       qc.invalidateQueries({ queryKey: NOTIF_KEYS.companyPrefs(companyId) });
