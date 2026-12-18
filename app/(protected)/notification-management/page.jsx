@@ -40,7 +40,6 @@ const WEB_URL_PRESETS = [
   { label: "Cleaner Activity Detail", value: "/cleaners/{reviewId}" },
   { label: "SLA Logs", value: "/sla-logs" },
   { label: "Cleaning Tasks", value: "/cleaning-tasks?companyId={companyId}" },
-  { label: "SLA Penalty", value: "/sla-penalty?companyId={companyId}" },
   { label: "SLA Billing & Disputes", value: "/sla-billing?companyId={companyId}" },
   { label: "Client Dashboard", value: "/clientDashboard/{companyId}" },
   { label: "Notifications History", value: "/notifications" },
