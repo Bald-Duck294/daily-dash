@@ -20,14 +20,11 @@ export const notificationApi = createApi({
   endpoints: (builder) => ({
     // Save FCM token to backend
     saveFCMToken: builder.mutation({
-      query: ({ fcmToken, userId }) => (
-        console.log(fcmToken, userId, "fcmToken,userId"),
-        {
-          url: "/fcm/save-fcm-token",
-          method: "POST",
-          body: { fcm_token: fcmToken, user_id: userId },
-        }
-      ),
+      query: ({ fcmToken, userId, deviceId = "dashboard" }) => ({
+        url: "/fcm/save-fcm-token",
+        method: "POST",
+        body: { fcm_token: fcmToken, user_id: userId, device_id: deviceId },
+      }),
       invalidatesTags: ["FCMToken"],
     }),
     deleteFCMToken: builder.mutation({

@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Copy,
+  Cpu,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
@@ -18,6 +19,7 @@ import { useCompanyId } from "@/providers/CompanyProvider";
 import { usePermissions } from "@/shared/hooks/usePermission";
 import { MODULES } from "@/shared/constants/permissions";
 import { getFeedbackFormUrl } from "@/shared/constants/formConstants";
+import { useIotDevices } from "@/features/iotDevices/iotDevices.queries";
 export default function LocationActionsMenu({
   item,
   onClose,
@@ -41,6 +43,15 @@ export default function LocationActionsMenu({
 
   const locId = location_id || item?.id;
   const compId = companyId || item?.company_id;
+  const { data: iotDevices = [] } = useIotDevices(compId);
+  const hasIotDevice = iotDevices.some((d) =>
+    (d.assignments || []).some(
+      (a) =>
+        a.is_active !== false &&
+        !a.unassigned_at &&
+        String(a.location_id || a.location?.id || "") === String(locId || ""),
+    ),
+  );
   const canOpenFeedbackForm =
     (String(compId) === "95" || String(item?.company_id) === "95") &&
     (String(locId) === "2249" || String(item?.id) === "2249");
@@ -168,6 +179,39 @@ export default function LocationActionsMenu({
           View Supervisor
         </button>
       )}
+
+      {/* IoT Dashboard */}
+      <button
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          router.push(`/washrooms/item/${locId}/iot?companyId=${compId}`);
+          onClose();
+        }}
+        className="w-full flex items-center justify-between gap-2 px-4 py-2 text-left text-sm transition-colors"
+        style={{
+          color: "var(--washroom-text)",
+          borderTop: "1px solid var(--washroom-border)",
+        }}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.background =
+            "var(--washroom-table-row-hover)")
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.background = "transparent")
+        }
+      >
+        <span className="flex items-center gap-2">
+          <Cpu
+            className="h-4 w-4"
+            style={{ color: "#06b6d4" }}
+          />
+          IoT Dashboard
+        </span>
+        {hasIotDevice && (
+          <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" title="Device configured" />
+        )}
+      </button>
 
       {/* Edit Washroom */}
       {(canViewSupervisor || canEditLocation) && (

@@ -63,6 +63,7 @@ export default function useNotifications() {
           await saveFCMToken({
             fcmToken: token,
             userId: user.id,
+            deviceId: "dashboard",
           })
             .unwrap()
             .then((payload) =>

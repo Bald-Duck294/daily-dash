@@ -12,6 +12,12 @@ export const IOT_KEYS = {
     String(category || "all"),
     String(deviceId || "all"),
   ],
+  locationDashboard: (companyId, locationId) => [
+    ...IOT_KEYS.all,
+    "locationDashboard",
+    String(companyId || ""),
+    String(locationId || ""),
+  ],
 };
 
 export const useIotDevices = (companyId) => {
@@ -34,6 +40,21 @@ export const useIotReadings = ({ companyId, category, deviceId, limit = 100 }) =
       }),
     enabled: Boolean(companyId),
     refetchInterval: 15000,
+  });
+};
+
+export const useLocationIotDashboard = ({
+  companyId,
+  locationId,
+  limit = 50,
+  autoRefresh = true,
+}) => {
+  return useQuery({
+    queryKey: IOT_KEYS.locationDashboard(companyId, locationId),
+    queryFn: () =>
+      IotDevicesApi.getLocationIotDashboard({ companyId, locationId, limit }),
+    enabled: Boolean(companyId && locationId),
+    refetchInterval: autoRefresh ? 5000 : false,
   });
 };
 

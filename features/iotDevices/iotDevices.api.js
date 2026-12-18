@@ -49,6 +49,16 @@ export const IotDevicesApi = {
     });
     return res.data?.data || [];
   },
+
+  getLocationIotDashboard: async ({ companyId, locationId, limit = 50 } = {}) => {
+    const res = await axiosInstance.get(`/iot/location/${locationId}/dashboard`, {
+      params: {
+        ...(companyId ? { companyId } : {}),
+        limit,
+      },
+    });
+    return res.data?.data || null;
+  },
 };
 
 export default IotDevicesApi;

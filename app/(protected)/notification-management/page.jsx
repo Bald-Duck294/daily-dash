@@ -16,8 +16,8 @@ import {
   Globe,
   Smartphone,
   Save,
-  ChevronDown,
-  ChevronUp,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import axiosInstance from "@/shared/api/axios.instance";
 import { useCompanyId } from "@/providers/CompanyProvider";
@@ -69,13 +69,31 @@ function ToggleSwitch({ checked, onChange, disabled = false, label }) {
 }
 
 function NotificationRuleCard({ cat, isSaving, onToggleEnabled, onSaveRule }) {
-  const [expanded, setExpanded] = useState(
-    cat.key === "cleaning_started" || cat.key === "cleaning_completed",
-  );
+  const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState("routing");
   const [targetRoles, setTargetRoles] = useState(cat.target_roles || ["admin"]);
+  const [titleTemplate, setTitleTemplate] = useState(cat.title_template || cat.defaultTitleTemplate || "");
+  const [bodyTemplate, setBodyTemplate] = useState(cat.body_template || cat.defaultBodyTemplate || "");
   const [webUrl, setWebUrl] = useState(cat.web_redirect_url || "");
   const [appScreen, setAppScreen] = useState(cat.app_redirect_screen || "");
+  const [roleAppRedirects, setRoleAppRedirects] = useState(
+    cat.role_app_redirects || cat.defaultRoleAppRedirects || {},
+  );
   const [dirty, setDirty] = useState(false);
+
+  const overrideCount = targetRoles.filter((r) =>
+    Boolean(String(roleAppRedirects?.[r] || "").trim()),
+  ).length;
+
+  const handleResetDefaults = () => {
+    setTargetRoles(cat.defaultTargetRoles || ["admin"]);
+    setTitleTemplate(cat.defaultTitleTemplate || cat.label || "");
+    setBodyTemplate(cat.defaultBodyTemplate || cat.description || "");
+    setWebUrl(cat.defaultWebRedirectUrl || "/clientDashboard/{companyId}");
+    setAppScreen(cat.defaultAppRedirectScreen || "/notifications");
+    setRoleAppRedirects(cat.defaultRoleAppRedirects || {});
+    setDirty(true);
+  };
 
   const toggleRole = (roleKey) => {
     setTargetRoles((prev) => {
@@ -92,20 +110,29 @@ function NotificationRuleCard({ cat, isSaving, onToggleEnabled, onSaveRule }) {
       toast.error("Select at least one target role");
       return;
     }
+    const cleanedRoleRedirects = {};
+    for (const rKey of targetRoles) {
+      const val = String(roleAppRedirects?.[rKey] || "").trim();
+      if (val) cleanedRoleRedirects[rKey] = val;
+    }
     onSaveRule(cat.key, {
       enabled: Boolean(cat.company_enabled),
       target_roles: targetRoles,
+      title_template: titleTemplate.trim() || cat.defaultTitleTemplate || cat.label,
+      body_template: bodyTemplate.trim() || cat.defaultBodyTemplate || cat.description,
       web_redirect_url: webUrl.trim() || "/clientDashboard/{companyId}",
       app_redirect_screen: appScreen.trim() || "/notifications",
+      role_app_redirects: cleanedRoleRedirects,
     });
     setDirty(false);
+    setExpanded(false);
   };
 
   return (
     <div className="bg-white dark:bg-slate-800/60">
       <div className="p-4 flex items-center justify-between gap-4">
         <div
-          onClick={() => setExpanded((v) => !v)}
+          onClick={() => setExpanded(true)}
           className="min-w-0 flex-1 cursor-pointer"
         >
           <div className="flex items-center gap-2 flex-wrap">
@@ -124,15 +151,11 @@ function NotificationRuleCard({ cat, isSaving, onToggleEnabled, onSaveRule }) {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            onClick={() => setExpanded(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-500" />
             <span>Configure</span>
-            {expanded ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
           </button>
           <ToggleSwitch
             label={cat.label}
@@ -144,101 +167,260 @@ function NotificationRuleCard({ cat, isSaving, onToggleEnabled, onSaveRule }) {
       </div>
 
       {expanded && (
-        <div className="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/40 space-y-3.5">
-          {/* Target Roles */}
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-2">
-              <Users className="h-3.5 w-3.5 text-indigo-500" />
-              Target User Roles
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {ROLE_OPTIONS.map((role) => {
-                const active = targetRoles.includes(role.key);
-                return (
-                  <button
-                    key={role.key}
-                    type="button"
-                    onClick={() => toggleRole(role.key)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                      active
-                        ? "bg-indigo-600 text-white border-indigo-600"
-                        : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
-                    }`}
-                  >
-                    {role.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Redirect URLs */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                <Globe className="h-3.5 w-3.5 text-sky-600" />
-                Web Dashboard Redirect URL
-              </label>
-              <select
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    setWebUrl(e.target.value);
-                    setDirty(true);
-                  }
-                }}
-                className="w-full mb-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300"
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExpanded(false);
+          }}
+        >
+          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {cat.label}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {cat.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close"
               >
-                <option value="">Choose preset page...</option>
-                {WEB_URL_PRESETS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label} ({p.value})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={webUrl}
-                onChange={(e) => {
-                  setWebUrl(e.target.value);
-                  setDirty(true);
-                }}
-                placeholder="/slaCleanerActivity/{reviewId}"
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
-                <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
-                Mobile App Screen / Deep Link
-              </label>
-              <input
-                type="text"
-                value={appScreen}
-                onChange={(e) => {
-                  setAppScreen(e.target.value);
-                  setDirty(true);
-                }}
-                placeholder="/activity-detail?reviewId={reviewId}"
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 md:mt-[34px]"
-              />
+            {/* Modal Tabs */}
+            <div className="px-5 pt-3 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 pb-3">
+              {[
+                { id: "routing", label: "Audience & Routing" },
+                { id: "message", label: "Message (Title & Body)" },
+                {
+                  id: "overrides",
+                  label:
+                    overrideCount > 0
+                      ? `Role Overrides (${overrideCount})`
+                      : "Role Overrides",
+                },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    activeTab === tab.id
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] text-slate-400">
-              Placeholders: {"{companyId}"}, {"{locationId}"}, {"{reviewId}"}, {"{escalationId}"}, {"{requestId}"}
-            </span>
-            <button
-              type="button"
-              disabled={!dirty || isSaving}
-              onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-colors cursor-pointer"
-            >
-              <Save className="h-3.5 w-3.5" />
-              Save Rule
-            </button>
+            {/* Modal Body */}
+            <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto">
+
+          {/* Tab 1: Audience & Routing */}
+          {activeTab === "routing" && (
+            <div className="space-y-3.5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-2">
+                  <Users className="h-3.5 w-3.5 text-indigo-500" />
+                  Target User Roles
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {ROLE_OPTIONS.map((role) => {
+                    const active = targetRoles.includes(role.key);
+                    return (
+                      <button
+                        key={role.key}
+                        type="button"
+                        onClick={() => toggleRole(role.key)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                        }`}
+                      >
+                        {role.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
+                    <Globe className="h-3.5 w-3.5 text-sky-600" />
+                    Web Dashboard Redirect URL
+                  </label>
+                  <div className="flex gap-1.5 mb-1.5">
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setWebUrl(e.target.value);
+                          setDirty(true);
+                        }
+                      }}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300"
+                    >
+                      <option value="">Choose preset page...</option>
+                      {WEB_URL_PRESETS.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label} ({p.value})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    value={webUrl}
+                    onChange={(e) => {
+                      setWebUrl(e.target.value);
+                      setDirty(true);
+                    }}
+                    placeholder="/cleaners/{reviewId}"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-1">
+                    <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+                    Default Mobile App Screen
+                  </label>
+                  <input
+                    type="text"
+                    value={appScreen}
+                    onChange={(e) => {
+                      setAppScreen(e.target.value);
+                      setDirty(true);
+                    }}
+                    placeholder="/cleaner-activities?locationId={locationId}"
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 md:mt-[34px]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 2: Message Templates */}
+          {activeTab === "message" && (
+            <div className="space-y-3">
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
+                  Notification Title Template
+                </label>
+                <input
+                  type="text"
+                  value={titleTemplate}
+                  onChange={(e) => {
+                    setTitleTemplate(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="e.g. Cleaning Completed - {locationName}"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
+                  Notification Body Template
+                </label>
+                <textarea
+                  rows={2}
+                  value={bodyTemplate}
+                  onChange={(e) => {
+                    setBodyTemplate(e.target.value);
+                    setDirty(true);
+                  }}
+                  placeholder="e.g. {cleanerName} completed cleaning at {locationName} ({score}/10)"
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Tab 3: Role-Wise Mobile App Redirect Overrides */}
+          {activeTab === "overrides" && (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Optional: override where each role is redirected in the mobile app when tapping this notification. Leave blank to use the default mobile route.
+              </p>
+              {targetRoles.length === 0 ? (
+                <p className="text-xs text-amber-600">Select at least one target role in Audience &amp; Routing.</p>
+              ) : (
+                <div className="space-y-2">
+                  {targetRoles.map((rKey) => {
+                    const roleLabel =
+                      ROLE_OPTIONS.find((r) => r.key === rKey)?.label || rKey;
+                    return (
+                      <div key={rKey} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 sm:w-32 shrink-0">
+                          {roleLabel}
+                        </span>
+                        <input
+                          type="text"
+                          value={roleAppRedirects?.[rKey] || ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setRoleAppRedirects((prev) => ({
+                              ...(prev || {}),
+                              [rKey]: val,
+                            }));
+                            setDirty(true);
+                          }}
+                          placeholder={appScreen || "/cleaner-activities"}
+                          className="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/40 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-400">
+                Placeholders: {"{companyId}"}, {"{locationId}"}, {"{locationName}"}, {"{cleanerName}"}, {"{score}"}, {"{reviewId}"}, {"{escalationId}"}, {"{requestId}"}
+              </span>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={handleResetDefaults}
+                  disabled={isSaving}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Reset Defaults
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(false)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!dirty || isSaving}
+                  onClick={handleSave}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-colors cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  Save Rule
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
