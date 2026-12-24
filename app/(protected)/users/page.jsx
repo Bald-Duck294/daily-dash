@@ -1654,6 +1654,7 @@ import {
   ExternalLink,
   CheckCircle2,
   FileSpreadsheet,
+  ArrowLeft,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -2229,17 +2230,39 @@ export default function UsersPage() {
           {/* Header Card */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-5 ">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-orange-50 dark:bg-orange-900/20 rounded-xl flex items-center justify-center border border-orange-100 dark:border-orange-800/50">
-                  <Shield className="w-5 h-5 text-orange-600 dark:text-orange-500" />
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  aria-label="Go back"
+                  className="
+                    mt-0.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center
+                    rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-[#2D3436]
+                    transition hover:bg-[#F8FAFC]
+                    focus:outline-none focus:ring-2 focus:ring-[#5B4BD6] focus:ring-offset-2 focus:ring-offset-[#FFFFFF]
+                    dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#F8FAFC]
+                    dark:hover:bg-[#1E293B]/60
+                    dark:focus:ring-[#00D2D3] dark:focus:ring-offset-[#020617]
+                  "
+                >
+                  <ArrowLeft size={18} strokeWidth={1.75} />
+                </button>
+
+                <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-orange-50 dark:border-orange-800/50 dark:bg-orange-900/20">
+                  <Shield className="h-5 w-5 text-orange-600 dark:text-orange-500" strokeWidth={1.75} />
                 </div>
+
                 <div>
-                  <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                    USER MANAGEMENT
+                  <h1 className="text-2xl font-bold leading-8 tracking-[-0.02em] text-slate-900 dark:text-white">
+                    User management
                   </h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                    Manage roles, permissions, and staff access
+                  <p className="mt-0.5 text-sm font-normal leading-5 text-slate-500 dark:text-slate-400">
+                    Manage roles, permissions, and staff access.
                   </p>
+                  <div
+                    className="mt-2.5 h-[3px] w-16 rounded-full bg-gradient-to-r from-[#6C5CE7] to-[#00D2D3]"
+                    aria-hidden="true"
+                  />
                 </div>
               </div>
               <div className="flex items-center gap-3 flex-wrap">

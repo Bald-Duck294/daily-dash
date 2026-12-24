@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import {
   Search,
@@ -43,6 +44,7 @@ import { useLocationSchema } from "@/features/configurations/configurations.quer
 import { useDropdownRoles } from "@/features/dropdownList/dropdownlist.query";
 
 export default function AssignmentListPage() {
+  const router = useRouter();
   useRequirePermission(MODULES.ASSIGNMENTS);
   const { canAdd, canUpdate, canDelete, user } = usePermissions();
   const canAddAssignment = canAdd(MODULES.ASSIGNMENTS);
@@ -297,33 +299,55 @@ export default function AssignmentListPage() {
             boxShadow: "var(--assignment-shadow)",
           }}
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              aria-label="Go back"
+              className="
+                mt-0.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center
+                rounded-full border border-[#E5E7EB] bg-[#FFFFFF] text-[#2D3436]
+                transition hover:bg-[#F8FAFC]
+                focus:outline-none focus:ring-2 focus:ring-[#5B4BD6] focus:ring-offset-2 focus:ring-offset-[#FFFFFF]
+                dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#F8FAFC]
+                dark:hover:bg-[#1E293B]/60
+                dark:focus:ring-[#00D2D3] dark:focus:ring-offset-[#020617]
+              "
+            >
+              <ArrowLeft size={18} strokeWidth={1.75} />
+            </button>
+
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
               style={{
                 background: "var(--assignment-accent-bg)",
                 border: "1px solid var(--assignment-accent-border)",
               }}
             >
               <UserCheck
-                className="w-5 h-5"
+                className="h-5 w-5"
+                strokeWidth={1.75}
                 style={{ color: "var(--assignment-accent-text)" }}
               />
             </div>
 
             <div>
               <h1
-                className="text-lg font-black uppercase tracking-wide"
+                className="text-2xl font-bold leading-8 tracking-[-0.02em]"
                 style={{ color: "var(--assignment-title)" }}
               >
-                Cleaner Assignments
+                Cleaner assignments
               </h1>
               <p
-                className="text-[10px] font-bold uppercase tracking-widest"
+                className="mt-0.5 text-sm font-normal leading-5"
                 style={{ color: "var(--assignment-subtitle)" }}
               >
-                System Personnel Mapping Registry
+                Manage personnel and washroom section assignments in one view.
               </p>
+              <div
+                className="mt-2.5 h-[3px] w-16 rounded-full bg-gradient-to-r from-[#6C5CE7] to-[#00D2D3]"
+                aria-hidden="true"
+              />
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSelector } from "react-redux";
@@ -33,6 +34,20 @@ const ROUTE_TO_MODULE_KEY = [
 
 export default function LayoutWrapper({ children }) {
   const pathname = usePathname();
+  const mainRef = useRef(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  const handleMainScroll = useCallback(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll <= 0) {
+      setScrollProgress(0);
+      return;
+    }
+    const progress = Math.min(1, Math.max(0, el.scrollTop / maxScroll));
+    setScrollProgress(progress);
+  }, []);
   const { user } = useSelector((state) => state.auth);
   const { companyId, hasCompanyContext } = useCompanyId();
   const { data: companyFeaturesData } = useCompanyFeatures(
@@ -76,16 +91,38 @@ export default function LayoutWrapper({ children }) {
 
   return (
     <AuthChecker>
-      <div className="flex h-screen w-full bg-[var(--background)]">
-        {/* Sidebar */}
-        <Sidebar />
+      <div className="flex flex-col h-screen w-full bg-[var(--background)]">
+        {/* Full-width thin 2px SaafAI gradient bar spanning Sidebar + Header with scroll animation */}
+        <div
+          className="relative h-[2px] w-full shrink-0 overflow-hidden bg-gradient-to-r from-[#6C5CE7]/35 via-[#3B82F6]/30 to-[#00D2D3]/45"
+          aria-hidden="true"
+        >
+          <div
+            className="h-full w-full origin-left bg-gradient-to-r from-[#6C5CE7] via-[#00D2D3] to-[#6C5CE7] transition-transform duration-150 ease-out"
+            style={{
+              transform: `scaleX(${scrollProgress})`,
+              boxShadow:
+                scrollProgress > 0
+                  ? "0 0 8px rgba(0, 210, 211, 0.55)"
+                  : "none",
+            }}
+          />
+        </div>
 
-        {/* Main area */}
-        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <Header />
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          {/* Sidebar */}
+          <Sidebar />
 
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-            {isModuleBlocked ? (
+          {/* Main area */}
+          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+            <Header />
+
+            <main
+              ref={mainRef}
+              onScroll={handleMainScroll}
+              className="flex-1 overflow-y-auto p-4 sm:p-6"
+            >
+              {isModuleBlocked ? (
               <div className="max-w-lg mx-auto mt-16 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
                   <ShieldOff className="h-6 w-6" />
@@ -111,7 +148,8 @@ export default function LayoutWrapper({ children }) {
             ) : (
               children
             )}
-          </main>
+            </main>
+          </div>
         </div>
       </div>
     </AuthChecker>

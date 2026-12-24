@@ -59,16 +59,12 @@ function AllCleanersReport({ data, metadata }) {
         case 'ongoing': {
           return (Number(a.ongoing) - Number(b.ongoing)) * dir;
         }
-        case 'incomplete': {
-          return (Number(a.incomplete || 0) - Number(b.incomplete || 0)) * dir;
-        }
-        case 'avg_ai_score': {
-          const scoreA = typeof a.avg_ai_score === 'number' ? a.avg_ai_score : parseFloat(a.avg_ai_score) || 0;
-          const scoreB = typeof b.avg_ai_score === 'number' ? b.avg_ai_score : parseFloat(b.avg_ai_score) || 0;
+        case 'current_score': {
+          const valA = a.current_score ?? a.avg_ai_score;
+          const valB = b.current_score ?? b.avg_ai_score;
+          const scoreA = typeof valA === 'number' ? valA : parseFloat(valA) || 0;
+          const scoreB = typeof valB === 'number' ? valB : parseFloat(valB) || 0;
           return (scoreA - scoreB) * dir;
-        }
-        case 'avg_duration': {
-          return (Number(a.avg_duration) - Number(b.avg_duration)) * dir;
         }
         case 'last_activity': {
           const dateA = new Date(a.last_activity || 0).getTime();
@@ -147,7 +143,7 @@ function AllCleanersReport({ data, metadata }) {
 
         <div className="lg:col-span-8 bg-white rounded-lg border border-slate-200 px-4 py-2.5 flex flex-col justify-center">
           <div className="text-xs font-semibold text-slate-700 mb-1.5">
-            Top Performers (Avg Score)
+            Top Performers
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {metadata.top_avg_score?.slice(0, 5).map((cleaner, index) => (
@@ -233,39 +229,15 @@ function AllCleanersReport({ data, metadata }) {
                   </button>
                 </th>
 
-                {/* Sortable: Incomplete */}
+                {/* Sortable: Current Score */}
                 <th className="px-4 py-3 text-center font-semibold text-slate-700">
                   <button
                     type="button"
-                    onClick={() => handleSort('incomplete')}
+                    onClick={() => handleSort('current_score')}
                     className="flex items-center justify-center gap-1 hover:text-slate-900 w-full"
                   >
-                    <span>Incomplete</span>
-                    <SortIcon columnKey="incomplete" />
-                  </button>
-                </th>
-
-                {/* Sortable: Avg Score */}
-                <th className="px-4 py-3 text-center font-semibold text-slate-700">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('avg_ai_score')}
-                    className="flex items-center justify-center gap-1 hover:text-slate-900 w-full"
-                  >
-                    <span>Avg Score</span>
-                    <SortIcon columnKey="avg_ai_score" />
-                  </button>
-                </th>
-
-                {/* Sortable: Avg Duration */}
-                <th className="px-4 py-3 text-center font-semibold text-slate-700">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('avg_duration')}
-                    className="flex items-center justify-center gap-1 hover:text-slate-900 w-full"
-                  >
-                    <span>Avg Duration (mins)</span>
-                    <SortIcon columnKey="avg_duration" />
+                    <span>Current Score</span>
+                    <SortIcon columnKey="current_score" />
                   </button>
                 </th>
 
@@ -314,18 +286,17 @@ function AllCleanersReport({ data, metadata }) {
                     <td className="px-4 py-3 text-center text-slate-600">
                       {cleaner.ongoing}
                     </td>
-                    <td className="px-4 py-3 text-center text-slate-600">
-                      {cleaner.incomplete || 0}
-                    </td>
                     <td className="px-4 py-3 text-center">
-                      <span className={`px-2 py-1 rounded font-semibold ${getScoreBadge(cleaner.avg_ai_score)}`}>
-                        {typeof cleaner.avg_ai_score === 'number'
-                          ? cleaner.avg_ai_score.toFixed(2)
-                          : cleaner.avg_ai_score}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-center text-slate-600">
-                      {cleaner.avg_duration}
+                      {(() => {
+                        const displayScore = cleaner.current_score ?? cleaner.avg_ai_score ?? "N/A";
+                        return (
+                          <span className={`px-2 py-1 rounded font-semibold ${getScoreBadge(displayScore)}`}>
+                            {typeof displayScore === 'number'
+                              ? displayScore.toFixed(2)
+                              : displayScore}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {formatDateTime(cleaner.last_activity)}
@@ -334,7 +305,7 @@ function AllCleanersReport({ data, metadata }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="10" className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={singleWashroomName ? "7" : "8"} className="px-4 py-8 text-center text-slate-500">
                     No cleaner data found
                   </td>
                 </tr>

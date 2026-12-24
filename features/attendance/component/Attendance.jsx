@@ -142,7 +142,7 @@ export default function Attendance({
   return (
     <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden flex flex-col shadow-sm dark:shadow-xl transition-colors duration-200 relative">
       
-      <div className="bg-slate-50 dark:bg-[#1F2937] border-b border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center justify-between transition-colors duration-200">
+      <div className="bg-slate-50 dark:bg-[#1F2937] border-b border-slate-200 dark:border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-2 transition-colors duration-200">
         <h2 className="text-sm font-bold text-slate-800 dark:text-white tracking-wide">Attendance Matrix</h2>
         <span className="text-xs font-mono bg-white dark:bg-[#0B1120] text-slate-600 dark:text-slate-400 px-3 py-1 rounded-md border border-slate-200 dark:border-slate-700 transition-colors duration-200">
           {startDate === endDate
@@ -154,7 +154,101 @@ export default function Attendance({
       {matrixData.length === 0 ? (
         <div className="p-16 text-center text-slate-500 dark:text-slate-400">No attendance records found.</div>
       ) : (
-        <div className="overflow-x-auto custom-scrollbar">
+        <>
+          {/* Mobile Card View (< md) */}
+          <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800/70 bg-white dark:bg-[#0B1120]">
+            {matrixData.map((row, index) => {
+              const rowNum =
+                (pagination
+                  ? (pagination.current_page - 1) * pagination.items_per_page
+                  : 0) +
+                index +
+                1;
+              return (
+                <div key={row.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[11px] font-mono text-slate-400 w-5 shrink-0">
+                        {rowNum}
+                      </span>
+                      <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-[11px] font-bold shrink-0">
+                        {row.name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-sm font-semibold text-blue-600 dark:text-[#3B82F6] truncate">
+                        {row.name}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        row.tot > 0
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
+                          : "bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400"
+                      }`}
+                    >
+                      {row.tot > 0 ? `Present (${row.tot})` : "Absent (0)"}
+                    </span>
+                  </div>
+
+                  {/* Assigned Location(s) */}
+                  <div className="pl-7 text-xs text-slate-600 dark:text-slate-400">
+                    {row.locations.length <= 1 ? (
+                      <span className="block truncate">
+                        {row.locations[0] || "Unassigned"}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLocationModal({
+                            isOpen: true,
+                            name: row.name,
+                            locations: row.locations,
+                          })
+                        }
+                        className="flex items-center gap-1.5 text-blue-600 dark:text-[#3B82F6] text-left w-full min-w-0"
+                      >
+                        <span className="truncate">{row.locations[0]}</span>
+                        <span className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0">
+                          +{row.locations.length - 1}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Daily Status Dots */}
+                  <div className="pl-7 flex flex-wrap gap-1.5">
+                    {dateColumns.map((dateStr) => {
+                      const { day, month } = formatDateHeader(dateStr);
+                      const isPresent = row.attendanceMap[dateStr];
+                      return (
+                        <div
+                          key={dateStr}
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] font-medium ${
+                            isPresent
+                              ? "border-emerald-200 bg-emerald-50/70 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-400"
+                              : "border-rose-200 bg-rose-50/60 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-rose-400"
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isPresent ? "bg-emerald-500" : "bg-rose-400"
+                            }`}
+                          />
+                          <span>
+                            {day} {month}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Matrix Table (md+) */}
+          <div className="hidden md:block overflow-x-auto custom-scrollbar">
           <table className="min-w-full text-left text-xs whitespace-nowrap">
             <thead className="bg-slate-50 dark:bg-[#111827] text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 select-none transition-colors duration-200">
               <tr>
@@ -231,6 +325,7 @@ export default function Attendance({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Pagination Footer */}

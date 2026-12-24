@@ -6050,9 +6050,7 @@ const exportCleanerReportToPDF = (data, metadata) => {
         cleaner.total_cleanings || 0,
         cleaner.completed || 0,
         cleaner.ongoing || 0,
-        cleaner.incomplete || 0,
-        cleaner?.avg_ai_score || "N/A",
-        cleaner?.avg_duration || 0,
+        cleaner?.current_score ?? cleaner?.avg_ai_score ?? "N/A",
         cleaner.last_activity
           ? new Date(cleaner.last_activity).toLocaleString("en-IN", {
               day: "2-digit",
@@ -6073,9 +6071,7 @@ const exportCleanerReportToPDF = (data, metadata) => {
           "Total Tasks",
           "Completed",
           "Ongoing",
-          "Incomplete",
-          "Avg Score",
-          "Duration (min)",
+          "Current Score",
           "Last Activity",
         ]
       : [
@@ -6085,9 +6081,7 @@ const exportCleanerReportToPDF = (data, metadata) => {
           "Total Tasks",
           "Completed",
           "Ongoing",
-          "Incomplete",
-          "Avg Score",
-          "Duration (min)",
+          "Current Score",
           "Last Activity",
         ];
 
@@ -6098,7 +6092,6 @@ const exportCleanerReportToPDF = (data, metadata) => {
           3: { halign: "center" },
           4: { halign: "center" },
           5: { halign: "center", fontStyle: "bold" },
-          6: { halign: "center" },
         }
       : {
           0: { halign: "center", cellWidth: 8 },
@@ -6106,7 +6099,6 @@ const exportCleanerReportToPDF = (data, metadata) => {
           4: { halign: "center" },
           5: { halign: "center" },
           6: { halign: "center", fontStyle: "bold" },
-          7: { halign: "center" },
         };
 
     autoTable(doc, {

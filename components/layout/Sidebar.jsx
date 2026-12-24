@@ -9,6 +9,14 @@ import { useRouter, usePathname } from "next/navigation";
 import { logout } from "@/features/auth/auth.slice";
 import Link from "next/link";
 import Image from "next/image";
+import { Plus_Jakarta_Sans } from "next/font/google";
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-plus-jakarta-sans",
+  display: "swap",
+});
 
 import {
   LogOut,
@@ -36,6 +44,7 @@ import { useCompanyId } from "@/providers/CompanyProvider";
 import { useCompanySlaConfig } from "@/features/companies/queries/sla.queries";
 import { useCompanySlaRulesStatus } from "@/features/slaPenalty/slaPenalty.queries";
 import { useCompanyFeatures } from "@/features/featureManagement/featureManagement.queries";
+import { useCompany } from "@/features/companies/queries/companies.queries";
 
 const Sidebar = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -52,6 +61,7 @@ const Sidebar = () => {
   const toggleCollapse = () => setCollapsed(!collapsed);
 
   const { companyId, hasCompanyContext } = useCompanyId();
+  const { data: company, isLoading: loadingCompany } = useCompany(companyId);
 
   // Query parent company master SLA status (Threshold & Escalation)
   const { data: companySlaData } = useCompanySlaConfig(
@@ -418,9 +428,10 @@ const Sidebar = () => {
       {isMobile && (
         <button
           onClick={toggleSidebar}
-          className="fixed top-[0.6rem] left-[0.5rem] z-[60] p-3 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 text-white hover:shadow-xl hover:shadow-cyan-300/50 lg:hidden transition-all duration-300 hover:scale-[1.05]"
+          aria-label={sidebarOpen ? "Close menu" : "Open menu"}
+          className="fixed top-3 left-3 z-[60] p-2.5 rounded-xl bg-[#EFF1FE] dark:bg-[#0F172A] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#E5E8F8] dark:border-[#1E293B] shadow-sm lg:hidden transition-all duration-200 hover:bg-white cursor-pointer"
         >
-          {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
       )}
 
@@ -428,54 +439,36 @@ const Sidebar = () => {
         ref={sidebarRef}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        style={{ background: "var(--sidebar-bg)" }}
-        className={`fixed lg:static inset-y-0 left-0 z-50 flex flex-col
+        style={{
+          fontFamily:
+            "var(--font-plus-jakarta-sans), 'Segoe UI', system-ui, sans-serif",
+        }}
+        className={`${plusJakartaSans.variable} fixed lg:static inset-y-0 left-0 z-50 flex flex-col
         ${sidebarOpen ? "w-72" : "w-20"}
-           text-[var(--sidebar-text)]
-          border-r border-[var(--sidebar-border)]
+          bg-[#F5F6FF] dark:bg-[#020617] text-[#312E81] dark:text-[#F8FAFC]
+          border-r border-[#E5E8F8] dark:border-[#1E293B]
         transition-all duration-300
         ${isMobile && !sidebarOpen ? "-translate-x-full" : "translate-x-0"}`}
       >
         {/* HEADER */}
         <div
-          className="sticky top-0 z-10 flex h-16 items-center gap-3 px-4 border-b backdrop-blur-md"
-          style={{
-            background:
-              "color-mix(in srgb, var(--sidebar-bg) 90%, transparent)",
-            borderColor: "var(--sidebar-border)",
-          }}
+          className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 px-4 border-b border-[#E5E8F8] dark:border-[#1E293B] bg-[#EFF1FE] dark:bg-[#090F24]"
         >
           {sidebarOpen ? (
-            <>
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <img
-                  src="/flo-mascot.webp"
-                  alt="SaafAI Mascot"
-                  className="w-7 h-7 object-contain shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p
-                    className="text-[10px] font-black uppercase tracking-widest leading-tight"
-                    style={{ color: "var(--primary)" }}
-                  >
-                    Admin Console
-                  </p>
-                  <p
-                    className="text-base font-extrabold tracking-tight truncate leading-tight mt-0.5"
-                    style={{ color: "var(--sidebar-text)" }}
-                  >
-                    Saaf<span className="bg-gradient-to-r from-[#6C5CE7] to-[#00D2D3] bg-clip-text text-transparent">AI</span>
-                  </p>
-                </div>
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6C5CE7] to-[#00D2D3] text-white font-extrabold text-sm flex items-center justify-center shadow-sm shrink-0">
+                S
               </div>
-            </>
+              <p className="text-[20px] font-extrabold tracking-[-0.02em] truncate leading-none text-[#2D3436] dark:text-[#F8FAFC]">
+                Saaf
+                <span className="bg-gradient-to-r from-[#6C5CE7] to-[#00D2D3] bg-clip-text text-transparent">
+                  AI
+                </span>
+              </p>
+            </div>
           ) : (
-            <div className="flex-shrink-0 mx-auto">
-              <img
-                src="/flo-mascot.webp"
-                alt="SaafAI Mascot"
-                className="w-7 h-7 object-contain"
-              />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6C5CE7] to-[#00D2D3] text-white font-extrabold text-sm flex items-center justify-center shadow-sm mx-auto">
+              S
             </div>
           )}
 
@@ -496,6 +489,47 @@ const Sidebar = () => {
             </button>
           )}
         </div>
+
+        {/* ORG SWITCHER PILL (Moved from Header for clean responsive layout) */}
+        {companyId && companyId !== "null" && (
+          <div className="px-3 py-2 border-b border-[#E5E8F8] dark:border-[#1E293B] bg-[#EFF1FE]/70 dark:bg-[#090F24]/70">
+            {sidebarOpen ? (
+              user?.role_id === 1 || user?.role_id === 2 ? (
+                <Link
+                  href={`/organization/${companyId}`}
+                  onClick={() => isMobile && setSidebarOpen(false)}
+                  title={company?.name || "Organization"}
+                  className="flex items-center justify-between gap-2 w-full rounded-full bg-white dark:bg-[#0F172A] px-3 py-1.5 text-[11.5px] font-bold text-[#4F46E5] dark:text-[#A5B4FC] border border-[#4F46E5]/15 dark:border-[#1E293B] shadow-xs hover:border-[#4F46E5]/40 transition-all"
+                >
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Building className="w-3.5 h-3.5 shrink-0 text-[#5B4BD6] dark:text-[#00D2D3]" />
+                    <span className="truncate">
+                      {loadingCompany ? "Loading..." : company?.name || "Organization"}
+                    </span>
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                </Link>
+              ) : (
+                <div
+                  title={company?.name || "Organization"}
+                  className="flex items-center gap-1.5 w-full rounded-full bg-white dark:bg-[#0F172A] px-3 py-1.5 text-[11.5px] font-bold text-[#4F46E5] dark:text-[#A5B4FC] border border-[#4F46E5]/15 dark:border-[#1E293B] shadow-xs"
+                >
+                  <Building className="w-3.5 h-3.5 shrink-0 text-[#5B4BD6] dark:text-[#00D2D3]" />
+                  <span className="truncate">
+                    {loadingCompany ? "Loading..." : company?.name || "Organization"}
+                  </span>
+                </div>
+              )
+            ) : (
+              <div
+                title={company?.name || "Organization"}
+                className="w-8 h-8 mx-auto rounded-full bg-white dark:bg-[#0F172A] border border-[#4F46E5]/15 dark:border-[#1E293B] flex items-center justify-center text-[#5B4BD6] dark:text-[#00D2D3]"
+              >
+                <Building className="w-3.5 h-3.5" />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* NAV SECTION */}
         <div className="flex-1 px-3 py-4 space-y-4 overflow-y-auto scrollbar-hide dark:scrollbar-hide">
@@ -525,7 +559,7 @@ const Sidebar = () => {
                 <div key={item.key || index} className="space-y-1">
                   <button
                     onClick={() => toggleDropdown(item.key)}
-                    className={`flex w-full items-center rounded-2xl px-4 py-2.5 text-sm font-bold transition-all nav-item ${hasActiveChild ? "nav-item-active" : ""} ${!sidebarOpen ? "justify-center" : ""}`}
+                    className={`flex w-full items-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] nav-item ${hasActiveChild ? "nav-item-active" : ""} ${!sidebarOpen ? "justify-center" : ""}`}
                   >
                     <Icon className="h-5 w-5 flex-shrink-0" />
                     {sidebarOpen && (
@@ -548,7 +582,7 @@ const Sidebar = () => {
                             key={child.href || childIndex}
                             href={child.href}
                             onClick={() => isMobile && setSidebarOpen(false)}
-                            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${isRouteActive(child.href) ? "nav-item-active" : "text-slate-500 hover:text-cyan-600 hover:translate-x-1"}`}
+                            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] ${isRouteActive(child.href) ? "nav-item-active" : "text-[#475569] dark:text-[#94A3B8] hover:text-[#5B4BD6] hover:bg-[#EEF2FF]/60 dark:hover:bg-white/5 hover:translate-x-1"}`}
                           >
                             {ChildIcon && (
                               <ChildIcon size={14} className="flex-shrink-0" />
@@ -569,7 +603,7 @@ const Sidebar = () => {
                 key={item.href || index}
                 href={item.href}
                 onClick={() => isMobile && setSidebarOpen(false)}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold transition-all nav-item ${isRouteActive(item.href) ? "nav-item-active" : ""} ${!sidebarOpen ? "justify-center" : ""}`}
+                className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] nav-item ${isRouteActive(item.href) ? "nav-item-active" : ""} ${!sidebarOpen ? "justify-center" : ""}`}
               >
                 <Icon className="h-5 w-5 flex-shrink-0" />
                 {sidebarOpen && (
@@ -593,12 +627,7 @@ const Sidebar = () => {
 
         {/* FOOTER */}
         <div
-          className="sticky bottom-0 p-4 border-t backdrop-blur-md space-y-3"
-          style={{
-            background:
-              "color-mix(in srgb, var(--sidebar-bg) 90%, transparent)",
-            borderColor: "var(--sidebar-border)",
-          }}
+          className="sticky bottom-0 p-4 border-t border-[#E5E8F8] dark:border-[#1E293B] bg-[#EFF1FE]/90 dark:bg-[#090F24]/90 backdrop-blur-md space-y-3"
         >
           {/* User Card */}
           <div
@@ -726,22 +755,120 @@ const Sidebar = () => {
           }
         `}</style> */}
         <style jsx global>{`
+          @keyframes navSelectSlide {
+            0% {
+              opacity: 0.72;
+              transform: translateX(-8px) scale(0.96);
+            }
+            60% {
+              opacity: 1;
+              transform: translateX(2px) scale(1.015);
+            }
+            100% {
+              opacity: 1;
+              transform: translateX(0) scale(1);
+            }
+          }
+          @keyframes navIndicatorGrow {
+            0% {
+              transform: translateY(-50%) scaleY(0.15);
+              opacity: 0;
+            }
+            100% {
+              transform: translateY(-50%) scaleY(1);
+              opacity: 1;
+            }
+          }
+          @keyframes navIconPop {
+            0% {
+              transform: scale(0.82) rotate(-6deg);
+            }
+            55% {
+              transform: scale(1.16) rotate(3deg);
+            }
+            100% {
+              transform: scale(1) rotate(0deg);
+            }
+          }
+          @keyframes navSheen {
+            0% {
+              transform: translateX(-110%);
+              opacity: 0.7;
+            }
+            100% {
+              transform: translateX(120%);
+              opacity: 0;
+            }
+          }
           .nav-item {
-            color: #475569;
+            position: relative;
+            overflow: hidden;
+            color: #334155;
+            border-radius: 10px;
+            transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .dark .nav-item {
+            color: #94a3b8;
           }
           .nav-item:hover {
-            background-color: rgba(255, 255, 255, 0.5) !important;
-            transform: translateX(2px) !important;
+            background-color: rgba(255, 255, 255, 0.65) !important;
+            color: #312e81 !important;
+            transform: translateX(4px) !important;
+          }
+          .dark .nav-item:hover {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #f8fafc !important;
           }
           .nav-item-active {
-            background: linear-gradient(135deg, #ffffff, #e8f5f4) !important;
-            color: #000000 !important;
-            border-left: 4px solid #06b6d4 !important;
-            border-right: 1px solid #d0e8e6 !important;
-            border-top: 1px solid #d0e8e6 !important;
-            border-bottom: 1px solid #d0e8e6 !important;
-            box-shadow: 2px 2px 8px rgba(6, 182, 212, 0.15) !important;
-            border-radius: 16px !important; /* Override rounded-2xl */
+            position: relative;
+            overflow: hidden;
+            background: #ffffff !important;
+            color: #4f46e5 !important;
+            font-weight: 700 !important;
+            border: none !important;
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.08),
+              inset 0 0 0 1px rgba(79, 70, 229, 0.14) !important;
+            border-radius: 11px !important;
+            animation: navSelectSlide 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .nav-item-active::before {
+            content: "";
+            position: absolute;
+            left: 5px;
+            top: 50%;
+            width: 3px;
+            height: 52%;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, #6c5ce7, #00d2d3);
+            transform: translateY(-50%);
+            animation: navIndicatorGrow 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .nav-item-active::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              90deg,
+              transparent,
+              rgba(99, 102, 241, 0.14),
+              transparent
+            );
+            pointer-events: none;
+            animation: navSheen 520ms ease-out both;
+          }
+          .nav-item-active svg {
+            animation: navIconPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .dark .nav-item-active {
+            background: rgba(79, 70, 229, 0.24) !important;
+            color: #a5b4fc !important;
+            box-shadow: inset 0 0 0 1px rgba(165, 180, 252, 0.22) !important;
+          }
+          .dark .nav-item-active::before {
+            background: #a5b4fc;
           }
           .scrollbar-hide::-webkit-scrollbar {
             display: none;

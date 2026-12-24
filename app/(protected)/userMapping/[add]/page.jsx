@@ -2828,18 +2828,39 @@ const AddAssignmentPage = () => {
                 borderBottom: "1px solid var(--assignment-header-border)",
               }}
             >
-              <div className="flex items-center gap-2 sm:gap-3">
-                <ClipboardPlus
-                  size={18}
-                  className="flex-shrink-0"
-                  style={{ color: "var(--assignment-accent-text)" }}
-                />
-                <h1
-                  className="text-base sm:text-lg md:text-xl font-extrabold tracking-tight"
-                  style={{ color: "var(--assignment-title)" }}
+              <div className="flex items-start gap-3">
+                <div
+                  className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    background: "var(--assignment-accent-bg)",
+                    border: "1px solid var(--assignment-accent-border)",
+                  }}
                 >
-                  Create Assignments
-                </h1>
+                  <ClipboardPlus
+                    size={18}
+                    strokeWidth={1.75}
+                    className="flex-shrink-0"
+                    style={{ color: "var(--assignment-accent-text)" }}
+                  />
+                </div>
+                <div>
+                  <h1
+                    className="text-2xl font-bold leading-8 tracking-[-0.02em]"
+                    style={{ color: "var(--assignment-title)" }}
+                  >
+                    Create assignments
+                  </h1>
+                  <p
+                    className="mt-0.5 text-sm font-normal leading-5"
+                    style={{ color: "var(--assignment-subtitle)" }}
+                  >
+                    Assign staff to washrooms and sections.
+                  </p>
+                  <div
+                    className="mt-2.5 h-[3px] w-16 rounded-full bg-gradient-to-r from-[#6C5CE7] to-[#00D2D3]"
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
               <div
                 className="h-2 w-2 rounded-full animate-pulse"

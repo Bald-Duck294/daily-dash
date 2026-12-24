@@ -118,11 +118,11 @@ export default function AttendancePage() {
       <div className="max-w-[1600px] mx-auto space-y-4">
 
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 md:mt-[-30px]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:mt-[-30px]">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-wide">Attendance Explorer</h1>
           <button
             onClick={() => setViewMode(prev => prev === 'matrix' ? 'list' : 'matrix')}
-            className="bg-blue-600 hover:bg-blue-700 dark:bg-[#3B82F6] dark:hover:bg-blue-500 text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 shadow-sm"
+            className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 dark:bg-[#3B82F6] dark:hover:bg-blue-500 text-white px-4 py-2 rounded-md text-sm font-semibold transition-colors flex items-center gap-2 shadow-sm"
           >
             {viewMode === 'matrix' ? <List size={16} /> : <LayoutGrid size={16} />}
             {viewMode === 'matrix' ? 'View On-Duty List' : 'View Matrix'}
@@ -130,7 +130,7 @@ export default function AttendancePage() {
         </div>
 
         {/* FILTER BAR */}
-        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-lg p-3 flex flex-wrap items-center gap-3 shadow-sm dark:shadow-none transition-colors duration-200">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5 sm:gap-3 shadow-sm dark:shadow-none transition-colors duration-200">
 
           {/* Location Dropdown */}
           <div className="relative flex-1 min-w-[150px]">
