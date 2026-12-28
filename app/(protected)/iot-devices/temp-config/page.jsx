@@ -18,6 +18,7 @@ export default function TempIotConfigPage() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
+  
   const loadConfig = useCallback(async () => {
     if (!deviceCode.trim()) return;
     setLoading(true);

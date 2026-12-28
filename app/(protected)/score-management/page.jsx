@@ -1093,6 +1093,8 @@ import {
   Download,
   Scan,
   Eye,
+  MapPin,
+  User,
 } from "lucide-react";
 import { MODULES } from "@/shared/constants/permissions.js";
 import {
@@ -1132,7 +1134,13 @@ const parseBoundingBox = (bboxStr) => {
   return { x1, y1, x2, y2, w: Math.max(1, x2 - x1), h: Math.max(1, y2 - y1) };
 };
 
-const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
+const PhotoModal = ({
+  photos,
+  initialIndex = 0,
+  washroomName = null,
+  score = null,
+  onClose,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex || 0);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isDragging, setIsDragging] = useState(false);
@@ -1530,8 +1538,28 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
         </button>
       </div>
 
-      <div className="absolute top-4 left-4 text-white bg-black bg-opacity-50 px-4 py-2 rounded-full text-sm font-medium z-20">
-        {currentIndex + 1} / {allPhotos.length}
+      <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2 max-w-[70vw]">
+        <div className="text-white bg-black/60 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold">
+          {currentIndex + 1} / {allPhotos.length}
+        </div>
+        {(washroomName || (score !== null && score !== undefined)) && (
+          <div className="flex items-center gap-2 text-white bg-black/60 backdrop-blur-xs px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-white/10">
+            {washroomName && (
+              <span className="inline-flex items-center gap-1.5 max-w-[200px] sm:max-w-xs truncate">
+                <MapPin size={14} className="text-cyan-400 shrink-0" />
+                <span className="truncate">{washroomName}</span>
+              </span>
+            )}
+            {washroomName && score !== null && score !== undefined && (
+              <span className="text-white/30">|</span>
+            )}
+            {score !== null && score !== undefined && (
+              <span className="font-bold text-amber-300 shrink-0">
+                Score: {typeof score === "number" ? score.toFixed(2) : score}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <div
@@ -1801,7 +1829,7 @@ const PhotoModal = ({ photos, initialIndex = 0, onClose }) => {
 const EditScoreModal = ({ review, companyFilter = null, onClose }) => {
   const [score, setScore] = useState(() => Number(review?.score ?? 0));
   const [triggerEscalation, setTriggerEscalation] = useState(false);
-  const { mutate: updateScore, isPending: isUpdating } = useUpdateReviewScore();
+  const { mutateAsync: updateScoreAsync, isPending: isUpdating } = useUpdateReviewScore();
 
   const companyId = review?.company_id
     ? String(review.company_id)
@@ -1873,22 +1901,19 @@ const EditScoreModal = ({ review, companyFilter = null, onClose }) => {
       return;
     }
 
-    updateScore(
-      {
-        reviewId: review.id,
-        newScore: numericScore,
-        trigger_escalation: triggerEscalation,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Score updated successfully!");
-          onClose();
-        },
-        onError: (error) => {
-          toast.error(error.message || "Failed to update score");
-        },
-      }
-    );
+    const promise = updateScoreAsync({
+      reviewId: review.id,
+      newScore: numericScore,
+      trigger_escalation: triggerEscalation,
+    });
+
+    onClose();
+
+    toast.promise(promise, {
+      loading: "Updating score...",
+      success: "Score updated successfully!",
+      error: (err) => err?.message || "Failed to update score",
+    });
   };
 
   return (
@@ -2188,56 +2213,203 @@ const EmptyState = ({ message = "No reviews found" }) => (
   </div>
 );
 
-const ExplainabilityModal = ({ details, onClose }) => {
-  // Safely drill down to the explainability object
-  const explainability = details?.ai_response?.explainability || {};
+const ExplainabilityModal = ({ review, details, onClose }) => {
+  const resolvedDetails = details || review?.hygiene_score?.details || {};
+  const aiError =
+    resolvedDetails?.ai_response?.error || resolvedDetails?.error || null;
+  const explainability = resolvedDetails?.ai_response?.explainability || {};
+  const rawDeductions = Array.isArray(resolvedDetails?.ai_response?.deductions)
+    ? resolvedDetails.ai_response.deductions
+    : null;
 
   // Filter out "consumables" (case-insensitive)
   const filteredKeys = Object.keys(explainability).filter(
     (key) => key.toLowerCase() !== "consumables",
   );
 
+  const items = rawDeductions
+    ? rawDeductions.map((d, idx) => ({
+        key: d.title || d.label || `item_${idx}`,
+        title: (d.title || d.label || "Deduction").replace(/_/g, " "),
+        category: d.category || "AI Analysis",
+        pts: d.points ?? d.pts ?? d.deduction ?? null,
+        description: d.description || d.reason || d.message || "",
+      }))
+    : filteredKeys.map((key) => {
+        const text = String(explainability[key] || "");
+        const ptsMatch = text.match(/(-?\d+(?:\.\d+)?)\s*pts?/i);
+        return {
+          key,
+          title: key.replace(/_/g, " "),
+          category:
+            key.toLowerCase().includes("vlm") || key.toLowerCase().includes("overall")
+              ? "Score Summary"
+              : "Surface & Ground",
+          pts: ptsMatch ? Number(ptsMatch[1]) : null,
+          description: text,
+        };
+      });
+
+  const displayScore =
+    typeof review?.score === "number"
+      ? review.score.toFixed(2)
+      : review?.score ?? "—";
+  const hasIssues = items.some((it) => typeof it.pts === "number" && it.pts < 0);
+
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-hidden flex flex-col max-h-[80vh]"
-        style={{ background: "var(--surface)", color: "var(--foreground)" }}
+        className="bg-white dark:bg-[#0F172A] rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden flex flex-col max-h-[85vh] border border-slate-200 dark:border-slate-800"
+        style={{ color: "var(--foreground)" }}
       >
         {/* Header */}
-        <div className="flex justify-between items-center p-4 border-b border-gray-200">
-          <h3 className="text-lg font-bold flex items-center gap-2">
-            <Shield className="w-5 h-5 text-indigo-600" />
+        <div className="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h3 className="text-base sm:text-lg font-extrabold flex items-center gap-2 text-[#0F172A] dark:text-white">
+            <Shield className="w-5 h-5 text-[#5B4BD6] dark:text-[#A29BFE]" />
             Reason for Score
           </h3>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500 cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
+        {/* Review Metadata Summary Strip */}
+        {review && (
+          <div className="px-5 py-3.5 bg-[#F8FAFC] dark:bg-[#090F24] border-b border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-600 dark:text-slate-300 font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                {review.location?.name || "—"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-slate-400" />
+                {review.cleaner_user?.name || "—"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                {review.created_at
+                  ? new Date(review.created_at).toLocaleString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    })
+                  : "—"}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">
+                  Score:
+                </span>
+                <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400">
+                  {displayScore}
+                </span>
+                {review.id && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[11px] font-semibold">
+                    ID #{review.id}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    review.status === "completed"
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800"
+                      : "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800"
+                  }`}
+                >
+                  <CheckCircle className="w-3 h-3" />
+                  {review.status || "completed"}
+                </span>
+
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    hasIssues
+                      ? "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
+                      : "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+                  }`}
+                >
+                  <AlertCircle className="w-3 h-3" />
+                  {hasIssues ? "Issues Detected" : "Score Breakdown"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Content */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-3">
-          {filteredKeys.length === 0 ? (
-            <p className="text-gray-500 text-sm text-center py-4">
+        <div className="p-5 overflow-y-auto flex-1 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+            <span>Score Deductions &amp; Breakdown</span>
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px]">
+              {items.length}
+            </span>
+          </div>
+
+          {aiError && (
+            <div className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-400 uppercase tracking-wide">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>AI Evaluation Error</span>
+              </div>
+              <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                {String(aiError)}
+              </p>
+              {resolvedDetails?.method && (
+                <p className="text-[11px] text-red-600/80 dark:text-red-400/80">
+                  Model: {resolvedDetails.method}
+                </p>
+              )}
+            </div>
+          )}
+
+          {items.length === 0 && !aiError ? (
+            <p className="text-slate-500 text-sm text-center py-6">
               No detailed explanation available.
             </p>
-          ) : (
-            filteredKeys.map((key) => (
+          ) : items.length === 0 ? null : (
+            items.map((item) => (
               <div
-                key={key}
-                className="bg-slate-50 p-3 rounded-lg border border-slate-100"
+                key={item.key}
+                className="bg-white dark:bg-[#162033] p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs space-y-1.5"
               >
-                <h4 className="font-semibold text-sm capitalize mb-1 text-slate-800">
-                  {key.replace(/_/g, " ")}
-                </h4>
-                <p className="text-sm text-slate-600">{explainability[key]}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-bold text-sm capitalize text-[#0F172A] dark:text-white">
+                    {item.title}
+                  </h4>
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10.5px] font-semibold">
+                      {item.category}
+                    </span>
+                    {typeof item.pts === "number" && (
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${
+                          item.pts < 0
+                            ? "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-800"
+                            : "bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-400 dark:border-indigo-800"
+                        }`}
+                      >
+                        {item.pts} pts
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {item.description}
+                </p>
               </div>
             ))
           )}
@@ -2480,6 +2652,174 @@ const SearchableCompanySelect = ({
   );
 };
 
+/* ================= SEARCHABLE WASHROOM SELECT ================= */
+const SearchableWashroomSelect = ({
+  washrooms = [],
+  value = "all",
+  onChange,
+  disabled = false,
+  placeholder = "All Washrooms",
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 50);
+    } else {
+      setSearchTerm("");
+    }
+  }, [isOpen]);
+
+  const selectedWashroom = useMemo(() => {
+    if (!value || value === "all") return null;
+    return washrooms.find((w) => String(w.id) === String(value));
+  }, [washrooms, value]);
+
+  const filteredWashrooms = useMemo(() => {
+    if (!searchTerm.trim()) return washrooms;
+    const q = searchTerm.toLowerCase();
+    return washrooms.filter((w) => w.name?.toLowerCase().includes(q));
+  }, [washrooms, searchTerm]);
+
+  return (
+    <div className="relative w-full" ref={dropdownRef}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex h-10 w-full items-center justify-between rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        style={{
+          background: "var(--report-input-bg)",
+          color: "var(--report-input-text)",
+          borderColor: "var(--report-input-border)",
+        }}
+      >
+        <span
+          className={`truncate text-left flex-1 ${
+            !selectedWashroom && value !== "all" ? "opacity-60" : ""
+          }`}
+        >
+          {disabled
+            ? placeholder
+            : selectedWashroom
+              ? selectedWashroom.name
+              : "All Washrooms"}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 ml-2 shrink-0 transition-transform duration-200 opacity-60 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && !disabled && (
+        <div
+          className="absolute left-0 right-0 z-50 mt-1.5 rounded-lg border shadow-xl overflow-hidden"
+          style={{
+            background: "var(--surface)",
+            borderColor: "var(--border)",
+            color: "var(--foreground)",
+          }}
+        >
+          <div
+            className="p-2 border-b flex items-center gap-2"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <Search size={15} className="opacity-60 shrink-0" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search washroom..."
+              className="w-full text-sm bg-transparent outline-none"
+              style={{ color: "var(--foreground)" }}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="text-xs opacity-60 hover:opacity-100 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-60 overflow-y-auto py-1">
+            {!searchTerm.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange("all");
+                  setIsOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer font-medium"
+                style={{
+                  background:
+                    value === "all" ? "var(--muted)" : "transparent",
+                }}
+              >
+                <span>All Washrooms</span>
+                {value === "all" && (
+                  <Check size={15} className="text-[var(--primary)] shrink-0" />
+                )}
+              </button>
+            )}
+
+            {filteredWashrooms.length === 0 ? (
+              <div className="px-3 py-4 text-center text-xs opacity-60">
+                No washrooms found
+              </div>
+            ) : (
+              filteredWashrooms.map((loc) => {
+                const isSelected = String(loc.id) === String(value);
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onClick={() => {
+                      onChange(String(loc.id));
+                      setIsOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    style={{
+                      background: isSelected ? "var(--muted)" : "transparent",
+                    }}
+                  >
+                    <span className="truncate pr-2">{loc.name}</span>
+                    {isSelected && (
+                      <Check
+                        size={15}
+                        className="text-[var(--primary)] shrink-0"
+                      />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ================= MAIN COMPONENT ================= */
 export default function ScoreManagement() {
   useRequirePermission({
@@ -2498,6 +2838,7 @@ export default function ScoreManagement() {
 
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [selectedPhotos, setSelectedPhotos] = useState(null);
+  const [photoMeta, setPhotoMeta] = useState({ washroomName: null, score: null });
 
   /* ================= State ================= */
   const queryClient = useQueryClient();
@@ -2639,10 +2980,38 @@ export default function ScoreManagement() {
   }, [rawReviews, searchTerm, washroomFilter, statusFilter, modifiedFilter, scoreFilter]);
 
   /* ================= Helpers ================= */
-  const openPhotoModal = (photos, index = 0) => {
+  const getReasonState = (review) => {
+    const details = review?.hygiene_score?.details;
+    if (!details) return { type: "none", error: null };
+
+    const explain = details?.ai_response?.explainability;
+    const deductions = details?.ai_response?.deductions;
+    const hasDeductions = Array.isArray(deductions) && deductions.length > 0;
+    const hasExplain =
+      explain &&
+      typeof explain === "object" &&
+      Object.keys(explain).some((k) => k.toLowerCase() !== "consumables");
+
+    if (hasDeductions || hasExplain) {
+      return { type: "reason", error: null };
+    }
+
+    const errorMsg = details?.ai_response?.error || details?.error || null;
+    if (errorMsg) {
+      return { type: "error", error: String(errorMsg) };
+    }
+
+    return { type: "none", error: null };
+  };
+
+  const openPhotoModal = (photos, index = 0, meta = {}) => {
     if (!photos) return;
     setSelectedPhotos(photos);
     setPhotoStartIndex(index);
+    setPhotoMeta({
+      washroomName: meta?.washroomName || null,
+      score: meta?.score ?? null,
+    });
     setIsPhotoModalOpen(true);
   };
 
@@ -2753,31 +3122,19 @@ export default function ScoreManagement() {
                   Washroom
                 </label>
 
-                <Select
+                <SearchableWashroomSelect
+                  washrooms={washrooms}
                   value={washroomFilter}
-                  onValueChange={setWashroomFilter}
+                  onChange={setWashroomFilter}
                   disabled={!companyFilter || loadingLocations}
-                >
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={
-                        !companyFilter
-                          ? "Select company first"
-                          : loadingLocations
-                            ? "Loading washrooms..."
-                            : "All Washrooms"
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Washrooms</SelectItem>
-                    {washrooms.map((loc) => (
-                      <SelectItem key={loc.id} value={String(loc.id)}>
-                        {loc.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder={
+                    !companyFilter
+                      ? "Select company first"
+                      : loadingLocations
+                        ? "Loading washrooms..."
+                        : "All Washrooms"
+                  }
+                />
               </div>
 
               {/* From Date */}
@@ -2939,7 +3296,7 @@ export default function ScoreManagement() {
               borderColor: "var(--border)",
             }}
           >
-            {(loadingReviews || fetchingReviews) && (
+            {loadingReviews && filteredReviews.length === 0 && (
               <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
                 <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
               </div>
@@ -2954,6 +3311,8 @@ export default function ScoreManagement() {
                   }}
                 >
                   <tr>
+                    <th className="px-4 py-3 text-left w-12">#</th>
+                    <th className="px-4 py-3 text-left">ACTIVITY ID</th>
                     <th className="px-4 py-3 text-left">CLEANER</th>
                     <th className="px-4 py-3 text-left">LOCATION</th>
                     <th className="px-4 py-3 text-center">PHOTOS</th>
@@ -2968,13 +3327,23 @@ export default function ScoreManagement() {
                 <tbody>
                   {!loadingReviews && !fetchingReviews && filteredReviews.length === 0 ? (
                     <tr>
-                      <td colSpan={8}>
+                      <td colSpan={10}>
                         <EmptyState message="No reviews found for the selected filters" />
                       </td>
                     </tr>
                   ) : (
-                    filteredReviews.map((review) => (
+                    filteredReviews.map((review, index) => (
                       <tr key={review.id} className="border-t">
+                        {/* SERIAL NUMBER */}
+                        <td className="px-4 py-4 font-mono text-xs text-slate-500">
+                          {index + 1}
+                        </td>
+
+                        {/* ACTIVITY ID */}
+                        <td className="px-4 py-4 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                          #{review.id}
+                        </td>
+
                         {/* CLEANER */}
                         <td className="px-4 py-4 font-medium">
                           {review.cleaner_user?.name || "—"}
@@ -2990,7 +3359,10 @@ export default function ScoreManagement() {
                           <PhotoPreviewCell
                             photos={review.photos}
                             onOpenAt={(idx) =>
-                              openPhotoModal(review.photos, idx)
+                              openPhotoModal(review.photos, idx, {
+                                washroomName: review.location?.name,
+                                score: review.score,
+                              })
                             }
                           />
                         </td>
@@ -3004,19 +3376,37 @@ export default function ScoreManagement() {
                               isOngoing={review.status !== "completed"}
                               companyFilter={companyFilter}
                             />
-                            {/* ✅ Button to trigger Reason Modal (Assumes JSON is inside hygiene_score.details) */}
-                            {review.hygiene_score?.details && (
-                              <button
-                                onClick={() =>
-                                  setExplainModalData(
-                                    review.hygiene_score.details,
-                                  )
-                                }
-                                className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 mt-1 transition-colors cursor-pointer"
-                              >
-                                <AlertCircle size={12} /> View Reason
-                              </button>
-                            )}
+                            {/* ✅ Reason / Error / No Reason */}
+                            {(() => {
+                              const reasonState = getReasonState(review);
+                              if (reasonState.type === "reason") {
+                                return (
+                                  <button
+                                    onClick={() => setExplainModalData(review)}
+                                    className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 mt-1 transition-colors cursor-pointer"
+                                  >
+                                    <AlertCircle size={12} /> View Reason
+                                  </button>
+                                );
+                              }
+                              if (reasonState.type === "error") {
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setExplainModalData(review)}
+                                    title={reasonState.error}
+                                    className="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:text-red-800 flex items-center gap-1 mt-1 transition-colors cursor-pointer"
+                                  >
+                                    <AlertCircle size={12} /> Error
+                                  </button>
+                                );
+                              }
+                              return (
+                                <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 mt-1">
+                                  No Reason
+                                </span>
+                              );
+                            })()}
                           </div>
                         </td>
 
@@ -3091,7 +3481,7 @@ export default function ScoreManagement() {
 
         {/* Mobile Cards */}
         <div className="space-y-4 md:hidden mt-6 relative min-h-[200px]">
-          {(loadingReviews || fetchingReviews) && (
+          {loadingReviews && filteredReviews.length === 0 && (
             <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
               <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
             </div>
@@ -3100,7 +3490,7 @@ export default function ScoreManagement() {
           {!loadingReviews && !fetchingReviews && filteredReviews.length === 0 ? (
             <EmptyState message="No reviews available" />
           ) : (
-            filteredReviews.map((review) => (
+            filteredReviews.map((review, index) => (
               <div
                 key={review.id}
                 className="rounded-xl border p-4 space-y-3"
@@ -3109,8 +3499,16 @@ export default function ScoreManagement() {
                   borderColor: "var(--border)",
                 }}
               >
-                <div className="flex justify-between items-start">
-                  <div>
+                <div className="flex justify-between items-start gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[11px] font-mono font-bold text-slate-500">
+                        #{index + 1}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-mono text-[11px] font-semibold">
+                        ID #{review.id}
+                      </span>
+                    </div>
                     <p className="text-sm font-semibold">
                       {review.cleaner_user?.name || "—"}
                     </p>
@@ -3134,17 +3532,50 @@ export default function ScoreManagement() {
                   </span>
                 </div>
 
-                {/* Original Score */}
-                <div className="flex justify-between items-center">
+                {/* Original Score + View Reason */}
+                <div className="flex justify-between items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     Original Score
                   </span>
-                  <EditableScoreCell
-                    review={review}
-                    canEdit={canEditScores}
-                    isOngoing={review.status !== "completed"}
-                    companyFilter={companyFilter}
-                  />
+                  <div className="flex items-center gap-2.5">
+                    <EditableScoreCell
+                      review={review}
+                      canEdit={canEditScores}
+                      isOngoing={review.status !== "completed"}
+                      companyFilter={companyFilter}
+                    />
+                    {(() => {
+                      const reasonState = getReasonState(review);
+                      if (reasonState.type === "reason") {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setExplainModalData(review)}
+                            className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800 cursor-pointer"
+                          >
+                            <AlertCircle size={12} /> View Reason
+                          </button>
+                        );
+                      }
+                      if (reasonState.type === "error") {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setExplainModalData(review)}
+                            title={reasonState.error}
+                            className="text-[11px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 cursor-pointer"
+                          >
+                            <AlertCircle size={12} /> Error
+                          </button>
+                        );
+                      }
+                      return (
+                        <span className="text-[11px] font-semibold text-red-600 dark:text-red-400 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800">
+                          No Reason
+                        </span>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 {/* Modified Score */}
@@ -3170,7 +3601,12 @@ export default function ScoreManagement() {
                 {/* Photos */}
                 <PhotoPreviewCell
                   photos={review.photos}
-                  onOpenAt={(idx) => openPhotoModal(review.photos, idx)}
+                  onOpenAt={(idx) =>
+                    openPhotoModal(review.photos, idx, {
+                      washroomName: review.location?.name,
+                      score: review.score,
+                    })
+                  }
                 />
 
                 {/* Meta */}
@@ -3188,16 +3624,20 @@ export default function ScoreManagement() {
         <PhotoModal
           photos={selectedPhotos}
           initialIndex={photoStartIndex}
+          washroomName={photoMeta.washroomName}
+          score={photoMeta.score}
           onClose={() => {
             setIsPhotoModalOpen(false);
             setSelectedPhotos(null);
+            setPhotoMeta({ washroomName: null, score: null });
           }}
         />
       )}
 
       {explainModalData && (
         <ExplainabilityModal
-          details={explainModalData}
+          review={explainModalData}
+          details={explainModalData?.hygiene_score?.details || explainModalData}
           onClose={() => setExplainModalData(null)}
         />
       )}
