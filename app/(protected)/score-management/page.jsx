@@ -1130,8 +1130,16 @@ const parseBoundingBox = (bboxStr) => {
   if (!bboxStr || typeof bboxStr !== "string") return null;
   const parts = bboxStr.split(",").map((n) => Number(n.trim()));
   if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return null;
-  const [x1, y1, x2, y2] = parts;
-  return { x1, y1, x2, y2, w: Math.max(1, x2 - x1), h: Math.max(1, y2 - y1) };
+  // Coordinate order from AI backend is [ymin, xmin, ymax, xmax]
+  const [ymin, xmin, ymax, xmax] = parts;
+  return {
+    x1: xmin,
+    y1: ymin,
+    x2: xmax,
+    y2: ymax,
+    w: Math.max(1, xmax - xmin),
+    h: Math.max(1, ymax - ymin),
+  };
 };
 
 const PhotoModal = ({
@@ -1402,20 +1410,39 @@ const PhotoModal = ({
       const response = await fetch(currentPhoto.url, { mode: "cors" });
       if (!response.ok) throw new Error("Failed to fetch image");
       const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
+      let drawable = null;
+      let drawW = viewW;
+      let drawH = viewH;
 
-      const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = objectUrl;
-      });
+      if (typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(blob, {
+          imageOrientation: "from-image",
+        });
+        drawable = bitmap;
+        drawW = bitmap.width || viewW;
+        drawH = bitmap.height || viewH;
+      } else {
+        const objectUrl = URL.createObjectURL(blob);
+        const img = await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = objectUrl;
+        });
+        drawable = img;
+        drawW = img.naturalWidth || viewW;
+        drawH = img.naturalHeight || viewH;
+        URL.revokeObjectURL(objectUrl);
+      }
 
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth || viewW;
-      canvas.height = img.naturalHeight || viewH;
+      canvas.width = drawW;
+      canvas.height = drawH;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(drawable, 0, 0, canvas.width, canvas.height);
+      if (drawable && typeof drawable.close === "function") {
+        drawable.close();
+      }
 
       const scaleX = canvas.width / viewW;
       const scaleY = canvas.height / viewH;
@@ -1459,8 +1486,6 @@ const PhotoModal = ({
         }
         ctx.restore();
       }
-
-      URL.revokeObjectURL(objectUrl);
 
       const outBlob = await new Promise((resolve) =>
         canvas.toBlob(resolve, "image/png"),
@@ -1588,6 +1613,7 @@ const PhotoModal = ({
             src={currentPhoto.url}
             alt={`${currentPhoto.label} ${currentIndex + 1}`}
             className="max-w-[92vw] max-h-[75vh] object-contain block select-none"
+            style={{ imageOrientation: "from-image" }}
             onLoad={(e) => {
               setImgNaturalDims({
                 w: e.currentTarget.naturalWidth,
