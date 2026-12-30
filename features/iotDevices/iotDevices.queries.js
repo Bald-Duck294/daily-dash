@@ -63,7 +63,7 @@ export const useRegisterIotDevice = (companyId) => {
   return useMutation({
     mutationFn: (payload) => IotDevicesApi.registerDevice({ ...payload, company_id: companyId }),
     onSuccess: () => {
-      toast.success("IoT device registered with sensors!");
+      toast.success("IoT device registered!");
       qc.invalidateQueries({ queryKey: IOT_KEYS.devices(companyId) });
     },
     onError: (err) => {
@@ -102,6 +102,23 @@ export const useUpdateSensorThresholds = (companyId) => {
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || err.message || "Failed to update thresholds");
+    },
+  });
+};
+
+export const useGenerateBotKey = (companyId) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (deviceId) => IotDevicesApi.generateBotKey(deviceId),
+    onSuccess: () => {
+      toast.success("Bot API key generated!");
+      qc.invalidateQueries({ queryKey: IOT_KEYS.all });
+      if (companyId) {
+        qc.invalidateQueries({ queryKey: IOT_KEYS.devices(companyId) });
+      }
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || err.message || "Failed to generate bot key");
     },
   });
 };

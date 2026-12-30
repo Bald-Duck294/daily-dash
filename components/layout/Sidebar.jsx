@@ -113,6 +113,8 @@ const Sidebar = () => {
       facilityCompanies: "facility_companies",
       "facility-companies": "facility_companies",
       "cleaning-tasks": "cleaning_requests",
+      "iot-devices": "iot_devices",
+      iotDevices: "iot_devices",
       attendance: "attendance",
       cleaners: "cleaner_reviews",
       "cleaner-activity": "cleaner_reviews",

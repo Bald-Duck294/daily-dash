@@ -24,8 +24,33 @@ export const IotDevicesApi = {
     return res.data?.data;
   },
 
+  updateDevice: async (deviceId, payload) => {
+    const res = await axiosInstance.put(`/iot/devices/${deviceId}`, payload);
+    return res.data?.data;
+  },
+
+  deleteDevice: async (deviceId) => {
+    const res = await axiosInstance.delete(`/iot/devices/${deviceId}`);
+    return res.data?.data;
+  },
+
+  generateBotKey: async (deviceId) => {
+    const res = await axiosInstance.post(`/iot/devices/${deviceId}/bot-key`);
+    return res.data?.data;
+  },
+
   assignDevice: async (deviceId, payload) => {
     const res = await axiosInstance.post(`/iot/devices/${deviceId}/assign`, payload);
+    return res.data?.data;
+  },
+
+  addDeviceSensor: async (deviceId, payload) => {
+    const res = await axiosInstance.post(`/iot/devices/${deviceId}/sensors`, payload);
+    return res.data?.data;
+  },
+
+  deleteDeviceSensor: async (sensorId) => {
+    const res = await axiosInstance.delete(`/iot/sensors/${sensorId}`);
     return res.data?.data;
   },
 

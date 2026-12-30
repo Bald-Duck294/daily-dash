@@ -22,6 +22,7 @@ const ROUTE_TO_MODULE_KEY = [
   { prefix: "/users", moduleKey: "users" },
   { prefix: "/facility-companies", moduleKey: "facility_companies" },
   { prefix: "/cleaning-tasks", moduleKey: "cleaning_requests" },
+  { prefix: "/iot-devices", moduleKey: "iot_devices" },
   { prefix: "/attendance", moduleKey: "attendance" },
   { prefix: "/cleaners", moduleKey: "cleaner_reviews" },
   { prefix: "/sla-management", moduleKey: "sla_threshold" },

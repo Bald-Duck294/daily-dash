@@ -28,6 +28,7 @@ import {
   ClipboardList,
   Receipt,
   Bell,
+  Cpu,
 } from "lucide-react";
 
 /* ---------------- SUPERADMIN (NO COMPANY) ---------------- */
@@ -90,6 +91,11 @@ export function getSuperadminMainMenu() {
       icon: Bell,
       label: "Notification Management",
       href: "/notification-management",
+    },
+    {
+      icon: Cpu,
+      label: "IoT Devices",
+      href: "/iot-devices/superadmin",
     },
     {
       icon: ShieldCheck,
@@ -267,6 +273,24 @@ export function getSuperadminCompanyMenu(
       label: "Cleaning Requests",
       key: "cleaning-tasks",
       href: `/cleaning-tasks?companyId=${companyId}`,
+    },
+    {
+      icon: Cpu,
+      label: "IoT Devices",
+      key: "iot-devices",
+      hasDropdown: true,
+      children: [
+        {
+          icon: List,
+          label: "Device Manager",
+          href: `/iot-devices?companyId=${companyId}`,
+        },
+        {
+          icon: Cog,
+          label: "Temp Location Config",
+          href: `/iot-devices/temp-config?companyId=${companyId}`,
+        },
+      ],
     },
     {
       icon: ShieldCheck,
@@ -447,6 +471,24 @@ export function getAdminMenu(companyId, isCompanySlaActive = false) {
       href: `/cleaning-tasks?companyId=${companyId}`,
     },
     {
+      icon: Cpu,
+      label: "IoT Devices",
+      key: "iot-devices",
+      hasDropdown: true,
+      children: [
+        {
+          icon: List,
+          label: "Device Manager",
+          href: `/iot-devices?companyId=${companyId}`,
+        },
+        {
+          icon: Cog,
+          label: "Temp Location Config",
+          href: `/iot-devices/temp-config?companyId=${companyId}`,
+        },
+      ],
+    },
+    {
       icon: ShieldCheck,
       label: "Threshold & Escalation",
       hasDropdown: true,
@@ -566,6 +608,27 @@ export const getFullCompanyMenuTemplate = (
     simpleLabel: "Cleaning Requests",
     key: "cleaning-tasks",
     href: `/cleaning-tasks?companyId=${companyId}`,
+  },
+  {
+    icon: Cpu,
+    label: "IoT Devices",
+    simpleLabel: "IoT Devices",
+    key: "iot-devices",
+    hasDropdown: true,
+    children: [
+      {
+        icon: List,
+        label: "Device Manager",
+        simpleLabel: "Device Manager",
+        href: `/iot-devices?companyId=${companyId}`,
+      },
+      {
+        icon: Cog,
+        label: "Temp Location Config",
+        simpleLabel: "Temp Location Config",
+        href: `/iot-devices/temp-config?companyId=${companyId}`,
+      },
+    ],
   },
   {
     icon: ShieldCheck,
