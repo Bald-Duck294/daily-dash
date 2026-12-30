@@ -188,6 +188,7 @@ export default function IotDevicesPage() {
   const [editName, setEditName] = useState("");
   const [editHardware, setEditHardware] = useState("ESP32_V2");
   const [editStatus, setEditStatus] = useState("active");
+  const [editClaimable, setEditClaimable] = useState(false);
   const [editSensors, setEditSensors] = useState([]);
   const [isSavingDevice, setIsSavingDevice] = useState(false);
 
@@ -249,6 +250,7 @@ export default function IotDevicesPage() {
     setEditName(dev.name || "");
     setEditHardware(dev.hardware_type || "ESP32_V2");
     setEditStatus(dev.status || "active");
+    setEditClaimable(Boolean(dev.claimable));
     setEditSensors(
       (dev.sensors || []).map((s) => ({
         id: s.id,
@@ -302,6 +304,7 @@ export default function IotDevicesPage() {
         name: editName.trim(),
         hardware_type: editHardware.trim() || "ESP32_V2",
         status: editStatus,
+        claimable: editClaimable,
       });
 
       const originalSensors = editTarget.sensors || [];
@@ -569,6 +572,11 @@ export default function IotDevicesPage() {
                         >
                           {dev.has_bot_key ? "Key Active" : "No Bot Key"}
                         </span>
+                        {dev.claimable && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">
+                            Claimable
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500">
                         <span className="inline-flex items-center gap-1">
@@ -847,6 +855,14 @@ export default function IotDevicesPage() {
                 </select>
               </div>
             </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editClaimable}
+                onChange={(e) => setEditClaimable(e.target.checked)}
+              />
+              Allow Remote Claim (auto-claim bot key once on boot)
+            </label>
 
             {/* Edit Attached Sensors */}
             <div className="border-t border-slate-200 pt-3 space-y-2.5">

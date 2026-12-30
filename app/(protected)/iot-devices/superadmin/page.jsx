@@ -178,6 +178,7 @@ export default function SuperadminIotDevicesPage() {
       firmware_version: device.firmware_version || "",
       mac_address: device.mac_address || "",
       status: device.status || "active",
+      claimable: Boolean(device.claimable),
     });
   };
 
@@ -472,6 +473,11 @@ export default function SuperadminIotDevicesPage() {
                             >
                               {device.has_bot_key ? "Key Active" : "No Bot Key"}
                             </span>
+                            {device.claimable && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                                Claimable
+                              </span>
+                            )}
                             {device.wifi_rssi !== null && device.wifi_rssi !== undefined && (
                               <span className="inline-flex items-center gap-1">
                                 <Wifi className="w-3.5 h-3.5 text-emerald-500" />
@@ -641,6 +647,14 @@ export default function SuperadminIotDevicesPage() {
                 <option value="inactive">Inactive</option>
               </select>
             </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editForm.claimable)}
+                onChange={(e) => setEditForm({ ...editForm, claimable: e.target.checked })}
+              />
+              Allow Remote Claim (auto-claim bot key once on boot)
+            </label>
             <button
               type="submit"
               disabled={busy}

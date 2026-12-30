@@ -231,6 +231,7 @@ export default function RegisterIotDevicePage() {
   const [macAddress, setMacAddress] = useState("");
   const [status, setStatus] = useState("active");
   const [generateBotKey, setGenerateBotKey] = useState(false);
+  const [claimable, setClaimable] = useState(false);
   const [createdBotKey, setCreatedBotKey] = useState(null);
   const [locationId, setLocationId] = useState("");
   const [sectionKey, setSectionKey] = useState("");
@@ -312,6 +313,7 @@ export default function RegisterIotDevicePage() {
         firmware_version: firmwareVersion.trim() || null,
         mac_address: macAddress.trim() || null,
         status,
+        claimable,
         generate_bot_key: generateBotKey || hardwareType === "ESP32_S3_VOICE_BOT",
         location_id: locationId || null,
         section_key: sectionKey.trim() || null,
@@ -488,14 +490,24 @@ export default function RegisterIotDevicePage() {
             </div>
 
             <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#020617] px-4 py-3">
-              <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={generateBotKey || hardwareType === "ESP32_S3_VOICE_BOT"}
-                  onChange={(e) => setGenerateBotKey(e.target.checked)}
-                />
-                Generate One-Time Bot API Key (x-bot-key) on create
-              </label>
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={generateBotKey || hardwareType === "ESP32_S3_VOICE_BOT"}
+                    onChange={(e) => setGenerateBotKey(e.target.checked)}
+                  />
+                  Generate One-Time Bot API Key (x-bot-key)
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={claimable}
+                    onChange={(e) => setClaimable(e.target.checked)}
+                  />
+                  Allow Remote Claim
+                </label>
+              </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-500">Status:</span>
                 <select
