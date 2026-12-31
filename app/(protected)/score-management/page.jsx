@@ -1142,6 +1142,21 @@ const parseBoundingBox = (bboxStr) => {
   };
 };
 
+// API returns polygon vertices as [y, x] pairs; convert to [x, y]
+const parsePolygonPoints = (polygon) => {
+  if (!Array.isArray(polygon) || polygon.length < 3) return null;
+  const pts = polygon
+    .filter(
+      (pt) =>
+        Array.isArray(pt) &&
+        pt.length >= 2 &&
+        !Number.isNaN(Number(pt[0])) &&
+        !Number.isNaN(Number(pt[1])),
+    )
+    .map((pt) => [Number(pt[1]), Number(pt[0])]);
+  return pts.length >= 3 ? pts : null;
+};
+
 const PhotoModal = ({
   photos,
   initialIndex = 0,
@@ -1228,12 +1243,11 @@ const PhotoModal = ({
     let maxX = 0;
     let maxY = 0;
     for (const d of currentPhoto?.detections || []) {
-      if (Array.isArray(d.polygon)) {
-        for (const pt of d.polygon) {
-          if (Array.isArray(pt) && pt.length >= 2) {
-            if (pt[0] > maxX) maxX = pt[0];
-            if (pt[1] > maxY) maxY = pt[1];
-          }
+      const polyPts = parsePolygonPoints(d.polygon);
+      if (polyPts) {
+        for (const [x, y] of polyPts) {
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
         }
       }
       const box = parseBoundingBox(d.bounding_box);
@@ -1242,10 +1256,18 @@ const PhotoModal = ({
         if (box.y2 > maxY) maxY = box.y2;
       }
     }
-    // AI detection coordinates are normalized to 0-1000 regardless of portrait/landscape dimensions
+    // Use EXIF-transposed image_width x image_height when coordinates are in pixel space (> 1000),
+    // otherwise keep 0-1000 normalized coordinate space.
+    const isPixelSpace = maxX > 1000 || maxY > 1000;
+    if (isPixelSpace) {
+      return {
+        viewW: Math.max(currentPhoto?.imageWidth || imgNaturalDims?.w || 0, maxX, 1),
+        viewH: Math.max(currentPhoto?.imageHeight || imgNaturalDims?.h || 0, maxY, 1),
+      };
+    }
     return {
-      viewW: Math.max(1000, maxX),
-      viewH: Math.max(1000, maxY),
+      viewW: 1000,
+      viewH: 1000,
     };
   })();
 
@@ -1425,13 +1447,14 @@ const PhotoModal = ({
         const objectUrl = URL.createObjectURL(blob);
         const img = await new Promise((resolve, reject) => {
           const image = new Image();
+          image.style.imageOrientation = "from-image";
           image.onload = () => resolve(image);
           image.onerror = reject;
           image.src = objectUrl;
         });
         drawable = img;
-        drawW = img.naturalWidth || viewW;
-        drawH = img.naturalHeight || viewH;
+        drawW = img.naturalWidth || currentPhoto?.imageWidth || viewW;
+        drawH = img.naturalHeight || currentPhoto?.imageHeight || viewH;
         URL.revokeObjectURL(objectUrl);
       }
 
@@ -1450,10 +1473,7 @@ const PhotoModal = ({
       for (const det of currentPhoto.detections) {
         const key = String(det?.label || getDetectionClassTag(det));
         const col = classColorMap.get(key) || ROBOFLOW_PALETTE[0];
-        const pts =
-          Array.isArray(det.polygon) && det.polygon.length >= 3
-            ? det.polygon.filter((pt) => Array.isArray(pt) && pt.length >= 2)
-            : null;
+        const pts = parsePolygonPoints(det.polygon);
         const bbox = parseBoundingBox(det.bounding_box);
 
         ctx.save();
@@ -1635,13 +1655,10 @@ const PhotoModal = ({
               {currentPhoto.detections.map((det, dIdx) => {
                 const key = String(det?.label || getDetectionClassTag(det));
                 const col = classColorMap.get(key) || ROBOFLOW_PALETTE[0];
-                const polyPoints =
-                  Array.isArray(det.polygon) && det.polygon.length >= 3
-                    ? det.polygon
-                        .filter((pt) => Array.isArray(pt) && pt.length >= 2)
-                        .map((pt) => `${pt[0]},${pt[1]}`)
-                        .join(" ")
-                    : null;
+                const polyPts = parsePolygonPoints(det.polygon);
+                const polyPoints = polyPts
+                  ? polyPts.map(([x, y]) => `${x},${y}`).join(" ")
+                  : null;
                 const bbox = parseBoundingBox(det.bounding_box);
                 const isHovered = hoveredClassKey === key;
                 const isDimmed =
