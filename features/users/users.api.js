@@ -160,9 +160,11 @@ getUsersByRole: async (roleId, companyId = null, page = 1, limit = 10, search = 
     }
   },
 
-  deleteUser: async (id) => {
+  deleteUser: async (id, mode = "hard") => {
     try {
-      const response = await axiosInstance.delete(`/users/${id}`);
+      const response = await axiosInstance.delete(`/users/${id}`, {
+        params: { mode },
+      });
 
       return {
         success: true,

@@ -111,24 +111,29 @@ export function getSuperadminMainMenu() {
       children: [
         {
           icon: List,
+          label: "All Users",
+          href: "/roles?role=all",
+        },
+        {
+          icon: List,
           label: "Superadmin",
-          href: "/roles/superadmin",
+          href: "/roles?role=superadmin",
         },
         {
           icon: List,
           label: "Admin",
-          href: "/roles/admin",
+          href: "/roles?role=admin",
+        },
+        {
+          icon: List,
+          label: "Supervisor",
+          href: "/roles?role=supervisor",
         },
         {
           icon: List,
           label: "Cleaner",
-          href: "/roles/cleaner",
+          href: "/roles?role=cleaner",
         },
-        // {
-        //   icon: List,
-        //   label: "Superadmin",
-        //   href: "/role/superadmin",
-        // },
       ],
     },
     {

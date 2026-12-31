@@ -298,10 +298,10 @@ export default function DashboardPage() {
 
   const cards = [
     { label: "Organizations", value: companiesCountData?.totalCount || 0, href: "/companies", accent: "var(--accent-blue)", icon: Building },
-    { label: "Super Admins", value: superAdminData?.totalCount || 0, href: "/roles/superadmin", accent: "var(--accent-purple)", icon: Shield },
-    { label: "Admins", value: adminData?.totalCount || 0, href: "/roles/admin", accent: "var(--accent-green)", icon: UserCog },
-    { label: "Supervisors", value: supervisorData?.totalCount || 0, href: "/roles/supervisor", accent: "var(--accent-yellow)", icon: UserCheck },
-    { label: "Cleaners", value: cleanerData?.totalCount || 0, href: "/roles/cleaner", accent: "var(--accent-pink)", icon: Users },
+    { label: "Super Admins", value: superAdminData?.totalCount || 0, href: "/roles?role=superadmin", accent: "var(--accent-purple)", icon: Shield },
+    { label: "Admins", value: adminData?.totalCount || 0, href: "/roles?role=admin", accent: "var(--accent-green)", icon: UserCog },
+    { label: "Supervisors", value: supervisorData?.totalCount || 0, href: "/roles?role=supervisor", accent: "var(--accent-yellow)", icon: UserCheck },
+    { label: "Cleaners", value: cleanerData?.totalCount || 0, href: "/roles?role=cleaner", accent: "var(--accent-pink)", icon: Users },
   ];
 
   return (

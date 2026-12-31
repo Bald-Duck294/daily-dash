@@ -163,8 +163,10 @@ export const useDeleteUser = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id) => {
-      const res = await UsersApi.deleteUser(id);
+    mutationFn: async (arg) => {
+      const id = typeof arg === "object" && arg !== null ? arg.id : arg;
+      const mode = typeof arg === "object" && arg !== null ? (arg.mode || "hard") : "hard";
+      const res = await UsersApi.deleteUser(id, mode);
       if (!res.success) throw new Error(res.error);
       return res.data;
     },
