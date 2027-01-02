@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 import UserForm from "../components/UserForm";
 import { useCompanyId } from "@/providers/CompanyProvider";
+import QuotaLimitBanner from "@/features/systemLimits/components/QuotaLimitBanner";
 import { usePermissions } from "@/shared/hooks/usePermission";
 import { useRequirePermission } from "@/shared/hooks/useRequirePermission";
 import { MODULES } from "@/shared/constants/permissions";
@@ -54,7 +55,12 @@ export default function AddUserPage() {
       router.push(`/users?companyId=${effectiveCompanyId || ""}`);
     } catch (error) {
       // The custom hook throws the error, so we catch it here to update the toast
-      toast.error(error.message || "Failed to create user.", { id: toastId });
+      toast.error(
+        error?.response?.data?.message ||
+          error.message ||
+          "Failed to create user.",
+        { id: toastId },
+      );
     }
   };
 
@@ -132,7 +138,16 @@ export default function AddUserPage() {
             </div>
 
             {/* Form */}
-            <div className="p-5 sm:p-6">
+            <div className="p-5 sm:p-6 space-y-4">
+              <QuotaLimitBanner
+                companyId={effectiveCompanyId}
+                limitKeys={[
+                  "MAX_USERS",
+                  "MAX_ADMINS",
+                  "MAX_CLEANERS",
+                  "MAX_SUPERVISORS",
+                ]}
+              />
               {/* ✅ PASS LOCATIONS AND LOADING STATE DOWN AS PROPS */}
               <UserForm 
                 onSubmit={handleAddUser} 

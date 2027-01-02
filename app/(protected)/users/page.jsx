@@ -1668,6 +1668,7 @@ import { MODULES } from "@/shared/constants/permissions";
 import { useGetAllUsers, useDeleteUser } from "@/features/users/users.queries";
 import { useDropdownRoles } from "@/features/dropdownList/dropdownlist.query"; // ✅ ADDED
 import ExportUsersModal from "./components/ExportUsersModal";
+import QuotaLimitBanner from "@/features/systemLimits/components/QuotaLimitBanner";
 
 // 1. Define the strict hierarchy levels (Lower number = Higher authority)
 const ROLE_LEVELS = {
@@ -2295,6 +2296,16 @@ export default function UsersPage() {
           </div>
 
           {/* Stats Cards Row (Dynamic Rendering) */}
+          <QuotaLimitBanner
+            companyId={companyId}
+            limitKeys={[
+              "MAX_USERS",
+              "MAX_ADMINS",
+              "MAX_CLEANERS",
+              "MAX_SUPERVISORS",
+            ]}
+            className="mb-4"
+          />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2 mb-5">
             <button
               onClick={() => {

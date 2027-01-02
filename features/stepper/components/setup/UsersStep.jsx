@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import toast from "react-hot-toast";
 import LiveFlowchart from "@/features/stepper/components/ui/LiveFlowchart";
 import StepHelpDrawer from "@/features/stepper/components/ui/StepHelpDrawer";
 import CustomDialog from "@/features/stepper/components/ui/CustomDialog";
@@ -11,17 +12,158 @@ export default function UsersStep({
   users = [],
   nodes = [],
   washrooms = [],
+  limits = [],
+  userRoleId,
 }) {
   const [localUsers, setLocalUsers] = useState(users);
-  useEffect(() => {
+  const [prevUsers, setPrevUsers] = useState(users);
+  const [editingId, setEditingId] = useState(null);
+  if (users !== prevUsers) {
+    setPrevUsers(users);
     if (users.length > 0) setLocalUsers(users);
-  }, [users]);
+  }
+
+  const getQuota = (key) => limits.find((l) => l.limit_key === key);
+  const maxUsersQ = getQuota("MAX_USERS");
+  const maxAdminsQ = getQuota("MAX_ADMINS");
+  const maxCleanersQ = getQuota("MAX_CLEANERS");
+  const maxSupervisorsQ = getQuota("MAX_SUPERVISORS");
+  const maxPerCleanerQ = getQuota("MAX_WASHROOMS_PER_CLEANER");
+  const maxPerWashroomQ = getQuota("MAX_CLEANERS_PER_WASHROOM");
+
+  const adminOffset = Number(userRoleId) === 1 ? 0 : 1;
+  // Include all non-super-admin accounts (admins, cleaners, supervisors, etc.) to match backend MAX_USERS 1:1
+  const totalUsersCount = adminOffset + localUsers.length;
+  const adminsCount =
+    adminOffset +
+    localUsers.filter((u) =>
+      ["admin", "manager"].includes(u.role?.toLowerCase()),
+    ).length;
+  const cleanersCount = localUsers.filter((u) => u.role === "cleaner").length;
+  const supervisorsCount = localUsers.filter(
+    (u) => u.role === "supervisor",
+  ).length;
+
+  const isTotalUsersFull =
+    Boolean(maxUsersQ?.is_enabled) &&
+    totalUsersCount >= Number(maxUsersQ?.limit_value ?? 0);
+
+  const isUsersOver =
+    Boolean(maxUsersQ?.is_enabled) &&
+    totalUsersCount > Number(maxUsersQ?.limit_value ?? 0);
+  const isAdminsOver =
+    Boolean(maxAdminsQ?.is_enabled) &&
+    adminsCount > Number(maxAdminsQ?.limit_value ?? 0);
+  const isCleanersOver =
+    Boolean(maxCleanersQ?.is_enabled) &&
+    cleanersCount > Number(maxCleanersQ?.limit_value ?? 0);
+  const isSupervisorsOver =
+    Boolean(maxSupervisorsQ?.is_enabled) &&
+    supervisorsCount > Number(maxSupervisorsQ?.limit_value ?? 0);
+
+  // Per-washroom cleaner counts across existing draft users (excluding editingId)
+  const washroomCleanerCounts = {};
+  let anyCleanerOver = false;
+  let anyWashroomOver = false;
+
+  for (const u of localUsers) {
+    if (u.role !== "cleaner") continue;
+    const assigned = u.assigned_washrooms || [];
+    if (
+      maxPerCleanerQ?.is_enabled &&
+      assigned.length > Number(maxPerCleanerQ.limit_value ?? 0)
+    ) {
+      anyCleanerOver = true;
+    }
+    if (u.temp_id !== editingId) {
+      for (const wId of assigned) {
+        washroomCleanerCounts[wId] = (washroomCleanerCounts[wId] || 0) + 1;
+      }
+    }
+  }
+
+  // Check total washroom assignments across all users for Continue gate
+  const allWashroomCounts = {};
+  for (const u of localUsers) {
+    if (u.role !== "cleaner") continue;
+    for (const wId of u.assigned_washrooms || []) {
+      allWashroomCounts[wId] = (allWashroomCounts[wId] || 0) + 1;
+      if (
+        maxPerWashroomQ?.is_enabled &&
+        allWashroomCounts[wId] > Number(maxPerWashroomQ.limit_value ?? 0)
+      ) {
+        anyWashroomOver = true;
+      }
+    }
+  }
+
+  const hasAnyQuotaBreach =
+    isUsersOver ||
+    isAdminsOver ||
+    isCleanersOver ||
+    isSupervisorsOver ||
+    anyCleanerOver ||
+    anyWashroomOver;
+
+  // Live remaining slots (disabled limit === Infinity)
+  const remTotal = maxUsersQ?.is_enabled
+    ? Math.max(0, Number(maxUsersQ.limit_value ?? 0) - totalUsersCount)
+    : Infinity;
+  const remAdmins = Math.min(
+    remTotal,
+    maxAdminsQ?.is_enabled
+      ? Math.max(0, Number(maxAdminsQ.limit_value ?? 0) - adminsCount)
+      : Infinity,
+  );
+  const remCleaners = Math.min(
+    remTotal,
+    maxCleanersQ?.is_enabled
+      ? Math.max(0, Number(maxCleanersQ.limit_value ?? 0) - cleanersCount)
+      : Infinity,
+  );
+  const remSupervisors = Math.min(
+    remTotal,
+    maxSupervisorsQ?.is_enabled
+      ? Math.max(0, Number(maxSupervisorsQ.limit_value ?? 0) - supervisorsCount)
+      : Infinity,
+  );
+
+  const canAddRole = (role) => {
+    const r = role?.toLowerCase();
+    if (r === "cleaner") return remCleaners > 0;
+    if (r === "supervisor") return remSupervisors > 0;
+    if (r === "admin" || r === "manager") return remAdmins > 0;
+    return true;
+  };
+
+  const pickAvailableWashroomsForCleaner = (currentUsers) => {
+    const maxWPerC = maxPerCleanerQ?.is_enabled
+      ? Number(maxPerCleanerQ.limit_value ?? 0)
+      : Infinity;
+    const maxCPerW = maxPerWashroomQ?.is_enabled
+      ? Number(maxPerWashroomQ.limit_value ?? 0)
+      : Infinity;
+
+    const takeCount = Math.min(1, maxWPerC);
+    if (takeCount <= 0 || maxCPerW <= 0 || washrooms.length === 0) {
+      return [];
+    }
+
+    const counts = {};
+    for (const u of currentUsers) {
+      if (u.role !== "cleaner") continue;
+      for (const wId of u.assigned_washrooms || []) {
+        counts[wId] = (counts[wId] || 0) + 1;
+      }
+    }
+
+    const available = washrooms.filter((w) => (counts[w.temp_id] || 0) < maxCPerW);
+    return available.slice(0, takeCount).map((w) => w.temp_id);
+  };
 
   const [activeTab, setActiveTab] = useState("manual");
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAssignmentHelpOpen, setIsAssignmentHelpOpen] = useState(false);
-
-  const [editingId, setEditingId] = useState(null);
 
   const [dialogConfig, setDialogConfig] = useState({
     isOpen: false,
@@ -66,7 +208,51 @@ export default function UsersStep({
     setFormData({ ...formData, phone: val });
   };
 
+  const isAddingNewBlocked =
+    !editingId &&
+    (isTotalUsersFull ||
+      (["admin", "manager"].includes(formData.role?.toLowerCase()) &&
+        remAdmins <= 0) ||
+      (formData.role === "cleaner" &&
+        Boolean(maxCleanersQ?.is_enabled) &&
+        cleanersCount >= Number(maxCleanersQ?.limit_value ?? 0)) ||
+      (formData.role === "supervisor" &&
+        Boolean(maxSupervisorsQ?.is_enabled) &&
+        supervisorsCount >= Number(maxSupervisorsQ?.limit_value ?? 0)));
+
+  const formCleanerAssignOver =
+    formData.role === "cleaner" &&
+    Boolean(maxPerCleanerQ?.is_enabled) &&
+    formData.assigned_washrooms.length > Number(maxPerCleanerQ?.limit_value ?? 0);
+
+  const formWashroomAssignOver =
+    formData.role === "cleaner" &&
+    Boolean(maxPerWashroomQ?.is_enabled) &&
+    formData.assigned_washrooms.some(
+      (wId) =>
+        (washroomCleanerCounts[wId] || 0) + 1 >
+        Number(maxPerWashroomQ?.limit_value ?? 0),
+    );
+
   const handleAddOrUpdateUser = () => {
+    if (isAddingNewBlocked) {
+      return showDialog(
+        "Quota Reached",
+        "You have reached the maximum allowed user/role quota. Remove an existing entry or upgrade your plan limits.",
+      );
+    }
+    if (formCleanerAssignOver) {
+      return showDialog(
+        "Cleaner Assignment Limit",
+        `A cleaner can be assigned at most ${maxPerCleanerQ?.limit_value} washroom(s).`,
+      );
+    }
+    if (formWashroomAssignOver) {
+      return showDialog(
+        "Washroom Assignment Limit",
+        `One or more selected washrooms already have the maximum of ${maxPerWashroomQ?.limit_value} cleaner(s) assigned.`,
+      );
+    }
     const cleanPhone = formData.phone.trim().replace(/\D/g, "");
     if (!cleanPhone || cleanPhone.length !== 10) {
       return showDialog(
@@ -239,8 +425,18 @@ export default function UsersStep({
   };
 
   const handleAutoFill = () => {
+    if (!canAddRole("cleaner")) {
+      return showDialog(
+        "Cleaner Limit Reached",
+        "You have reached the maximum number of cleaners allowed on your plan.",
+      );
+    }
     const randomName = generateRealisticName("cleaner", localUsers);
     const randomPhone = generateUniquePhone(localUsers);
+    const assigned = pickAvailableWashroomsForCleaner(localUsers);
+    if (washrooms.length > 0 && assigned.length === 0) {
+      toast.error("All washrooms are at cleaner capacity; cleaner added without assignment.");
+    }
     setLocalUsers([
       {
         temp_id: generateTempId("user"),
@@ -248,59 +444,85 @@ export default function UsersStep({
         phone: randomPhone,
         role: "cleaner",
         assigned_zone_temp_id: null,
-        assigned_washrooms: getDefaultWashroom(),
+        assigned_washrooms: assigned,
       },
       ...localUsers,
     ]);
   };
 
   const handleAddFullTeam = () => {
+    if (remTotal <= 0 || (remCleaners <= 0 && remSupervisors <= 0)) {
+      return showDialog(
+        "Team Quota Reached",
+        "No remaining slots available for cleaners or supervisors on your plan.",
+      );
+    }
+
     const currentList = [...localUsers];
+    const added = [];
+    let remainingTotalBudget = remTotal;
+    let remainingSupBudget = remSupervisors;
+    let remainingClnBudget = remCleaners;
 
-    // Supervisor
-    const supName = generateRealisticName("supervisor", currentList);
-    const supPhone = generateUniquePhone(currentList);
-    const supervisor = {
-      temp_id: generateTempId("user"),
-      name: supName,
-      phone: supPhone,
-      role: "supervisor",
-      assigned_zone_temp_id: null,
-      assigned_washrooms: [],
-    };
-    currentList.push(supervisor);
+    const supToAdd = Math.min(1, remainingSupBudget, remainingTotalBudget);
+    if (supToAdd > 0) {
+      const supName = generateRealisticName("supervisor", currentList);
+      const supPhone = generateUniquePhone(currentList);
+      const supervisor = {
+        temp_id: generateTempId("user"),
+        name: supName,
+        phone: supPhone,
+        role: "supervisor",
+        assigned_zone_temp_id: null,
+        assigned_washrooms: [],
+      };
+      currentList.push(supervisor);
+      added.push(supervisor);
+      remainingTotalBudget -= 1;
+      remainingSupBudget -= 1;
+    }
 
-    // Cleaner 1
-    const c1Name = generateRealisticName("cleaner", currentList);
-    const c1Phone = generateUniquePhone(currentList);
-    const cleaner1 = {
-      temp_id: generateTempId("user"),
-      name: c1Name,
-      phone: c1Phone,
-      role: "cleaner",
-      assigned_zone_temp_id: null,
-      assigned_washrooms: getDefaultWashroom(),
-    };
-    currentList.push(cleaner1);
+    const cleanersToAdd = Math.min(2, remainingClnBudget, remainingTotalBudget);
+    for (let i = 0; i < cleanersToAdd; i++) {
+      const cName = generateRealisticName("cleaner", currentList);
+      const cPhone = generateUniquePhone(currentList);
+      const assigned = pickAvailableWashroomsForCleaner(currentList);
+      const cleaner = {
+        temp_id: generateTempId("user"),
+        name: cName,
+        phone: cPhone,
+        role: "cleaner",
+        assigned_zone_temp_id: null,
+        assigned_washrooms: assigned,
+      };
+      currentList.push(cleaner);
+      added.push(cleaner);
+      remainingTotalBudget -= 1;
+      remainingClnBudget -= 1;
+    }
 
-    // Cleaner 2
-    const c2Name = generateRealisticName("cleaner", currentList);
-    const c2Phone = generateUniquePhone(currentList);
-    const cleaner2 = {
-      temp_id: generateTempId("user"),
-      name: c2Name,
-      phone: c2Phone,
-      role: "cleaner",
-      assigned_zone_temp_id: null,
-      assigned_washrooms: getDefaultWashroom(),
-    };
+    if (added.length < 3) {
+      toast.error(
+        `Demo team capped to ${added.length} user(s) due to your plan limits.`,
+      );
+    }
 
-    setLocalUsers([supervisor, cleaner1, cleaner2, ...localUsers]);
+    if (added.length > 0) {
+      setLocalUsers([...added, ...localUsers]);
+    }
   };
 
   const handleQuickAdd = (role) => {
+    if (!canAddRole(role)) {
+      return showDialog(
+        "Quota Reached",
+        `You have reached the maximum allowed ${role}s on your plan.`,
+      );
+    }
     const name = generateRealisticName(role, localUsers);
     const phone = generateUniquePhone(localUsers);
+    const assigned =
+      role === "cleaner" ? pickAvailableWashroomsForCleaner(localUsers) : [];
     setLocalUsers([
       {
         temp_id: generateTempId("user"),
@@ -308,7 +530,7 @@ export default function UsersStep({
         phone,
         role,
         assigned_zone_temp_id: null,
-        assigned_washrooms: role === "cleaner" ? getDefaultWashroom() : [],
+        assigned_washrooms: assigned,
       },
       ...localUsers,
     ]);
@@ -536,12 +758,126 @@ export default function UsersStep({
           {/* Removed Instructions Button from Header */}
           <button
             onClick={handleContinue}
-            className="flex-1 md:flex-none bg-[#22c55e] text-white px-5 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-[#16a34a] transition-colors flex items-center justify-center gap-1.5"
+            disabled={hasAnyQuotaBreach}
+            className="flex-1 md:flex-none bg-[#22c55e] text-white px-5 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-[#16a34a] transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continue ➔
           </button>
         </div>
       </div>
+
+      {/* ── LIVE QUOTA METERS ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {[
+          {
+            label: "Total Users",
+            count: totalUsersCount,
+            q: maxUsersQ,
+            over: isUsersOver,
+          },
+          {
+            label: "Admins",
+            count: adminsCount,
+            q: maxAdminsQ,
+            over: isAdminsOver,
+            locked: isTotalUsersFull && !isAdminsOver,
+          },
+          {
+            label: "Cleaners",
+            count: cleanersCount,
+            q: maxCleanersQ,
+            over: isCleanersOver,
+            locked: isTotalUsersFull && !isCleanersOver,
+          },
+          {
+            label: "Supervisors",
+            count: supervisorsCount,
+            q: maxSupervisorsQ,
+            over: isSupervisorsOver,
+            locked: isTotalUsersFull && !isSupervisorsOver,
+          },
+          {
+            label: "Max Washrooms / Cleaner",
+            count: null,
+            q: maxPerCleanerQ,
+            over: anyCleanerOver || formCleanerAssignOver,
+          },
+          {
+            label: "Max Cleaners / Washroom",
+            count: null,
+            q: maxPerWashroomQ,
+            over: anyWashroomOver || formWashroomAssignOver,
+          },
+        ].map((m) => (
+          <div
+            key={m.label}
+            className={`px-3 py-2 rounded-lg border text-xs font-bold ${
+              m.over
+                ? "bg-red-50 border-red-300 text-red-800"
+                : m.locked
+                  ? "bg-slate-100 border-slate-300 text-slate-500 opacity-75"
+                  : "bg-white border-slate-200 text-slate-700"
+            }`}
+          >
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 flex items-center justify-between gap-1">
+              <span>{m.label}</span>
+              {m.locked && (
+                <span className="text-[9px] font-bold text-slate-500">
+                  (Cap reached)
+                </span>
+              )}
+            </div>
+            <div className="mt-0.5 text-sm font-black">
+              {m.count !== null ? `${m.count} / ` : "Limit: "}
+              {m.q?.is_enabled ? m.q.limit_value : "Unlimited"}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {hasAnyQuotaBreach && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs font-bold space-y-1">
+          <div>Plan quota exceeded — resolve the following to continue:</div>
+          <ul className="list-disc pl-5 font-semibold">
+            {isUsersOver && (
+              <li>
+                Total operational users ({totalUsersCount}) exceeds limit (
+                {maxUsersQ?.limit_value}).
+              </li>
+            )}
+            {isAdminsOver && (
+              <li>
+                Admins ({adminsCount}) exceeds limit (
+                {maxAdminsQ?.limit_value}).
+              </li>
+            )}
+            {isCleanersOver && (
+              <li>
+                Cleaners ({cleanersCount}) exceeds limit (
+                {maxCleanersQ?.limit_value}).
+              </li>
+            )}
+            {isSupervisorsOver && (
+              <li>
+                Supervisors ({supervisorsCount}) exceeds limit (
+                {maxSupervisorsQ?.limit_value}).
+              </li>
+            )}
+            {anyCleanerOver && (
+              <li>
+                One or more cleaners exceed max {maxPerCleanerQ?.limit_value}{" "}
+                washroom(s) per cleaner.
+              </li>
+            )}
+            {anyWashroomOver && (
+              <li>
+                One or more washrooms exceed max {maxPerWashroomQ?.limit_value}{" "}
+                cleaner(s) per washroom.
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mt-2">
         {/* ── LEFT COLUMN ── */}
@@ -755,10 +1091,24 @@ export default function UsersStep({
                 </div>
               )}
 
+              {(formCleanerAssignOver || formWashroomAssignOver) && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] font-bold text-red-700">
+                  {formCleanerAssignOver &&
+                    `Exceeds max ${maxPerCleanerQ?.limit_value} washroom(s) per cleaner. `}
+                  {formWashroomAssignOver &&
+                    `Exceeds max ${maxPerWashroomQ?.limit_value} cleaner(s) per washroom.`}
+                </div>
+              )}
+
               <div className="flex flex-col gap-2 pt-2">
                 <button
                   onClick={handleAddOrUpdateUser}
-                  className={`w-full min-h-[44px] text-white rounded-lg font-bold text-sm transition-colors shadow-sm ${editingId ? "bg-amber-500 hover:bg-amber-600" : "bg-[#1F4E79] hover:bg-[#163a5a]"}`}
+                  disabled={
+                    isAddingNewBlocked ||
+                    formCleanerAssignOver ||
+                    formWashroomAssignOver
+                  }
+                  className={`w-full min-h-[44px] text-white rounded-lg font-bold text-sm transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${editingId ? "bg-amber-500 hover:bg-amber-600" : "bg-[#1F4E79] hover:bg-[#163a5a]"}`}
                 >
                   {editingId ? "✓ Save Changes" : "+ Add User"}
                 </button>
@@ -789,13 +1139,15 @@ export default function UsersStep({
               <div className="flex flex-col gap-3 mt-4">
                 <button
                   onClick={handleAutoFill}
-                  className="w-full bg-[#1F4E79] text-white py-3 min-h-[44px] rounded-lg font-bold text-sm hover:bg-[#163a5a] transition-colors shadow-sm"
+                  disabled={remCleaners <= 0}
+                  className="w-full bg-[#1F4E79] text-white py-3 min-h-[44px] rounded-lg font-bold text-sm hover:bg-[#163a5a] transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   🤖 Add 1 Demo Cleaner
                 </button>
                 <button
                   onClick={handleAddFullTeam}
-                  className="w-full bg-white border border-slate-200 text-slate-700 py-3 min-h-[44px] rounded-lg font-bold text-xs hover:bg-slate-50 transition-colors shadow-sm"
+                  disabled={remTotal <= 0 || (remCleaners <= 0 && remSupervisors <= 0)}
+                  className="w-full bg-white border border-slate-200 text-slate-700 py-3 min-h-[44px] rounded-lg font-bold text-xs hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   👥 Add Full Demo Team
                 </button>
@@ -812,9 +1164,11 @@ export default function UsersStep({
                 </h3>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div
+                <button
+                  type="button"
+                  disabled={!canAddRole("cleaner")}
                   onClick={() => handleQuickAdd("cleaner")}
-                  className="border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] transition-all min-h-[70px] flex flex-col justify-center items-center group"
+                  className="border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] transition-all min-h-[70px] flex flex-col justify-center items-center group disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">
                     🧹
@@ -822,10 +1176,12 @@ export default function UsersStep({
                   <p className="text-[11px] font-bold text-slate-900">
                     Cleaner
                   </p>
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
+                  disabled={!canAddRole("supervisor")}
                   onClick={() => handleQuickAdd("supervisor")}
-                  className="border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] transition-all min-h-[70px] flex flex-col justify-center items-center group"
+                  className="border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] transition-all min-h-[70px] flex flex-col justify-center items-center group disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">
                     👁️
@@ -833,16 +1189,18 @@ export default function UsersStep({
                   <p className="text-[11px] font-bold text-slate-900">
                     Supervisor
                   </p>
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
+                  disabled={!canAddRole("admin")}
                   onClick={() => handleQuickAdd("admin")}
-                  className="col-span-2 border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] flex items-center justify-center gap-2 transition-all min-h-[50px]"
+                  className="col-span-2 border border-slate-200 rounded-xl p-3 text-center cursor-pointer hover:border-[#1F4E79] hover:bg-[#f8fafc] flex items-center justify-center gap-2 transition-all min-h-[50px] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <div className="text-xl">⚙️</div>
                   <p className="text-[11px] font-bold text-slate-900">
                     System Admin
                   </p>
-                </div>
+                </button>
               </div>
             </div>
           )}
@@ -866,7 +1224,8 @@ export default function UsersStep({
                 />
                 <button
                   onClick={handleCopyInvite}
-                  className={`text-white w-full min-h-[44px] flex items-center justify-center rounded-lg transition-colors font-bold text-sm shadow-sm ${isCopied ? "bg-[#2E7D32]" : "bg-[#1F4E79]"}`}
+                  disabled={remTotal <= 0}
+                  className={`text-white w-full min-h-[44px] flex items-center justify-center rounded-lg transition-colors font-bold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${isCopied ? "bg-[#2E7D32]" : "bg-[#1F4E79]"}`}
                 >
                   {isCopied ? "✓ Link Copied!" : "📋 Copy Link"}
                 </button>

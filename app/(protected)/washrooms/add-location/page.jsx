@@ -4,6 +4,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useCompanyId } from "@/providers/CompanyProvider";
+import QuotaLimitBanner from "@/features/systemLimits/components/QuotaLimitBanner";
 import { usePermissions } from "@/shared/hooks/usePermission";
 import { useRequirePermission } from "@/shared/hooks/useRequirePermission";
 import { MODULES } from "@/shared/constants/permissions";
@@ -664,7 +665,9 @@ export default function AddWashroomForm() {
       }
       setTimeout(() => router.push(`/washrooms?companyId=${companyId}`), 1000);
     } catch (error) {
-      toast.error(error.message || "Submission failed");
+      toast.error(
+        error?.response?.data?.message || error.message || "Submission failed",
+      );
     }
   };
 
@@ -696,6 +699,11 @@ export default function AddWashroomForm() {
           </div>
         </div>
       </div>
+
+      <QuotaLimitBanner
+        companyId={companyId}
+        limitKeys={["MAX_WASHROOMS", "MAX_CLEANERS_PER_WASHROOM"]}
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
         {/* === LEFT COLUMN === */}

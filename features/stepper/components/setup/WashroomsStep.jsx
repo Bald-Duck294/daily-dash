@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import toast from "react-hot-toast";
 import LiveFlowchart from "@/features/stepper/components/ui/LiveFlowchart";
 import StepHelpDrawer from "@/features/stepper/components/ui/StepHelpDrawer";
 import { generateTempId } from "../../utils/hierarchyUtils";
@@ -88,6 +89,7 @@ export default function WashroomsStep({
   onBack,
   nodes = [],
   washrooms = [],
+  limits = [],
 }) {
   const [localWashrooms, setLocalWashrooms] = useState(washrooms);
   const [activeTab, setActiveTab] = useState("manual");
@@ -96,6 +98,30 @@ export default function WashroomsStep({
 
   // EDIT STATE
   const [editingId, setEditingId] = useState(null);
+
+  const maxWashroomsLimit = limits.find(
+    (l) => l.limit_key === "MAX_WASHROOMS",
+  );
+  const isWashroomLimitEnforced = Boolean(maxWashroomsLimit?.is_enabled);
+  const washroomQuota = Number(maxWashroomsLimit?.limit_value ?? 0);
+  const isAtAddLimit =
+    isWashroomLimitEnforced &&
+    !editingId &&
+    localWashrooms.length >= washroomQuota;
+  const isOverWashroomQuota =
+    isWashroomLimitEnforced && localWashrooms.length > washroomQuota;
+
+  const capGeneratedWashrooms = (existingCount, generated) => {
+    if (!isWashroomLimitEnforced) return generated;
+    const remaining = Math.max(0, washroomQuota - existingCount);
+    if (generated.length > remaining) {
+      toast.error(
+        `Generated washrooms capped to your plan limit of ${washroomQuota} washroom${washroomQuota === 1 ? "" : "s"}.`,
+      );
+      return generated.slice(0, remaining);
+    }
+    return generated;
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -204,12 +230,15 @@ export default function WashroomsStep({
   };
 
   const handleAddOrUpdateManual = () => {
+    if (isAtAddLimit) return;
     performSave();
   };
 
   const handleContinue = () => {
+    if (isOverWashroomQuota) return;
     let finalDataToPass = localWashrooms;
     if (formData.name.trim() !== "") {
+      if (isAtAddLimit) return;
       const result = performSave();
       if (!result) return;
       finalDataToPass = result;
@@ -356,7 +385,10 @@ export default function WashroomsStep({
       });
     });
 
-    setLocalWashrooms((prev) => [...prev, ...generated]);
+    setLocalWashrooms((prev) => [
+      ...prev,
+      ...capGeneratedWashrooms(prev.length, generated),
+    ]);
 
     const targetCategory =
       template.overrideType === "handicap"
@@ -446,7 +478,10 @@ export default function WashroomsStep({
         });
     });
 
-    setLocalWashrooms([...localWashrooms, ...generated]);
+    setLocalWashrooms([
+      ...localWashrooms,
+      ...capGeneratedWashrooms(localWashrooms.length, generated),
+    ]);
     setActiveTab("manual");
   };
 
@@ -508,6 +543,42 @@ export default function WashroomsStep({
           </div>
         </div>
       </StepHelpDrawer>
+
+      {/* ── QUOTA METER ── */}
+      <div
+        className={`px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs font-bold ${
+          isOverWashroomQuota
+            ? "bg-red-50 border-red-300 text-red-800"
+            : isAtAddLimit
+              ? "bg-amber-50 border-amber-300 text-amber-800"
+              : "bg-white border-slate-200 text-slate-700"
+        }`}
+      >
+        <span>
+          Washrooms Quota: {localWashrooms.length} /{" "}
+          {isWashroomLimitEnforced ? washroomQuota : "Unlimited"}
+        </span>
+        {isOverWashroomQuota && (
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              Exceeds allowed limit ({washroomQuota}). Remove{" "}
+              {localWashrooms.length - washroomQuota} washroom(s) to continue.
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setLocalWashrooms((prev) => prev.slice(0, washroomQuota))
+              }
+              className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-sm"
+            >
+              Trim to {washroomQuota}
+            </button>
+          </div>
+        )}
+        {!isOverWashroomQuota && isAtAddLimit && (
+          <span>Maximum washroom limit reached.</span>
+        )}
+      </div>
 
       {/* ── HEADER WITH GREEN BUTTONS ── */}
       <div className="flex items-center justify-between gap-4 flex-wrap bg-white p-4 rounded-xl shadow-sm border border-slate-200">
@@ -781,7 +852,8 @@ export default function WashroomsStep({
               <div className="flex flex-col gap-2">
                 <button
                   onClick={handleAddOrUpdateManual}
-                  className={`w-full min-h-[48px] text-white py-3 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2
+                  disabled={isAtAddLimit}
+                  className={`w-full min-h-[48px] text-white py-3 rounded-lg font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed
                     ${editingId
                       ? "bg-amber-500 hover:bg-amber-600"
                       : "bg-[#1F4E79] hover:bg-[#163a5a]"
@@ -1109,7 +1181,8 @@ export default function WashroomsStep({
       <div className="flex justify-end mt-8 pt-4 border-t border-slate-200">
         <button
           onClick={handleContinue}
-          className="w-full md:w-auto inline-flex items-center justify-center gap-2 font-bold text-sm rounded-lg bg-green-600 text-white px-8 py-3.5 md:py-3 hover:bg-green-700 transition-colors shadow-sm"
+          disabled={isOverWashroomQuota}
+          className="w-full md:w-auto inline-flex items-center justify-center gap-2 font-bold text-sm rounded-lg bg-green-600 text-white px-8 py-3.5 md:py-3 hover:bg-green-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Continue to Users ➔
         </button>

@@ -1580,6 +1580,8 @@ import {
 } from "@/features/locations/locations.queries";
 import { useFacilityCompanies } from "@/features/facilityCompany/facilityCompany.queries";
 import { useLocationTypes } from "@/features/locationTypes/locationTypes.queries";
+import { useGetLimits } from "@/features/systemLimits/systemLimits.queries";
+import QuotaLimitBanner from "@/features/systemLimits/components/QuotaLimitBanner";
 
 function WashroomsPage() {
   const router = useRouter();
@@ -2063,8 +2065,28 @@ function WashroomsPage() {
     router.push(`/washrooms/item/${id}?companyId=${companyId}`);
   };
 
-  const handleAddToilet = () =>
+  const { data: companyLimits = [] } = useGetLimits(companyId, {
+    enabled: Boolean(companyId) && companyId !== "null",
+  });
+  const maxWashroomsLimit = companyLimits.find(
+    (l) => l.limit_key === "MAX_WASHROOMS",
+  );
+  const isWashroomLimitReached =
+    Boolean(maxWashroomsLimit?.is_enabled) &&
+    Number(maxWashroomsLimit.current_value) >=
+      Number(maxWashroomsLimit.limit_value);
+
+  const handleAddToilet = () => {
+    if (isWashroomLimitReached) {
+      toast.error(
+        maxWashroomsLimit.limit_value === 0
+          ? "Adding washrooms is currently disabled on your plan. Please contact your Super Admin."
+          : `Washroom limit reached (${maxWashroomsLimit.current_value} of ${maxWashroomsLimit.limit_value} used). Please contact your Super Admin to increase your plan limit.`,
+      );
+      return;
+    }
     router.push(`/washrooms/add-location?companyId=${companyId}`);
+  };
 
   const handleAssignWashroom = () =>
     router.push(`/userMapping/add?companyId=${companyId}`);
@@ -2466,6 +2488,12 @@ function WashroomsPage() {
                 )}
               </div>
             </div>
+
+            <QuotaLimitBanner
+              companyId={companyId}
+              limitKeys={["MAX_WASHROOMS"]}
+              className="mt-3"
+            />
           </div>
 
           {/* Quick Summary KPI Strip */}

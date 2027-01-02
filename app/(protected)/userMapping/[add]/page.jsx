@@ -2426,7 +2426,7 @@ const AddAssignmentPage = () => {
     setSelectedZones([]);
     setZoneSearchTerm("");
     setIsZoneDropdownOpen(false);
-    setSelectAllZoneLocations(false);
+    // setSelectAllZoneLocations(false);
     setLocationSectionsMap({});
     setBulkSectionPreset("all");
   };

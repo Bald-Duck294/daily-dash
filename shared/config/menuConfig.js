@@ -29,6 +29,7 @@ import {
   Receipt,
   Bell,
   Cpu,
+  Languages,
 } from "lucide-react";
 
 /* ---------------- SUPERADMIN (NO COMPANY) ---------------- */
@@ -140,6 +141,12 @@ export function getSuperadminMainMenu() {
       icon: AlertCircle,
       label: "System Limits",
       href: "/system-limits",
+    },
+    {
+      icon: Languages,
+      label: "Translations",
+      key: "translations",
+      href: "/translations",
     },
     {
       icon: AlertCircle,
@@ -331,6 +338,12 @@ export function getSuperadminCompanyMenu(
       icon: Cog,
       label: "Dynamic Configuration",
       href: `/configurations?companyId=${companyId}`,
+    },
+    {
+      icon: Languages,
+      label: "Translations",
+      key: "translations",
+      href: `/translations?companyId=${companyId}`,
     },
     {
       icon: MessageSquare,

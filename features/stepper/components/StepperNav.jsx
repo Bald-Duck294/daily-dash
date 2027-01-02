@@ -2,11 +2,12 @@
 import React from "react";
 
 export const SETUP_STEPS = [
-  { id: 1, label: "Hierarchy" },
-  { id: 2, label: "Washrooms" },
-  { id: 3, label: "Users" },
-  { id: 4, label: "App Preview" },
-  { id: 5, label: "Dashboard" },
+  { id: 1, label: "Limits" },
+  { id: 2, label: "Hierarchy" },
+  { id: 3, label: "Washrooms" },
+  { id: 4, label: "Users" },
+  { id: 5, label: "App Preview" },
+  { id: 6, label: "Dashboard" },
 ];
 
 export default function StepperNav({ currentStep, onStepChange }) {
